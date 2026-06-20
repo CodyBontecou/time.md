@@ -860,10 +860,8 @@ struct ExportsView: View {
             allowsMultipleSelection: false
         ) { result in
             if case .success(let urls) = result, let url = urls.first {
-                SecurityScopedBookmark.withAccess(to: url) {
-                    var settings = ExportSettings.load()
-                    settings.setDefaultExportDirectory(url)
-                }
+                var settings = ExportSettings.load()
+                settings.setDefaultExportDirectory(url)
                 exportDirectory = url
                 ScreenTimeAutoSaveWriter.shared.requestWrite(delay: 1)
             }
@@ -1061,7 +1059,6 @@ struct ExportsView: View {
 
     private func saveOrUpdateSchedule() {
         let settings = ExportSettings.load()
-        let bookmark = settings.defaultExportDirectoryBookmark
         let path = settings.defaultExportDirectoryPath
 
         let schedule = ExportSchedule(
@@ -1071,7 +1068,6 @@ struct ExportsView: View {
             format: selectedFormat,
             sections: sectionSelection,
             relativeDateRange: scheduleRange,
-            outputBookmark: bookmark,
             outputPath: path,
             isEnabled: true
         )

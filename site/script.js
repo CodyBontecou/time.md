@@ -1,61 +1,64 @@
 /* ═══════════════════════════════════════════════
-   time.md — Scroll reveal & micro-interactions
+   time.md — Static marketing interactions
+   No CTA calls static /api endpoints. Conversion links are real anchors.
    ═══════════════════════════════════════════════ */
+
+const TIME_MD_DOWNLOAD_URL = 'https://github.com/codybontecou/time.md/releases/download/v2.5.0/time.md-v2.5.0-macOS.zip';
+const TIME_MD_LICENSE_MAILTO = 'mailto:cody@isolated.tech?subject=time.md%20license%20request&body=I%20want%20to%20buy%20a%20time.md%20macOS%20desktop%20license.%0A%0AMy%20email%20for%20the%20license:%20';
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Scroll reveal with IntersectionObserver
 const revealElements = document.querySelectorAll(
-  '.feature-card, .step-card, .privacy-card, .usecase-card, .interface-point, .interface-showcase, .portal-panel, .checkout-card, .portal-step'
+  '.feature-card, .step-card, .privacy-card, .usecase-card, .interface-point, .interface-showcase, .screenshot-card, .portal-panel, .checkout-card, .portal-step, .faq-item'
 );
 
-const observer = new IntersectionObserver(
-  (entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
-        observer.unobserve(entry.target);
-      }
-    });
-  },
-  { threshold: 0.15, rootMargin: '0px 0px -40px 0px' }
-);
+if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+  revealElements.forEach((el) => el.classList.add('visible'));
+} else {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.15, rootMargin: '0px 0px -40px 0px' }
+  );
 
-revealElements.forEach((el) => observer.observe(el));
+  revealElements.forEach((el) => observer.observe(el));
+}
 
 // Nav background on scroll
 const nav = document.querySelector('.nav');
-let lastScroll = 0;
 
-window.addEventListener('scroll', () => {
-  const y = window.scrollY;
-
-  if (y > 100) {
-    nav.style.borderBottomColor = 'rgba(0,0,0,0.18)';
-  } else {
-    nav.style.borderBottomColor = '';
-  }
-
-  lastScroll = y;
-}, { passive: true });
+if (nav) {
+  window.addEventListener('scroll', () => {
+    nav.style.borderBottomColor = window.scrollY > 100 ? 'rgba(0,0,0,0.18)' : '';
+  }, { passive: true });
+}
 
 // Smooth scroll for anchor links
-document.querySelectorAll('a[href^="#"]').forEach((link) => {
-  link.addEventListener('click', (e) => {
+const internalLinks = document.querySelectorAll('a[href^="#"]');
+internalLinks.forEach((link) => {
+  link.addEventListener('click', (event) => {
     const href = link.getAttribute('href');
     if (!href || href === '#') return;
 
     const target = document.querySelector(href);
     if (target) {
-      e.preventDefault();
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      event.preventDefault();
+      target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
     }
   });
 });
 
-// Stripe Checkout portal
+// Static conversion links. These remain normal anchors if JavaScript is disabled.
 (() => {
-  const checkoutButtons = document.querySelectorAll('[data-checkout-button]');
+  const downloadLinks = document.querySelectorAll('[data-download-button]');
+  const licenseLinks = document.querySelectorAll('[data-license-button]');
   const statusElements = document.querySelectorAll('[data-checkout-status]');
-  if (checkoutButtons.length === 0) return;
 
   const setStatus = (message, tone = 'neutral') => {
     statusElements.forEach((el) => {
@@ -64,84 +67,18 @@ document.querySelectorAll('a[href^="#"]').forEach((link) => {
     });
   };
 
-  const setLoading = (isLoading) => {
-    checkoutButtons.forEach((button) => {
-      if (!button.dataset.originalHtml) {
-        button.dataset.originalHtml = button.innerHTML;
-      }
-
-      button.disabled = isLoading;
-      button.setAttribute('aria-busy', isLoading ? 'true' : 'false');
-      button.innerHTML = isLoading
-        ? '<span class="checkout-spinner" aria-hidden="true"></span>OPENING STRIPE…'
-        : button.dataset.originalHtml;
+  downloadLinks.forEach((link) => {
+    link.href = TIME_MD_DOWNLOAD_URL;
+    link.addEventListener('click', () => {
+      setStatus('Opening the signed v2.5.0 macOS ZIP from GitHub Releases. No static API endpoint involved.');
     });
-  };
-
-  const startCheckout = async (event) => {
-    event.preventDefault();
-    setLoading(true);
-    setStatus('Creating secure Stripe Checkout session…');
-
-    try {
-      const response = await fetch('/api/create-checkout-session', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ source: 'time.md marketing portal' }),
-      });
-      const payload = await response.json().catch(() => ({}));
-
-      if (!response.ok || !payload.url) {
-        throw new Error(payload.error || 'Checkout session could not be created.');
-      }
-
-      window.location.assign(payload.url);
-    } catch (error) {
-      setLoading(false);
-      setStatus(`${error.message} Email cody@isolated.tech if this persists.`, 'error');
-    }
-  };
-
-  checkoutButtons.forEach((button) => {
-    button.addEventListener('click', startCheckout);
   });
-})();
 
-// Public trial download. Card setup now starts inside the macOS app paywall
-// after onboarding, then returns via the timemd:// deep link.
-(() => {
-  const trialButtons = document.querySelectorAll('[data-trial-checkout-button]');
-  const statusElements = document.querySelectorAll('[data-checkout-status]');
-  if (trialButtons.length === 0) return;
-
-  const setStatus = (message, tone = 'neutral') => {
-    statusElements.forEach((el) => {
-      el.textContent = message;
-      el.dataset.tone = tone;
+  licenseLinks.forEach((link) => {
+    link.href = TIME_MD_LICENSE_MAILTO;
+    link.addEventListener('click', () => {
+      setStatus('Opening email for license purchase/support. This avoids the unavailable static checkout API.', 'neutral');
     });
-  };
-
-  const setLoading = () => {
-    trialButtons.forEach((button) => {
-      if (!button.dataset.originalHtml) {
-        button.dataset.originalHtml = button.innerHTML;
-      }
-
-      button.disabled = true;
-      button.setAttribute('aria-busy', 'true');
-      button.innerHTML = '<span class="checkout-spinner" aria-hidden="true"></span>DOWNLOADING…';
-    });
-  };
-
-  const downloadTrialApp = (event) => {
-    event.preventDefault();
-    setLoading();
-    setStatus('Downloading time.md. Open the app to start your card-backed trial.', 'neutral');
-    window.location.assign('/api/download-trial');
-  };
-
-  trialButtons.forEach((button) => {
-    button.addEventListener('click', downloadTrialApp);
   });
 })();
 
@@ -156,21 +93,28 @@ document.querySelectorAll('a[href^="#"]').forEach((link) => {
   const interval = 4500;
   let timer = null;
 
-  const show = (i) => {
-    current = (i + slides.length) % slides.length;
-    slides.forEach((s, idx) => s.classList.toggle('is-active', idx === current));
-    dots.forEach((d, idx) => d.classList.toggle('is-active', idx === current));
+  const show = (index) => {
+    current = (index + slides.length) % slides.length;
+    slides.forEach((slide, idx) => slide.classList.toggle('is-active', idx === current));
+    dots.forEach((dot, idx) => {
+      dot.classList.toggle('is-active', idx === current);
+    });
     if (titleEl) titleEl.textContent = slides[current].dataset.title || '';
   };
 
   const next = () => show(current + 1);
 
+  const stop = () => {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+  };
+
   const start = () => {
+    if (prefersReducedMotion) return;
     stop();
     timer = setInterval(next, interval);
-  };
-  const stop = () => {
-    if (timer) { clearInterval(timer); timer = null; }
   };
 
   dots.forEach((dot) => {
@@ -184,5 +128,6 @@ document.querySelectorAll('a[href^="#"]').forEach((link) => {
     if (document.hidden) stop(); else start();
   });
 
+  show(0);
   start();
 })();

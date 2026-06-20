@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://timemd.isolated.tech/sitemap.xml

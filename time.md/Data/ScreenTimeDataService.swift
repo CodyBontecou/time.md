@@ -2,9 +2,9 @@ import Darwin
 import Foundation
 import SQLite3
 
-/// Returns the real user home directory, bypassing the sandbox container.
-/// In a sandboxed app `NSHomeDirectory()` returns the container path;
-/// this function uses POSIX `getpwuid` to get the actual `/Users/<name>`.
+/// Returns the POSIX home directory for the current user.
+/// time.md uses this as the canonical direct-distribution data root so the app,
+/// bundled CLI, and helper processes agree on `~/Library/Application Support/time.md`.
 nonisolated func realHomeDirectory() -> URL {
     if let pw = getpwuid(getuid()), let home = pw.pointee.pw_dir {
         return URL(fileURLWithPath: String(cString: home), isDirectory: true)
@@ -2477,19 +2477,13 @@ private extension SQLiteScreenTimeDataService {
             return ResolvedDatabase(url: url)
         }
 
-        let sandboxHome = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
         let userHome = realHomeDirectory()
         let canonicalDatabaseURL = userHome.appendingPathComponent("Library/Application Support/time.md/screentime.db")
-        var candidates = [
+        let candidates = [
             canonicalDatabaseURL,
             URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true).appendingPathComponent("screentime.db"),
             URL(fileURLWithPath: "/data/screentime.db"),
-            sandboxHome.appendingPathComponent("screentime.db"),
         ]
-        let sandboxAppSupport = sandboxHome.appendingPathComponent("Library/Application Support/time.md/screentime.db")
-        if sandboxAppSupport.path != candidates[0].path {
-            candidates.append(sandboxAppSupport)
-        }
 
         var searched: [String] = []
 

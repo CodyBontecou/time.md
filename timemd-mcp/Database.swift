@@ -58,11 +58,9 @@ final class Database {
 
     /// Directory containing the time.md databases.
     ///
-    /// The app's canonical store is `~/Library/Application Support/time.md`,
-    /// but older sandboxed builds used
-    /// `~/Library/Containers/com.bontecou.time.md/Data/Library/Application Support/time.md`.
-    /// MCP runs as a standalone helper, so `NSHomeDirectory()` may not match the
-    /// app sandbox. Mirror the app's discovery order and keep env overrides for
+    /// The app's canonical direct-distribution store is
+    /// `~/Library/Application Support/time.md`. MCP runs as a standalone helper,
+    /// so it resolves the same POSIX home directory and keeps env overrides for
     /// development/diagnostics.
     private static let appDataDir: String = {
         let env = ProcessInfo.processInfo.environment
@@ -78,21 +76,13 @@ final class Database {
         }
 
         let userHome = realHomeDirectory()
-        let nsHome = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
         let cwd = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
 
-        var candidates: [URL] = [
+        let candidates: [URL] = [
             userHome.appendingPathComponent("Library/Application Support/time.md", isDirectory: true),
             cwd,
             URL(fileURLWithPath: "/data", isDirectory: true),
-            nsHome,
-            nsHome.appendingPathComponent("Library/Application Support/time.md", isDirectory: true),
-            userHome.appendingPathComponent("Library/Containers/com.bontecou.time.md/Data/Library/Application Support/time.md", isDirectory: true)
         ]
-
-        // Preserve order while removing duplicate paths.
-        var seen = Set<String>()
-        candidates = candidates.filter { seen.insert($0.path).inserted }
 
         for candidate in candidates {
             let dbPath = candidate.appendingPathComponent("screentime.db").path

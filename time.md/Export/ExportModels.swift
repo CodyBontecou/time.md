@@ -893,9 +893,6 @@ struct ExportSettings: Codable {
     /// Custom default export directory path chosen by the user (nil = ~/Downloads/time.md Exports/)
     var defaultExportDirectoryPath: String?
 
-    /// Security-scoped bookmark for the user-chosen export directory. Required for sandboxed writes.
-    var defaultExportDirectoryBookmark: Data?
-
     /// Per-scope field selections (persisted separately for flexibility)
     var fieldSelections: [String: ExportFieldSelection] = [:]
 
@@ -957,36 +954,14 @@ struct ExportSettings: Codable {
     }
 
     /// Resolve the saved default export directory to a URL.
-    /// Prefers the security-scoped bookmark (sandbox-safe). Starts access on the
-    /// returned URL when a bookmark is used; access is held for the process lifetime.
     func resolveDefaultExportDirectory() -> URL? {
-        if let data = defaultExportDirectoryBookmark {
-            do {
-                let resolved = try SecurityScopedBookmark.resolve(data)
-                _ = resolved.url.startAccessingSecurityScopedResource()
-                if let refreshed = resolved.refreshedData {
-                    var copy = self
-                    copy.defaultExportDirectoryBookmark = refreshed
-                    copy.defaultExportDirectoryPath = resolved.url.path
-                    copy.save()
-                }
-                return resolved.url
-            } catch {
-                print("Failed to resolve export directory bookmark: \(error)")
-            }
-        }
         guard let path = defaultExportDirectoryPath else { return nil }
         return URL(fileURLWithPath: path, isDirectory: true)
     }
 
-    /// Save a user-chosen directory along with a security-scoped bookmark for sandboxed writes.
+    /// Save a user-chosen export directory path.
     mutating func setDefaultExportDirectory(_ url: URL?) {
         defaultExportDirectoryPath = url?.path
-        if let url {
-            defaultExportDirectoryBookmark = try? SecurityScopedBookmark.makeBookmark(for: url)
-        } else {
-            defaultExportDirectoryBookmark = nil
-        }
         save()
     }
 
@@ -1410,8 +1385,7 @@ struct ExportSchedule: Codable {
     var sections: ExportSectionSelection
     var relativeDateRange: RelativeDateRange
 
-    // Where to write. Bookmark is preferred; outputPath is for display only.
-    var outputBookmark: Data?
+    // Where to write. Nil means the default ~/Downloads/time.md Exports directory.
     var outputPath: String?
 
     // State
@@ -1429,7 +1403,6 @@ struct ExportSchedule: Codable {
         format: ExportFormat = .csv,
         sections: ExportSectionSelection = ExportSectionSelection(sections: [.summary, .apps, .categories, .trends]),
         relativeDateRange: RelativeDateRange = .yesterday,
-        outputBookmark: Data? = nil,
         outputPath: String? = nil,
         isEnabled: Bool = true
     ) {
@@ -1441,7 +1414,6 @@ struct ExportSchedule: Codable {
         self.format = format
         self.sections = sections
         self.relativeDateRange = relativeDateRange
-        self.outputBookmark = outputBookmark
         self.outputPath = outputPath
         self.isEnabled = isEnabled
     }

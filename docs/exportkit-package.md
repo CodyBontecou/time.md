@@ -15,7 +15,7 @@
 - Browsing reports built from `BrowsingHistoryServing` (history visits and top domains).
 - Optional input-tracking aggregates/raw rows.
 
-Existing app-owned settings remain in `ExportSettings`, `CombinedExportConfig`, `ExportSectionSelection`, `ExportFieldSelection`, and `ExportSchedule`. Existing destinations remain user-selected folders or `~/Downloads/time.md Exports`, with security-scoped bookmark resolution in `SecurityScopedBookmark` / `ExportSettings` / `ScheduledExportRunner`.
+Existing app-owned settings remain in `ExportSettings`, `CombinedExportConfig`, `ExportSectionSelection`, `ExportFieldSelection`, and `ExportSchedule`. Existing destinations remain user-selected folders or `~/Downloads/time.md Exports`; direct-distribution builds store the selected folder path and write there directly.
 
 Supported text formats are preserved: CSV, JSON, YAML, Markdown, and Obsidian-flavored Markdown. Preview UI is currently limited to the export screen/status UI; the new adapter exposes `ExportPreviewBuilder` for no-write previews and tests.
 

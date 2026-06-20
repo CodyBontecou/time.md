@@ -3,17 +3,87 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>time.md — Download the macOS Screen Time Analytics Desktop App</title>
-  <meta name="description" content="A local-only macOS screen time analytics desktop app. Download free, complete onboarding, then start a card-backed 14-day free trial from the app.">
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <title>time.md — Private macOS Screen Time Analytics</title>
+  <meta name="description" content="Private macOS Screen Time analytics with exact hours, patterns, browser history, and exportable reports. Local data, no cloud, 14-day trial, then $19.99 one-time license.">
+  <link rel="canonical" href="https://timemd.isolated.tech/">
+  <meta name="robots" content="index,follow">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="time.md">
+  <meta property="og:title" content="time.md — Private macOS Screen Time Analytics">
+  <meta property="og:description" content="Know exactly where your Mac hours go. Private local analytics, browser patterns, and exportable reports with no app account and no telemetry.">
+  <meta property="og:url" content="https://timemd.isolated.tech/">
+  <meta property="og:image" content="https://timemd.isolated.tech/screenshots/overview-dashboard.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="time.md — Private macOS Screen Time Analytics">
+  <meta name="twitter:description" content="Exact Screen Time hours, patterns, and exports for macOS. Local data, no cloud, no subscription.">
+  <meta name="twitter:image" content="https://timemd.isolated.tech/screenshots/overview-dashboard.png">
+  <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="manifest" href="site.webmanifest">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800&display=swap" rel="stylesheet">
+  <link rel="preload" href="style.css" as="style">
   <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "time.md",
+    "applicationCategory": "ProductivityApplication",
+    "operatingSystem": "macOS 14.0 or later",
+    "softwareVersion": "2.5.0",
+    "description": "Private macOS Screen Time analytics with exact hours, patterns, browser history, and exportable reports. Data stays on-device.",
+    "url": "https://timemd.isolated.tech/",
+    "downloadUrl": "https://github.com/codybontecou/time.md/releases/download/v2.5.0/time.md-v2.5.0-macOS.zip",
+    "screenshot": "https://timemd.isolated.tech/screenshots/overview-dashboard.png",
+    "offers": {
+      "@type": "Offer",
+      "price": "19.99",
+      "priceCurrency": "USD",
+      "availability": "https://schema.org/InStock",
+      "description": "14-day trial, then a one-time macOS desktop license. No subscription."
+    },
+    "author": {
+      "@type": "Organization",
+      "name": "Isolated Tech",
+      "url": "https://isolated.tech"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Does time.md upload my Screen Time data?",
+        "acceptedAnswer": { "@type": "Answer", "text": "No. time.md stores Screen Time, browser history, exports, and optional input data locally on your Mac. Trial and license checks send only entitlement fields such as a token or activation key, app version, and a random device ID." }
+      },
+      {
+        "@type": "Question",
+        "name": "Why does time.md need Full Disk Access?",
+        "acceptedAnswer": { "@type": "Answer", "text": "macOS protects the local Screen Time and browser history databases. Full Disk Access lets time.md read those files for local analysis; it does not grant cloud upload behavior." }
+      },
+      {
+        "@type": "Question",
+        "name": "Is time.md a subscription?",
+        "acceptedAnswer": { "@type": "Answer", "text": "No. time.md is positioned as a 14-day trial followed by a $19.99 one-time macOS desktop license. There is no app account and no subscription." }
+      },
+      {
+        "@type": "Question",
+        "name": "Which browsers does time.md support?",
+        "acceptedAnswer": { "@type": "Answer", "text": "time.md can read local history from Safari, Chrome, Firefox, Arc, Brave, and Edge when the relevant local files are available and permissions are granted." }
+      },
+      {
+        "@type": "Question",
+        "name": "Which macOS version is required?",
+        "acceptedAnswer": { "@type": "Answer", "text": "time.md targets macOS 14 Sonoma or newer." }
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
 
@@ -21,34 +91,38 @@
   <nav class="nav">
     <div class="nav-inner">
       <a href="#" class="nav-logo">
-        <img src="app-icon.png" alt="time.md" class="nav-icon">
+        <img src="icon-192.png" alt="time.md" class="nav-icon" width="28" height="28">
         <span class="nav-wordmark">time.md</span>
       </a>
       <div class="nav-links">
-        <a href="#portal">PORTAL</a>
+        <a href="#portal">PRICING</a>
         <a href="#features">FEATURES</a>
+        <a href="#tour">TOUR</a>
+        <a href="#faq">FAQ</a>
         <a href="docs/">DOCS</a>
+        <a href="blog/">BLOG</a>
         <a href="#privacy">PRIVACY</a>
       </div>
-      <button type="button" class="nav-cta" data-trial-checkout-button>DOWNLOAD</button>
+      <a class="nav-cta" href="https://github.com/codybontecou/time.md/releases/download/v2.5.0/time.md-v2.5.0-macOS.zip" data-download-button rel="noopener">DOWNLOAD</a>
     </div>
   </nav>
 
+  <main id="main">
   <!-- ═══════════════════ HERO ═══════════════════ -->
   <header class="hero">
     <div class="hero-ticker">
       <div class="ticker-track">
-        <span>SCREEN TIME ANALYTICS FOR macOS</span>
+        <span>PRIVATE macOS SCREEN TIME ANALYTICS</span>
         <span>·</span>
-        <span>LOCAL-ONLY</span>
+        <span>EXACT HOURS + PATTERNS</span>
         <span>·</span>
-        <span>14-DAY FREE TRIAL</span>
+        <span>EXPORTABLE REPORTS</span>
         <span>·</span>
-        <span>SCREEN TIME ANALYTICS FOR macOS</span>
+        <span>NO CLOUD ACCOUNT</span>
         <span>·</span>
-        <span>LOCAL-ONLY</span>
+        <span>14-DAY TRIAL THEN $19.99</span>
         <span>·</span>
-        <span>STRIPE CHECKOUT PORTAL</span>
+        <span>SIGNED + NOTARIZED DIRECT RELEASE</span>
         <span>·</span>
       </div>
     </div>
@@ -56,24 +130,30 @@
     <div class="hero-content">
       <div class="hero-text">
         <h1 class="hero-headline">
-          KNOW YOUR<br>
-          SCREEN<br>
-          TIME<span class="hero-dot">.</span>
+          YOUR MAC'S<br>
+          HOURS,<br>
+          ACCOUNTED FOR<span class="hero-dot">.</span>
         </h1>
 
         <div class="hero-sub">
-          <p>No fluff. No cloud sync. Just brutal, precision<br>analytics for how you spend every second on your Mac — download free, then start a card-backed 14-day trial inside the app.</p>
+          <p>Private Screen Time analytics for macOS: exact hours, distracting windows, browser patterns, and exportable reports. No cloud sync. No app account. No telemetry.</p>
           <div class="hero-cursor"></div>
         </div>
 
         <div class="hero-actions">
-          <button type="button" class="btn btn-primary" data-trial-checkout-button>
+          <a class="btn btn-primary" href="https://github.com/codybontecou/time.md/releases/download/v2.5.0/time.md-v2.5.0-macOS.zip" data-download-button rel="noopener">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.333a6.667 6.667 0 1 0 0 13.334A6.667 6.667 0 0 0 8 1.333Zm.667 6.391 2.276 1.314-.667 1.155L7.333 8.493V4.667h1.334v3.057Z"/></svg>
-            DOWNLOAD FREE FOR macOS
-          </button>
-          <button type="button" class="btn btn-outline" data-checkout-button data-checkout-label="BUY DESKTOP LICENSE — $19.99">
-            BUY DESKTOP LICENSE — $19.99
-          </button>
+            DOWNLOAD v2.5.0 FOR macOS
+          </a>
+          <a class="btn btn-outline" href="mailto:cody@isolated.tech?subject=time.md%20license%20request&body=I%20want%20to%20buy%20a%20time.md%20macOS%20desktop%20license.%0A%0AMy%20email%20for%20the%20license:%20" data-license-button>
+            GET LICENSE — $19.99
+          </a>
+        </div>
+
+        <div class="hero-trust-strip" aria-label="time.md trust signals">
+          <div><span>RELEASE</span><strong>Signed + notarized</strong></div>
+          <div><span>DATA</span><strong>Local SQLite, no telemetry</strong></div>
+          <div><span>PRICE</span><strong>14-day trial, then $19.99 once</strong></div>
         </div>
       </div>
 
@@ -88,25 +168,35 @@
             <span class="hero-window-title" data-slide-title>time.md — OVERVIEW</span>
           </div>
           <div class="hero-slides">
-            <div class="hero-slide is-active" data-title="time.md — OVERVIEW"><img src="screenshots/01.png" alt="Overview" loading="eager"></div>
-            <div class="hero-slide" data-title="time.md — REVIEW"><img src="screenshots/02.png" alt="Review" loading="lazy"></div>
-            <div class="hero-slide" data-title="time.md — DETAILS"><img src="screenshots/03.png" alt="Details" loading="lazy"></div>
-            <div class="hero-slide" data-title="time.md — PROJECTS"><img src="screenshots/04.png" alt="Projects" loading="lazy"></div>
-            <div class="hero-slide" data-title="time.md — RULES"><img src="screenshots/05.png" alt="Rules" loading="lazy"></div>
-            <div class="hero-slide" data-title="time.md — REPORTS"><img src="screenshots/06.png" alt="Reports" loading="lazy"></div>
-            <div class="hero-slide" data-title="time.md — WEB HISTORY"><img src="screenshots/07.png" alt="Web History" loading="lazy"></div>
-            <div class="hero-slide" data-title="time.md — EXPORT"><img src="screenshots/08.png" alt="Export" loading="lazy"></div>
+            <div class="hero-slide is-active" data-title="time.md — OVERVIEW"><img src="assets/img/overview-dashboard.webp" alt="Overview dashboard" width="1200" height="785" fetchpriority="high" loading="eager"></div>
+            <div class="hero-slide" data-title="time.md — REVIEW"><img src="assets/img/review-charts.webp" alt="Review charts" width="1200" height="785" loading="lazy"></div>
+            <div class="hero-slide" data-title="time.md — HEATMAP"><img src="assets/img/review-heatmap.webp" alt="Review calendar heatmap" width="1200" height="785" loading="lazy"></div>
+            <div class="hero-slide" data-title="time.md — DETAILS"><img src="assets/img/details-sessions.webp" alt="Session details" width="1200" height="785" loading="lazy"></div>
+            <div class="hero-slide" data-title="time.md — PROJECTS"><img src="assets/img/projects-categories.webp" alt="Projects and categories" width="1200" height="785" loading="lazy"></div>
+            <div class="hero-slide" data-title="time.md — RULES"><img src="assets/img/rules-category-mapping.webp" alt="Category mapping rules" width="1200" height="785" loading="lazy"></div>
+            <div class="hero-slide" data-title="time.md — WEB HISTORY"><img src="assets/img/web-history-timeline.webp" alt="Web history timeline with private rows blurred" width="1200" height="785" loading="lazy"></div>
+            <div class="hero-slide" data-title="time.md — REPORTS"><img src="assets/img/reports.webp" alt="Reports" width="1200" height="785" loading="lazy"></div>
+            <div class="hero-slide" data-title="time.md — EXPORT"><img src="assets/img/export.webp" alt="Export workflow" width="1200" height="785" loading="lazy"></div>
+            <div class="hero-slide" data-title="time.md — PRIVACY"><img src="assets/img/settings-privacy.webp" alt="Local privacy settings" width="1200" height="785" loading="lazy"></div>
+            <div class="hero-slide" data-title="time.md — CLI + MCP"><img src="assets/img/cli-mcp-settings.webp" alt="CLI and MCP settings" width="1200" height="785" loading="lazy"></div>
+            <div class="hero-slide" data-title="time.md — BLOCKING"><img src="assets/img/blocking.webp" alt="Website and app blocking" width="1200" height="785" loading="lazy"></div>
+            <div class="hero-slide" data-title="time.md — INPUT TRACKING"><img src="assets/img/input-tracking.webp" alt="Optional input tracking settings" width="1200" height="785" loading="lazy"></div>
           </div>
         </div>
-        <div class="hero-slide-dots" role="tablist">
+        <div class="hero-slide-dots" aria-label="Screenshot selector">
           <button class="hero-dot-btn is-active" data-slide="0" aria-label="Overview"></button>
           <button class="hero-dot-btn" data-slide="1" aria-label="Review"></button>
-          <button class="hero-dot-btn" data-slide="2" aria-label="Details"></button>
-          <button class="hero-dot-btn" data-slide="3" aria-label="Projects"></button>
-          <button class="hero-dot-btn" data-slide="4" aria-label="Rules"></button>
-          <button class="hero-dot-btn" data-slide="5" aria-label="Reports"></button>
+          <button class="hero-dot-btn" data-slide="2" aria-label="Heatmap"></button>
+          <button class="hero-dot-btn" data-slide="3" aria-label="Details"></button>
+          <button class="hero-dot-btn" data-slide="4" aria-label="Projects"></button>
+          <button class="hero-dot-btn" data-slide="5" aria-label="Rules"></button>
           <button class="hero-dot-btn" data-slide="6" aria-label="Web History"></button>
-          <button class="hero-dot-btn" data-slide="7" aria-label="Export"></button>
+          <button class="hero-dot-btn" data-slide="7" aria-label="Reports"></button>
+          <button class="hero-dot-btn" data-slide="8" aria-label="Export"></button>
+          <button class="hero-dot-btn" data-slide="9" aria-label="Privacy"></button>
+          <button class="hero-dot-btn" data-slide="10" aria-label="CLI and MCP"></button>
+          <button class="hero-dot-btn" data-slide="11" aria-label="Blocking"></button>
+          <button class="hero-dot-btn" data-slide="12" aria-label="Input Tracking"></button>
         </div>
       </div>
     </div>
@@ -115,19 +205,19 @@
     <div class="stats-strip">
       <div class="stat">
         <span class="stat-value">14</span>
-        <span class="stat-label">DAYS FREE</span>
+        <span class="stat-label">DAY TRIAL</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value">$19.99</span>
+        <span class="stat-label">ONE-TIME LICENSE</span>
       </div>
       <div class="stat">
         <span class="stat-value">0</span>
-        <span class="stat-label">TELEMETRY CALLS</span>
+        <span class="stat-label">APP TELEMETRY SDKS</span>
       </div>
       <div class="stat">
-        <span class="stat-value">&lt;1s</span>
-        <span class="stat-label">QUERY SPEED</span>
-      </div>
-      <div class="stat">
-        <span class="stat-value">∞</span>
-        <span class="stat-label">LOCAL HISTORY</span>
+        <span class="stat-value">macOS 14+</span>
+        <span class="stat-label">SONOMA OR NEWER</span>
       </div>
     </div>
   </header>
@@ -136,62 +226,62 @@
   <section id="portal" class="section purchase-portal">
     <div class="section-inner portal-inner">
       <div class="portal-copy portal-panel">
-        <div class="section-label">01 / PURCHASE PORTAL</div>
+        <div class="section-label">01 / PRICING + DOWNLOAD</div>
         <h2 class="section-headline">
-          Own the<br>
-          desktop app.<br>
-          Keep the data.
+          Buy the app.<br>
+          Not your data.<br>
+          Not another subscription.
         </h2>
-        <p class="portal-lede">Download the app for free, complete onboarding, then start a 14-day card-backed trial from the in-app paywall. Stripe returns to time.md automatically with a deep link.</p>
+        <p class="portal-lede">time.md is a direct-distribution macOS app for people who need proof, not vibes: exact daily hours, session timelines, browser patterns, category rules, and files you can export. The current public build downloads from GitHub Releases while the static site avoids broken API checkout endpoints.</p>
         <div class="portal-proof-grid">
           <div>
+            <span class="proof-kicker">TRIAL</span>
+            <strong>14 days before buying</strong>
+          </div>
+          <div>
             <span class="proof-kicker">LICENSE</span>
-            <strong>Personal desktop</strong>
+            <strong>$19.99 once, no subscription</strong>
           </div>
           <div>
-            <span class="proof-kicker">PAYMENT</span>
-            <strong>Stripe Checkout</strong>
-          </div>
-          <div>
-            <span class="proof-kicker">APP DATA</span>
-            <strong>Never leaves Mac</strong>
+            <span class="proof-kicker">ACCOUNT</span>
+            <strong>No app sign-up or cloud sync</strong>
           </div>
         </div>
       </div>
 
       <aside class="checkout-card" aria-label="Purchase time.md desktop license">
-        <div class="checkout-topline">TRIAL + MAC DESKTOP LICENSE</div>
+        <div class="checkout-topline">MAC DESKTOP LICENSE</div>
         <div class="checkout-price"><span>$19</span><sup>.99</sup></div>
-        <p class="checkout-copy">Download free, see onboarding, then start a 14-day card-backed trial from the app. No subscription. No cloud account. Trial/license validation never includes screen time data.</p>
+        <p class="checkout-copy">14-day trial, then a one-time macOS desktop license. The app is downloaded directly; license help is handled by a human while the hosted checkout endpoint is not available on the static Pages deployment.</p>
         <ul class="license-list">
-          <li>Full time.md macOS desktop application</li>
-          <li>Free download with onboarding before the in-app paywall</li>
-          <li>Local Screen Time analytics, exports, and web history tools</li>
-          <li>Activation key generated after successful Stripe payment</li>
-          <li>License email plus Stripe receipt</li>
+          <li>Full time.md macOS desktop app for private Screen Time analysis</li>
+          <li>Exact app hours, session details, heatmaps, browser history, and category rules</li>
+          <li>CSV, JSON, YAML, Markdown, and Obsidian-ready exports</li>
+          <li>Sparkle-delivered direct updates for the installed app</li>
+          <li>Email support for activation, receipts, download issues, and refund questions</li>
         </ul>
-        <button type="button" class="btn btn-outline btn-lg portal-buy" data-trial-checkout-button>DOWNLOAD FREE</button>
-        <button type="button" class="btn btn-primary btn-lg portal-buy" data-checkout-button data-checkout-label="BUY WITH STRIPE — $19.99">
-          BUY WITH STRIPE — $19.99
-        </button>
-        <p class="checkout-status" data-checkout-status aria-live="polite"></p>
+        <a class="btn btn-outline btn-lg portal-buy" href="https://github.com/codybontecou/time.md/releases/download/v2.5.0/time.md-v2.5.0-macOS.zip" data-download-button rel="noopener">DOWNLOAD TRIAL BUILD</a>
+        <a class="btn btn-primary btn-lg portal-buy" href="mailto:cody@isolated.tech?subject=time.md%20license%20request&body=I%20want%20to%20buy%20a%20time.md%20macOS%20desktop%20license.%0A%0AMy%20email%20for%20the%20license:%20" data-license-button>
+          REQUEST LICENSE — $19.99
+        </a>
+        <p class="checkout-status" data-checkout-status aria-live="polite">Static fallback active: direct release download and support email purchase flow.</p>
       </aside>
 
-      <div class="portal-steps" aria-label="Checkout flow">
+      <div class="portal-steps" aria-label="Purchase flow">
         <div class="portal-step">
           <span>01</span>
-          <h3>TRY</h3>
-          <p>Download time.md, complete onboarding, and start the trial from the app paywall.</p>
+          <h3>DOWNLOAD</h3>
+          <p>Install the signed, notarized v2.5.0 macOS release from GitHub Releases.</p>
         </div>
         <div class="portal-step">
           <span>02</span>
-          <h3>BUY</h3>
-          <p>Stripe Checkout stores your card for trial activation. You are not charged today.</p>
+          <h3>TRIAL</h3>
+          <p>Use the 14-day trial path to evaluate real local dashboards, exports, and browser history on your Mac.</p>
         </div>
         <div class="portal-step">
           <span>03</span>
-          <h3>ACTIVATE</h3>
-          <p>The timemd:// return link activates the trial automatically; paid keys keep the app unlocked permanently.</p>
+          <h3>LICENSE</h3>
+          <p>Keep using time.md with a one-time $19.99 desktop license. No app account, no subscription, no activity upload.</p>
         </div>
       </div>
     </div>
@@ -288,23 +378,23 @@
         <div class="step-card">
           <div class="step-number">01</div>
           <h3 class="step-title">DOWNLOAD</h3>
-          <p class="step-desc">Download time.md for free and move through onboarding before any card is required.</p>
+          <p class="step-desc">Grab the current direct-release ZIP, move time.md to Applications, and open it on macOS 14 Sonoma or newer.</p>
         </div>
         <div class="step-connector">
           <svg viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="0" y1="12" x2="48" y2="12"/><polyline points="44,6 52,12 44,18"/></svg>
         </div>
         <div class="step-card">
           <div class="step-number">02</div>
-          <h3 class="step-title">START TRIAL</h3>
-          <p class="step-desc">The in-app paywall opens Stripe Checkout. After card setup, the timemd:// deep link activates your 14-day trial automatically.</p>
+          <h3 class="step-title">GRANT ACCESS</h3>
+          <p class="step-desc">Give Full Disk Access so time.md can read Apple's local Screen Time and browser history databases. The data remains on-device.</p>
         </div>
         <div class="step-connector">
           <svg viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="0" y1="12" x2="48" y2="12"/><polyline points="44,6 52,12 44,18"/></svg>
         </div>
         <div class="step-card">
           <div class="step-number">03</div>
-          <h3 class="step-title">UNDERSTAND</h3>
-          <p class="step-desc">Explore dashboards, trends, heatmaps, and streaks. Filter by app, category, date range, or time-of-day. Export anything.</p>
+          <h3 class="step-title">REPORT</h3>
+          <p class="step-desc">Filter by app, category, date range, or hour. Export CSV, JSON, Markdown, or Obsidian reports when you need receipts.</p>
         </div>
       </div>
     </div>
@@ -324,7 +414,7 @@
           <div class="interface-point">
             <div class="point-marker"></div>
             <div>
-              <h4 class="point-title">MONOSPACE TYPOGRAPHY</h4>
+              <h3 class="point-title">MONOSPACE TYPOGRAPHY</h3>
               <p class="point-desc">Technical. Precise. Every character counts.</p>
             </div>
           </div>
@@ -332,7 +422,7 @@
           <div class="interface-point">
             <div class="point-marker"></div>
             <div>
-              <h4 class="point-title">ICE BLUE PALETTE</h4>
+              <h3 class="point-title">ICE BLUE PALETTE</h3>
               <p class="point-desc">Pale blue backgrounds, white card surfaces, utility blue accents. Clean and clinical.</p>
             </div>
           </div>
@@ -340,7 +430,7 @@
           <div class="interface-point">
             <div class="point-marker"></div>
             <div>
-              <h4 class="point-title">ZERO DECORATION</h4>
+              <h3 class="point-title">ZERO DECORATION</h3>
               <p class="point-desc">No gradients. No shadows. No rounded corners. Just borders, data, and precision.</p>
             </div>
           </div>
@@ -348,7 +438,7 @@
           <div class="interface-point">
             <div class="point-marker"></div>
             <div>
-              <h4 class="point-title">TEENAGE ENGINEERING-INSPIRED</h4>
+              <h3 class="point-title">TEENAGE ENGINEERING-INSPIRED</h3>
               <p class="point-desc">Built for people who appreciate raw, utilitarian design.</p>
             </div>
           </div>
@@ -364,17 +454,87 @@
               </div>
               <span class="titlebar-title">time.md — OVERVIEW</span>
             </div>
-            <img src="screenshots/01.png" alt="time.md overview dashboard" class="showcase-screenshot" loading="lazy">
+            <img src="assets/img/overview-dashboard.webp" alt="time.md overview dashboard" class="showcase-screenshot" width="1200" height="785" loading="lazy">
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ═══════════════════ 05 / PRIVACY ═══════════════════ -->
+  <!-- ═══════════════════ 05 / VISUAL TOUR ═══════════════════ -->
+  <section id="tour" class="section visual-tour">
+    <div class="section-inner">
+      <div class="section-label">05 / VISUAL TOUR</div>
+      <h2 class="section-headline">
+        Real product<br>
+        surfaces.
+      </h2>
+
+      <div class="screenshot-gallery" aria-label="time.md product screenshots">
+        <figure class="screenshot-card screenshot-card-wide">
+          <img src="assets/img/components/top-apps.webp" alt="Top apps breakdown and category table" width="900" height="272" loading="lazy">
+          <figcaption>
+            <span>TOP APPS</span>
+            See which apps actually consumed the day, ranked by hours, sessions, and category totals.
+            <small class="outcome-tag">OUTCOME: defensible time totals</small>
+          </figcaption>
+        </figure>
+        <figure class="screenshot-card screenshot-card-wide">
+          <img src="assets/img/components/activity-heatmap.webp" alt="Activity heatmap close-up" width="900" height="188" loading="lazy">
+          <figcaption>
+            <span>HEATMAPS</span>
+            Find the weekdays and hours where work gets deep, fragmented, or hijacked.
+            <small class="outcome-tag">OUTCOME: pattern diagnosis</small>
+          </figcaption>
+        </figure>
+        <figure class="screenshot-card">
+          <img src="assets/img/components/session-timeline.webp" alt="Session timeline close-up" width="900" height="655" loading="lazy">
+          <figcaption>
+            <span>SESSION DETAILS</span>
+            Audit individual sessions instead of trusting a vague daily aggregate.
+            <small class="outcome-tag">OUTCOME: exact start/stop evidence</small>
+          </figcaption>
+        </figure>
+        <figure class="screenshot-card">
+          <img src="assets/img/components/export-formats.webp" alt="Export format selector close-up" width="900" height="150" loading="lazy">
+          <figcaption>
+            <span>EXPORTS</span>
+            Send filtered reports to clients, journals, scripts, or Obsidian without uploading source data.
+            <small class="outcome-tag">OUTCOME: portable local records</small>
+          </figcaption>
+        </figure>
+        <figure class="screenshot-card">
+          <img src="assets/img/components/privacy-local-data.webp" alt="Local data and privacy settings" width="900" height="230" loading="lazy">
+          <figcaption>
+            <span>LOCAL-FIRST</span>
+            Raw screen time, browser history, optional input data, and exports stay on your Mac.
+            <small class="outcome-tag">OUTCOME: private by default</small>
+          </figcaption>
+        </figure>
+        <figure class="screenshot-card">
+          <img src="assets/img/components/mcp-tools.webp" alt="CLI and MCP tool setup" width="900" height="329" loading="lazy">
+          <figcaption>
+            <span>CLI + MCP</span>
+            Query local screen-time data from Terminal, scripts, and agents without adding a SaaS account.
+            <small class="outcome-tag">OUTCOME: automation-ready</small>
+          </figcaption>
+        </figure>
+        <figure class="screenshot-card screenshot-card-wide">
+          <img src="assets/img/components/web-history-domain-row.webp" alt="Web history domain rows blurred for privacy" width="900" height="217" loading="lazy">
+          <figcaption>
+            <span>WEB HISTORY</span>
+            Review Safari, Chrome, Firefox, Arc, Brave, and Edge patterns from local browser databases.
+            <small class="outcome-tag">OUTCOME: domain-level context</small>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ 06 / PRIVACY ═══════════════════ -->
   <section id="privacy" class="section section-dark">
     <div class="section-inner">
-      <div class="section-label">05 / PRIVACY</div>
+      <div class="section-label">06 / PRIVACY</div>
       <h2 class="section-headline">
         Your data stays<br>
         on your machine.<br>
@@ -403,16 +563,16 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           </div>
           <h3>NO APP ACCOUNT</h3>
-          <p>Stripe may collect checkout details, and trial/license validation checks entitlement status, but the desktop app has no sign-up, no password, and never sends your usage data anywhere.</p>
+          <p>The desktop app has no sign-up, no password, and no product analytics account. License/trial validation never includes your usage database.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ═══════════════════ 06 / USE CASES ═══════════════════ -->
+  <!-- ═══════════════════ 07 / USE CASES ═══════════════════ -->
   <section class="section">
     <div class="section-inner">
-      <div class="section-label">06 / USE CASES</div>
+      <div class="section-label">07 / USE CASES</div>
       <h2 class="section-headline">
         Built for the<br>
         intentional.
@@ -443,10 +603,10 @@
     </div>
   </section>
 
-  <!-- ═══════════════════ 07 / DOCUMENTATION ═══════════════════ -->
+  <!-- ═══════════════════ 08 / DOCUMENTATION ═══════════════════ -->
   <section id="docs" class="section section-dark">
     <div class="section-inner">
-      <div class="section-label">07 / DOCUMENTATION</div>
+      <div class="section-label">08 / DOCUMENTATION</div>
       <h2 class="section-headline">
         Every question.<br>
         Answered.
@@ -473,25 +633,81 @@
     </div>
   </section>
 
+  <!-- ═══════════════════ 09 / FAQ ═══════════════════ -->
+  <section id="faq" class="section faq-section">
+    <div class="section-inner">
+      <div class="section-label">09 / BUYER FAQ</div>
+      <h2 class="section-headline">
+        The questions<br>
+        serious buyers ask.
+      </h2>
+
+      <div class="faq-grid">
+        <details class="faq-item" open>
+          <summary>Does time.md upload my Screen Time data?</summary>
+          <p>No. Raw Screen Time sessions, browser history, optional input tracking, categories, and exports stay on your Mac. Entitlement checks send only license/trial fields such as a key or token, app version, and a random device ID.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Why does it need Full Disk Access?</summary>
+          <p>macOS protects Apple's local Screen Time database and browser history files. Full Disk Access lets time.md read those local databases for analysis. It does not give time.md permission to upload them.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Which browsers are supported?</summary>
+          <p>Safari, Chrome, Firefox, Arc, Brave, and Edge are supported when their local history files are present and readable. Private/incognito windows generally do not appear because browsers avoid writing them to normal history.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Is this a subscription?</summary>
+          <p>No. The visible purchase model is a 14-day trial followed by a $19.99 one-time macOS desktop license. There is no app account and no recurring subscription.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Which macOS versions work?</summary>
+          <p>time.md targets macOS 14 Sonoma or newer. The current public release is v2.5.0 for macOS.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Is the app signed and notarized?</summary>
+          <p>The release pipeline builds, notarizes, zips, and publishes the macOS app for direct distribution. Sparkle update metadata is signed so installed apps can verify updates.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Can I use it offline?</summary>
+          <p>Local analytics, exports, and review workflows run on your Mac. Initial trial setup, license activation, and update checks need internet access; cached paid activation can continue through temporary verification failures.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How is this different from Apple Screen Time?</summary>
+          <p>Apple Screen Time is a summary view. time.md is an analysis workbench: session timelines, heatmaps, custom categories, browser history context, CLI/MCP access, and CSV/JSON/YAML/Markdown/Obsidian exports.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How do refunds or support work?</summary>
+          <p>Email <a href="mailto:cody@isolated.tech">cody@isolated.tech</a> for activation, receipt, duplicate-charge, download, or refund questions. Do not send your full Screen Time export unless you explicitly want it reviewed.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Why does the license button open email?</summary>
+          <p>The live static Pages deployment currently serves homepage HTML for the old API checkout routes. Until that Cloudflare Function path is wired, the site uses a safe support CTA instead of sending buyers into a broken endpoint.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
   <!-- ═══════════════════ CTA / BUY ═══════════════════ -->
   <section id="download" class="section section-cta">
     <div class="section-inner cta-inner">
       <h2 class="cta-headline">
         TRY FREE.<br>OWN YOUR TIME<span class="hero-dot">.</span>
       </h2>
-      <p class="cta-sub">Download free, see onboarding, then start a card-backed 14-day trial from the app.<br>Your screen time data, dissected locally with industrial precision.</p>
-      <button type="button" class="btn btn-primary btn-lg" data-trial-checkout-button>DOWNLOAD FREE FOR macOS</button>
-      <button type="button" class="btn btn-outline btn-lg" data-checkout-button data-checkout-label="BUY DESKTOP LICENSE — $19.99">
-        BUY DESKTOP LICENSE — $19.99
-      </button>
+      <p class="cta-sub">Download the current macOS build. Trial for 14 days; keep it with a $19.99 one-time license.<br>Your screen time data, dissected locally with industrial precision.</p>
+      <a class="btn btn-primary btn-lg" href="https://github.com/codybontecou/time.md/releases/download/v2.5.0/time.md-v2.5.0-macOS.zip" data-download-button rel="noopener">DOWNLOAD v2.5.0 FOR macOS</a>
+      <a class="btn btn-outline btn-lg" href="mailto:cody@isolated.tech?subject=time.md%20license%20request&body=I%20want%20to%20buy%20a%20time.md%20macOS%20desktop%20license.%0A%0AMy%20email%20for%20the%20license:%20" data-license-button>
+        REQUEST LICENSE — $19.99
+      </a>
     </div>
   </section>
+  </main>
 
   <!-- ═══════════════════ FOOTER ═══════════════════ -->
   <footer class="footer">
     <div class="footer-inner">
       <div class="footer-left">
         <a href="docs/" class="footer-link">DOCS</a>
+        <a href="blog/" class="footer-link">BLOG</a>
         <a href="privacy.html" class="footer-link">PRIVACY</a>
         <a href="terms.html" class="footer-link">TERMS</a>
         <a href="docs/support.html" class="footer-link">SUPPORT</a>
@@ -503,5 +719,53 @@
   </footer>
 
   <script src="script.js"></script>
+<!-- Cloudflare Web Analytics -->
+<script>
+(function () {
+  var productionHosts = {
+    'instareply.isolated.tech': true,
+    'voxboard.isolated.tech': true,
+    'healthmd.isolated.tech': true,
+    'isome.isolated.tech': true,
+    'gitsyncmd.isolated.tech': true,
+    'timemd.isolated.tech': true,
+    'imghost.isolated.tech': true
+  };
+
+  if (!productionHosts[window.location.hostname]) {
+    return;
+  }
+
+  function loadCloudflareBeacon() {
+    if (document.querySelector('script[src="https://static.cloudflareinsights.com/beacon.min.js"]')) {
+      return;
+    }
+
+    var script = document.createElement('script');
+    script.defer = true;
+    script.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+    script.setAttribute('data-cf-beacon', '{"token":"090f363070334cddad5c5cc1509b8807"}');
+    document.head.appendChild(script);
+  }
+
+  fetch('https://img-host.costream.workers.dev/analytics-gate', {
+    cache: 'no-store',
+    mode: 'cors',
+    credentials: 'omit'
+  })
+    .then(function (response) {
+      return response.ok ? response.json() : { track: false };
+    })
+    .then(function (gate) {
+      if (gate && gate.track) {
+        loadCloudflareBeacon();
+      }
+    })
+    .catch(function () {
+      // Fail closed so excluded IPs are not accidentally tracked.
+    });
+})();
+</script>
+<!-- End Cloudflare Web Analytics -->
 </body>
 </html>

@@ -61,8 +61,6 @@ final class ScheduledExportRunner {
 
         do {
             let outputURL = try resolveOutputDirectory(for: schedule)
-            let started = outputURL.startAccessingSecurityScopedResource()
-            defer { if started { outputURL.stopAccessingSecurityScopedResource() } }
 
             let snapshot = makeFilterSnapshot(for: schedule)
             let coordinator = ExportCoordinator(
@@ -87,16 +85,6 @@ final class ScheduledExportRunner {
     }
 
     private func resolveOutputDirectory(for schedule: ExportSchedule) throws -> URL {
-        if let bookmark = schedule.outputBookmark {
-            let resolved = try SecurityScopedBookmark.resolve(bookmark)
-            if let refreshed = resolved.refreshedData {
-                var updated = schedule
-                updated.outputBookmark = refreshed
-                updated.outputPath = resolved.url.path
-                store.save(updated)
-            }
-            return resolved.url
-        }
         if let path = schedule.outputPath {
             return URL(fileURLWithPath: path, isDirectory: true)
         }

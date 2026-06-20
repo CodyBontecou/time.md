@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How to Track Screen Time on Mac and Save It as Markdown — time.md Blog</title>
+  <meta name="description" content="A practical local-first guide to tracking Mac app usage and browser history with time.md, then exporting private Screen Time reports as Markdown, Obsidian notes, CSV, JSON, or YAML.">
+  <link rel="canonical" href="https://timemd.isolated.tech/blog/track-screen-time-mac-markdown/">
+  <meta name="robots" content="index,follow">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="time.md">
+  <meta property="og:title" content="How to Track Screen Time on Mac and Save It as Markdown">
+  <meta property="og:description" content="Track Mac app usage and local browser history, then save private Screen Time reports as Markdown or Obsidian-friendly notes.">
+  <meta property="og:url" content="https://timemd.isolated.tech/blog/track-screen-time-mac-markdown/">
+  <meta property="og:image" content="https://timemd.isolated.tech/screenshots/overview-dashboard.png">
+  <meta property="article:published_time" content="2026-06-13">
+  <meta property="article:modified_time" content="2026-06-13">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How to Track Screen Time on Mac and Save It as Markdown">
+  <meta name="twitter:description" content="Track Mac app usage and local browser history, then save private Screen Time reports as Markdown or Obsidian-friendly notes.">
+  <meta name="twitter:image" content="https://timemd.isolated.tech/screenshots/overview-dashboard.png">
+  <link rel="icon" href="../../favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../favicon-16x16.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../../icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+  <link rel="manifest" href="../../site.webmanifest">
+  <link rel="preload" href="../../style.css" as="style">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../docs/docs.css">
+  <style>
+    .post-meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+      color: var(--text-tertiary);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    .post-meta-line span:not(:last-child)::after {
+      content: '/';
+      margin-left: 10px;
+      color: var(--border-strong);
+    }
+
+    .post-lede {
+      font-size: 15px !important;
+      line-height: 1.9 !important;
+      color: var(--text-primary) !important;
+      padding: 20px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface);
+      margin-bottom: 22px !important;
+    }
+
+    .post-figure {
+      margin: 24px 0;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface);
+      box-shadow: 10px 10px 0 rgba(0,0,0,0.06);
+      overflow: hidden;
+    }
+
+    .post-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: var(--bg);
+    }
+
+    .post-figure figcaption {
+      padding: 12px 16px;
+      border-top: 1.5px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    .post-kicker-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1px;
+      margin: 24px 0;
+      border: 1.5px solid var(--border-strong);
+      background: var(--border-strong);
+    }
+
+    .post-kicker-grid div {
+      background: var(--surface);
+      padding: 16px;
+    }
+
+    .post-kicker-grid span {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .post-kicker-grid strong {
+      display: block;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .post-note {
+      padding: 18px;
+      border: 1.5px solid var(--accent);
+      background: rgba(56,133,230,0.08);
+      margin: 18px 0;
+    }
+
+    .post-note p:last-child {
+      margin-bottom: 0;
+    }
+
+    @media (max-width: 900px) {
+      .post-kicker-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .post-kicker-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "How to Track Screen Time on Mac and Save It as Markdown",
+    "description": "A practical local-first guide to tracking Mac app usage and browser history with time.md, then exporting private Screen Time reports as Markdown, Obsidian notes, CSV, JSON, or YAML.",
+    "datePublished": "2026-06-13",
+    "dateModified": "2026-06-13",
+    "mainEntityOfPage": "https://timemd.isolated.tech/blog/track-screen-time-mac-markdown/",
+    "image": [
+      "https://timemd.isolated.tech/screenshots/overview-dashboard.png",
+      "https://timemd.isolated.tech/screenshots/web-history-timeline.png",
+      "https://timemd.isolated.tech/screenshots/export.png"
+    ],
+    "author": {
+      "@type": "Person",
+      "name": "Cody Bontecou"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Isolated Tech",
+      "url": "https://isolated.tech"
+    },
+    "isPartOf": {
+      "@type": "Blog",
+      "name": "time.md Blog",
+      "url": "https://timemd.isolated.tech/blog/"
+    }
+  }
+  </script>
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="../../index.html" class="nav-logo">
+        <img src="../../icon-192.png" alt="time.md" class="nav-icon" width="28" height="28">
+        <span class="nav-wordmark">time.md</span>
+      </a>
+      <div class="nav-links">
+        <a href="../../index.html#portal">PRICING</a>
+        <a href="../../index.html#features">FEATURES</a>
+        <a href="../../docs/">DOCS</a>
+        <a href="../" aria-current="page">BLOG</a>
+        <a href="../../privacy.html">PRIVACY</a>
+      </div>
+      <a class="nav-cta" href="https://github.com/codybontecou/time.md/releases/download/v2.5.0/time.md-v2.5.0-macOS.zip" data-download-button rel="noopener">DOWNLOAD</a>
+    </div>
+  </nav>
+
+  <main class="docs-page">
+    <header class="docs-hero">
+      <div class="docs-hero-inner">
+        <div>
+          <div class="docs-eyebrow">BLOG / MAC SCREEN TIME</div>
+          <h1 class="docs-title">TRACK MAC<br>SCREEN TIME AS<br>MARKDOWN<span class="hero-dot">.</span></h1>
+          <p class="docs-subtitle">How to use time.md to turn local Mac app usage and browser history into Markdown, Obsidian-friendly notes, CSV, JSON, or YAML without uploading your activity to a cloud dashboard.</p>
+          <div class="post-meta-line" aria-label="Post metadata">
+            <span><time datetime="2026-06-13">June 13, 2026</time></span>
+            <span>Guide</span>
+            <span>Local-first macOS</span>
+          </div>
+        </div>
+        <aside class="docs-hero-card">
+          <h2>In this guide</h2>
+          <ul>
+            <li>Track Mac app usage from local data.</li>
+            <li>Add local browser-history context when permitted.</li>
+            <li>Export Markdown or Obsidian notes.</li>
+            <li>Use CSV, JSON, or YAML for automation.</li>
+          </ul>
+        </aside>
+      </div>
+    </header>
+
+    <div class="docs-shell">
+      <aside class="docs-sidebar">
+        <div class="docs-sidebar-title">On this page</div>
+        <nav class="docs-nav-list" aria-label="Article sections">
+          <a href="#quick-answer">Quick answer</a>
+          <a href="#what-it-tracks">What time.md tracks</a>
+          <a href="#permissions">Permissions</a>
+          <a href="#review">Review your day</a>
+          <a href="#markdown-export">Markdown export</a>
+          <a href="#obsidian">Obsidian workflow</a>
+          <a href="#formats">CSV / JSON / YAML</a>
+          <a href="#privacy">Privacy notes</a>
+        </nav>
+      </aside>
+
+      <article class="docs-content">
+        <section id="quick-answer" class="doc-section">
+          <p class="post-lede">The shortest path is: install time.md on macOS, grant the local permissions needed for Screen Time and browser-history files, use your Mac normally, then open Export and choose Markdown or Obsidian. The result is a normal file on your Mac, not a cloud dashboard or an account-bound report.</p>
+
+          <div class="post-kicker-grid" aria-label="Summary workflow">
+            <div>
+              <span>01 / Capture</span>
+              <strong>time.md builds a local history of Mac app sessions and usage rollups.</strong>
+            </div>
+            <div>
+              <span>02 / Context</span>
+              <strong>Web History can add Safari, Chrome, Firefox, Arc, Brave, and Edge visits from local browser databases.</strong>
+            </div>
+            <div>
+              <span>03 / Review</span>
+              <strong>Dashboards, session tables, heatmaps, reports, and filters help you narrow the question.</strong>
+            </div>
+            <div>
+              <span>04 / Export</span>
+              <strong>Markdown, Obsidian, CSV, JSON, and YAML exports are written as files you control.</strong>
+            </div>
+          </div>
+
+          <figure class="post-figure">
+            <img src="../../assets/img/overview-dashboard.webp" alt="time.md overview dashboard with Mac app usage totals, daily averages, top apps, and a usage timeline" width="1200" height="785" loading="eager" fetchpriority="high">
+            <figcaption>The Overview screen is the starting point: total time, daily average, peak hour, top apps, and a timeline of local Mac usage.</figcaption>
+          </figure>
+        </section>
+
+        <section id="what-it-tracks" class="doc-section">
+          <h2>What time.md tracks on Mac</h2>
+          <p>time.md is a macOS app for private Screen Time analytics. It focuses on the questions Apple Screen Time usually leaves unanswered: which apps consumed the day, when sessions happened, how usage changed across a week, which categories matter, and what you can export for your own review process.</p>
+          <div class="doc-grid">
+            <div class="doc-card">
+              <span class="doc-card-number">APP USAGE</span>
+              <h3>Foreground sessions</h3>
+              <p>Use the app to review app totals, sessions, trends, category mappings, context switches, and detailed timelines for the date range you choose.</p>
+            </div>
+            <div class="doc-card">
+              <span class="doc-card-number">BROWSER CONTEXT</span>
+              <h3>Local web history</h3>
+              <p>When permissions and browser files allow it, time.md reads local history from Safari, Chrome, Firefox, Arc, Brave, and Edge to show pages, domains, and visit patterns.</p>
+            </div>
+            <div class="doc-card">
+              <span class="doc-card-number">LOCAL FILES</span>
+              <h3>SQLite and snapshots</h3>
+              <p>Product data lives under your user account, with the main app database and readable snapshots stored locally on your Mac.</p>
+            </div>
+            <div class="doc-card">
+              <span class="doc-card-number">OPTIONAL</span>
+              <h3>Input tracking</h3>
+              <p>Keyboard and cursor analytics are separate, opt-in features. You do not need them for normal Screen Time or Markdown export workflows.</p>
+            </div>
+          </div>
+          <p>For this article, the key distinction is <strong>app time</strong> versus <strong>web history</strong>. App usage tells you that Safari, Chrome, Xcode, Terminal, or Slack was active. Web History adds the local page and domain context inside browsers when those browser databases are available.</p>
+        </section>
+
+        <section id="permissions" class="doc-section">
+          <h2>Set up permissions without over-granting</h2>
+          <p>macOS protects the local files that make detailed time tracking useful. time.md does not bypass those protections; you choose which access to grant.</p>
+          <ol class="doc-steps">
+            <li class="doc-step">
+              <h3>Install and open time.md</h3>
+              <p>Move the app to <code>/Applications</code> if you want macOS permissions to attach to the copy you will keep using.</p>
+            </li>
+            <li class="doc-step">
+              <h3>Grant Full Disk Access</h3>
+              <p>Open <strong>System Settings → Privacy &amp; Security → Full Disk Access</strong>, add <code>/Applications/time.md.app</code>, turn it on, then quit and reopen time.md. This is the permission that lets time.md read protected local Screen Time and browser-history files.</p>
+            </li>
+            <li class="doc-step">
+              <h3>Skip optional input permissions unless you need them</h3>
+              <p>Accessibility and Input Monitoring are relevant to optional input tracking, not the standard dashboard or export workflow.</p>
+            </li>
+            <li class="doc-step">
+              <h3>Keep entitlement traffic separate from activity data</h3>
+              <p>Trial, license, and update checks may use the network, but Screen Time sessions, browser visits, exports, categories, and input rows are not sent to time.md entitlement servers.</p>
+            </li>
+          </ol>
+          <div class="post-note">
+            <p><strong>Privacy boundary:</strong> Full Disk Access is broad because macOS grants it broadly. In time.md, it is used for local file reads such as Screen Time and browser history. It is not an instruction to upload those files.</p>
+          </div>
+        </section>
+
+        <section id="review" class="doc-section">
+          <h2>Review app usage and browser context before exporting</h2>
+          <p>Before saving anything as Markdown, narrow the story you want the file to tell. A daily note might need only top apps and categories. A weekly review might need trends, heatmaps, and sessions. A distraction audit might need browser-history domains.</p>
+          <div class="doc-card-grid">
+            <div class="doc-card">
+              <span class="doc-card-number">DASHBOARD</span>
+              <h3>Start broad</h3>
+              <p>Use Overview and Review to see total time, daily averages, charts, and category breakdowns.</p>
+            </div>
+            <div class="doc-card">
+              <span class="doc-card-number">DETAILS</span>
+              <h3>Check sessions</h3>
+              <p>Use Details when you need exact session boundaries, top transitions, app filters, or timeline pagination.</p>
+            </div>
+            <div class="doc-card">
+              <span class="doc-card-number">WEB</span>
+              <h3>Add domains</h3>
+              <p>Use Web History to understand what happened inside browsers, not just which browser was foreground.</p>
+            </div>
+          </div>
+
+          <figure class="post-figure">
+            <img src="../../assets/img/web-history-timeline.webp" alt="time.md Web History timeline showing local browser visits grouped by title, domain, browser, and visit time" width="1200" height="785" loading="lazy">
+            <figcaption>Web History reads browser databases on your Mac. Private browsing, cleared history, missing profiles, or missing Full Disk Access can make rows incomplete or empty.</figcaption>
+          </figure>
+        </section>
+
+        <section id="markdown-export" class="doc-section">
+          <h2>Save Mac Screen Time as Markdown</h2>
+          <p>The Export screen turns your filtered time.md data into portable files. Choose a date range, pick the sections you want, select Markdown, then write the file to a folder you control.</p>
+          <ol class="doc-steps">
+            <li class="doc-step">
+              <h3>Open Export</h3>
+              <p>Use the Export screen when you are ready to create a report from local analytics.</p>
+            </li>
+            <li class="doc-step">
+              <h3>Choose the scope</h3>
+              <p>Select a date range such as today, yesterday, last 7 days, this week, or this month. Add app, category, or browser-history filters when you want a narrower file.</p>
+            </li>
+            <li class="doc-step">
+              <h3>Pick sections</h3>
+              <p>General exports are compact. Extensive exports include more of the available report model. Custom exports let you choose exactly which sections belong in the file.</p>
+            </li>
+            <li class="doc-step">
+              <h3>Select Markdown</h3>
+              <p>Markdown exports can include headings, tables, metadata, and formatting options that work in plain text editors, GitHub, documentation folders, and notes apps.</p>
+            </li>
+            <li class="doc-step">
+              <h3>Review before sharing</h3>
+              <p>Exports can reveal detailed behavior, especially raw sessions and browser-history sections. Read the generated file before emailing it, committing it, or placing it in a synced folder.</p>
+            </li>
+          </ol>
+
+          <figure class="post-figure">
+            <img src="../../assets/img/export.webp" alt="time.md Export screen for saving local screen time reports as Markdown, Obsidian, CSV, JSON, or YAML" width="1200" height="785" loading="lazy">
+            <figcaption>The Export screen supports Markdown and Obsidian for review notes, plus CSV, JSON, and YAML for analysis or automation.</figcaption>
+          </figure>
+
+          <p>A Markdown export can look like this:</p>
+          <pre class="doc-pre"><code>---
+title: "time.md Data Export"
+date: 2026-06-13
+type: screentime-export
+tags:
+  - timemd
+  - screentime
+---
+
+# time.md Data Export
+
+| Property | Value |
+|----------|-------|
+| Generated | [[2026-06-13]] |
+| Date Range | [[2026-06-06]] → [[2026-06-13]] |
+
+## Top Apps
+
+| app_name | total_seconds | session_count |
+|----------|---------------|---------------|
+| [[Apps/Safari|Safari]] | 7200.000 | 45 |
+| [[Apps/Xcode|Xcode]] | 5400.000 | 23 |
+
+## Related
+
+- Daily Note: [[2026-06-13]]
+- Top Apps:
+  - [[Apps/Safari|Safari]]
+  - [[Apps/Xcode|Xcode]]</code></pre>
+        </section>
+
+        <section id="obsidian" class="doc-section">
+          <h2>Build an Obsidian-friendly workflow</h2>
+          <p>If you use Obsidian, the goal is not just to export a file once. The useful workflow is a repeatable local review ritual.</p>
+          <div class="doc-grid">
+            <div class="doc-card">
+              <span class="doc-card-number">DAILY NOTE</span>
+              <h3>Drop reports into the vault</h3>
+              <p>Export into a folder such as <code>Time/</code> or <code>Reviews/</code>, then link the report from your daily note.</p>
+            </div>
+            <div class="doc-card">
+              <span class="doc-card-number">FRONTMATTER</span>
+              <h3>Keep metadata queryable</h3>
+              <p>Obsidian mode can add YAML or TOML frontmatter, tags, and Dataview-style fields for later search.</p>
+            </div>
+            <div class="doc-card">
+              <span class="doc-card-number">WIKI LINKS</span>
+              <h3>Connect app names</h3>
+              <p>Use app-note folders and wiki links such as <code>[[Apps/Xcode|Xcode]]</code> when you want usage notes to connect over time.</p>
+            </div>
+            <div class="doc-card">
+              <span class="doc-card-number">AUTO EXPORT</span>
+              <h3>Keep a live snapshot</h3>
+              <p>time.md can refresh a formatted <code>screen-time-auto.&lt;ext&gt;</code> file in your chosen destination using your selected export settings.</p>
+            </div>
+          </div>
+          <p>The default export destination is <code>~/Downloads/time.md Exports/</code>, but a custom folder makes more sense for Obsidian. Choose a vault folder once, then reuse the same preset for weekly or monthly reviews.</p>
+        </section>
+
+        <section id="formats" class="doc-section">
+          <h2>Use CSV, JSON, or YAML when Markdown is not enough</h2>
+          <p>Markdown is ideal for human review, but it is not always the best interchange format. time.md also supports CSV, JSON, and YAML for workflows where you want formulas, scripts, or structured archives.</p>
+          <div class="doc-table-wrap">
+            <table class="doc-table">
+              <thead>
+                <tr>
+                  <th>Format</th>
+                  <th>Use it for</th>
+                  <th>Tradeoff</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Markdown</td>
+                  <td>Readable notes, GitHub docs, weekly reviews, and personal journals.</td>
+                  <td>Great for humans; less strict for downstream scripts.</td>
+                </tr>
+                <tr>
+                  <td>Obsidian</td>
+                  <td>Markdown vaults with frontmatter, tags, backlinks, daily notes, and app links.</td>
+                  <td>Best if your knowledge base already uses Obsidian conventions.</td>
+                </tr>
+                <tr>
+                  <td>CSV</td>
+                  <td>Spreadsheets, pivot tables, client summaries, and quick charts.</td>
+                  <td>Flat tables are simple but less expressive for nested sections.</td>
+                </tr>
+                <tr>
+                  <td>JSON</td>
+                  <td>Scripts, local dashboards, automation, and structured archives.</td>
+                  <td>Excellent for machines; noisier to read by hand.</td>
+                </tr>
+                <tr>
+                  <td>YAML</td>
+                  <td>Readable structured records and config-like archives.</td>
+                  <td>More readable than JSON, but indentation-sensitive.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="privacy" class="doc-section">
+          <h2>Privacy notes before you make exports a habit</h2>
+          <p>Local-first does not mean harmless. A local file can still contain sensitive behavior. Treat screen-time reports like private notes unless you intentionally prepared them for sharing.</p>
+          <ul class="doc-checklist">
+            <li>Screen Time sessions, browser visits, export files, category mappings, and optional input data stay on your Mac unless you share, sync, or upload them yourself.</li>
+            <li>Private or incognito browser windows usually do not write normal local history, so time.md cannot show visits that the browser never saved.</li>
+            <li>If you clear browser history before time.md reads it, those visits may not be available unless they were already persisted in time.md’s local web-history archive.</li>
+            <li>Input Tracking is optional and separate. Do not include raw input sections in exports unless you understand exactly what they contain.</li>
+            <li>Trial, license, and update network calls do not include your Screen Time database, browser history, export contents, categories, or local SQL query results.</li>
+          </ul>
+          <div class="doc-callout">
+            <strong>Direct distribution note.</strong>
+            <p>time.md is documented here as a macOS direct-distribution app. This guide focuses on its local files, permissions, and exports rather than store-specific release channels.</p>
+          </div>
+        </section>
+
+        <section class="doc-section">
+          <h2>Next steps</h2>
+          <p>If you want a practical starting routine, create one weekly Obsidian export with Summary, Apps, Categories, Trends, Sessions, and Web History sections. After two or three weeks, you will have a searchable private archive of where your Mac hours went.</p>
+          <div class="docs-next">
+            <a href="../../docs/getting-started.html">
+              <span>Start here</span>
+              <strong>Install time.md</strong>
+            </a>
+            <a href="../../docs/export.html">
+              <span>Deep dive</span>
+              <strong>Export docs</strong>
+            </a>
+            <a href="../../docs/privacy-local-data.html">
+              <span>Privacy</span>
+              <strong>Local data model</strong>
+            </a>
+          </div>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-left">
+        <a href="../../docs/" class="footer-link">DOCS</a>
+        <a href="../" class="footer-link">BLOG</a>
+        <a href="../../privacy.html" class="footer-link">PRIVACY</a>
+        <a href="../../terms.html" class="footer-link">TERMS</a>
+        <a href="../../docs/support.html" class="footer-link">SUPPORT</a>
+      </div>
+      <div class="footer-right">
+        <span>© 2026 time.md. BUILT WITH PRECISION.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../script.js"></script>
+<!-- Cloudflare Web Analytics -->
+<script>
+(function () {
+  var productionHosts = {
+    'instareply.isolated.tech': true,
+    'voxboard.isolated.tech': true,
+    'healthmd.isolated.tech': true,
+    'isome.isolated.tech': true,
+    'gitsyncmd.isolated.tech': true,
+    'timemd.isolated.tech': true,
+    'imghost.isolated.tech': true
+  };
+
+  if (!productionHosts[window.location.hostname]) {
+    return;
+  }
+
+  function loadCloudflareBeacon() {
+    if (document.querySelector('script[src="https://static.cloudflareinsights.com/beacon.min.js"]')) {
+      return;
+    }
+
+    var script = document.createElement('script');
+    script.defer = true;
+    script.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+    script.setAttribute('data-cf-beacon', '{"token":"090f363070334cddad5c5cc1509b8807"}');
+    document.head.appendChild(script);
+  }
+
+  fetch('https://img-host.costream.workers.dev/analytics-gate', {
+    cache: 'no-store',
+    mode: 'cors',
+    credentials: 'omit'
+  })
+    .then(function (response) {
+      return response.ok ? response.json() : { track: false };
+    })
+    .then(function (gate) {
+      if (gate && gate.track) {
+        loadCloudflareBeacon();
+      }
+    })
+    .catch(function () {
+      // Fail closed so excluded IPs are not accidentally tracked.
+    });
+})();
+</script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>

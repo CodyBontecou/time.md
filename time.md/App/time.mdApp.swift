@@ -129,6 +129,7 @@ struct TimeMdApp: App {
         appServicesStarted = true
 
         await initialSync()
+        await TimeMdVNextService.shared.start()
         ActiveAppTracker.shared.start()
         ScreenTimeAutoSaveWriter.shared.start(dataService: AppEnvironment.live.dataService)
         ScheduledExportEnvironment.runner.start()
@@ -136,7 +137,7 @@ struct TimeMdApp: App {
         WebsiteAccessEventSource.shared.start()
         AppBlockActivationWatcher.shared.start()
         reconcileDomainBlocksOnLaunch()
-        Task.detached(priority: .utility) {
+        Task {
             AppCategorizer.autoPopulateCategories()
         }
         if UserDefaults.standard.bool(forKey: InputEventTracker.enabledKey) {
@@ -148,6 +149,7 @@ struct TimeMdApp: App {
 
     private func stopAppServicesIfNeeded() {
         guard appServicesStarted else { return }
+        Task { await TimeMdVNextService.shared.stop() }
         ActiveAppTracker.shared.stop()
         ScreenTimeAutoSaveWriter.shared.stop()
         InputEventTracker.shared.stop()

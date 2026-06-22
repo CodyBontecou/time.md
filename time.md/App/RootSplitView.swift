@@ -139,6 +139,8 @@ private struct SettingsScaffoldView: View {
     @State private var cliInstallStatus: CLIIntegrationService.InstallStatus = .notInstalled
     @State private var cliStatusMessage: String?
     @State private var cliPathSnippetCopied: Bool = false
+    @State private var agentStatusSnapshot = TimeMdAgentIntegrationService.StatusSnapshot(status: .notInstalled, plistPath: nil, databasePath: nil)
+    @State private var agentStatusMessage: String?
 
     private var displayMode: AppNameDisplayMode {
         AppNameDisplayMode(rawValue: appNameDisplayModeRaw) ?? .short
@@ -429,6 +431,12 @@ private struct SettingsScaffoldView: View {
                 // ─── Input Tracking (opt-in keystrokes + cursor) ───
                 InputTrackingSettingsSection()
 
+                // ─── vNext shared local telemetry config ───
+                VNextTrackingSettingsSection()
+
+                // ─── Background Agent ───
+                backgroundAgentSection
+
                 // ─── CLI Access ───
                 cliIntegrationSection
 
@@ -632,12 +640,215 @@ private struct SettingsScaffoldView: View {
         }
     }
     
+    // MARK: - Background Agent Section
+
+    private var backgroundAgentSection: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(BrutalTheme.sectionLabel(10, "BACKGROUND AGENT"))
+                    .font(BrutalTheme.headingFont)
+                    .foregroundColor(BrutalTheme.textSecondary)
+                    .tracking(1.5)
+
+                Text("Install the headless vNext tracker so app, browser, keyboard, and cursor collectors can keep writing to the local SQLite event stream after the dashboard quits.")
+                    .font(BrutalTheme.bodyMono)
+                    .foregroundColor(BrutalTheme.textPrimary)
+                    .lineSpacing(3)
+
+                backgroundAgentStatusRow
+
+                if let plistPath = agentStatusSnapshot.plistPath {
+                    Text(verbatim: plistPath)
+                        .font(.system(size: 10, weight: .medium, design: .monospaced))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .textSelection(.enabled)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .onAppear {
+            refreshAgentStatus()
+        }
+    }
+
+    private var backgroundAgentStatusRow: some View {
+        HStack(spacing: 12) {
+            Image(systemName: agentStatusIcon)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(agentStatusColor)
+                .frame(width: 22)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("timemd-agent")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(BrutalTheme.textPrimary)
+
+                Text(agentStatusText)
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundColor(agentStatusColor)
+                    .lineLimit(2)
+                    .truncationMode(.middle)
+
+                if let agentHeartbeatText {
+                    Text(agentHeartbeatText)
+                        .font(.system(size: 10, weight: .medium, design: .monospaced))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                        .lineLimit(2)
+                        .truncationMode(.middle)
+                }
+
+                if let agentStatusMessage {
+                    Text(agentStatusMessage)
+                        .font(.system(size: 10, weight: .medium, design: .monospaced))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                        .lineLimit(2)
+                        .truncationMode(.middle)
+                }
+            }
+
+            Spacer()
+
+            HStack(spacing: 8) {
+                switch agentStatusSnapshot.status {
+                case .running:
+                    Button("Reload config") { reloadAgentConfiguration() }
+                        .buttonStyle(.bordered)
+                    Button("Stop") { stopAgent() }
+                        .buttonStyle(.bordered)
+                    Button("Uninstall") { uninstallAgent() }
+                        .buttonStyle(.bordered)
+                case .installedStopped:
+                    Button("Uninstall") { uninstallAgent() }
+                        .buttonStyle(.bordered)
+                    Button("Start") { startAgent() }
+                        .buttonStyle(.borderedProminent)
+                case .notInstalled, .unknown(_):
+                    Button("Install") { installAgent() }
+                        .buttonStyle(.borderedProminent)
+                case .missingBinary:
+                    Button("Install") {}
+                        .buttonStyle(.borderedProminent)
+                        .disabled(true)
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(BrutalTheme.surface.opacity(0.5))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(agentStatusColor.opacity(0.35), lineWidth: 1)
+                )
+        )
+    }
+
+    private var agentStatusIcon: String {
+        switch agentStatusSnapshot.status {
+        case .running: return "checkmark.circle.fill"
+        case .installedStopped: return "pause.circle.fill"
+        case .notInstalled: return "powerplug"
+        case .missingBinary, .unknown: return "exclamationmark.triangle.fill"
+        }
+    }
+
+    private var agentStatusColor: Color {
+        switch agentStatusSnapshot.status {
+        case .running: return .green
+        case .installedStopped, .notInstalled: return .orange
+        case .missingBinary, .unknown: return .red
+        }
+    }
+
+    private var agentStatusText: String {
+        switch agentStatusSnapshot.status {
+        case .running:
+            return "Running · continuous local tracking is active"
+        case .installedStopped:
+            return "Installed · LaunchAgent is currently stopped"
+        case .notInstalled:
+            return "Not installed · dashboard-hosted vNext tracking only"
+        case .missingBinary:
+            return "Bundled timemd-agent binary missing"
+        case .unknown(let message):
+            return "Unknown · \(message)"
+        }
+    }
+
+    private var agentHeartbeatText: String? {
+        guard let heartbeat = agentStatusSnapshot.heartbeat, heartbeat.present else { return nil }
+        let freshness = heartbeat.fresh && heartbeat.processAlive ? "healthy" : "stale"
+        let state = heartbeat.state ?? "unknown"
+        let pid = heartbeat.pid.map { "pid \($0)" } ?? "pid unknown"
+        if let age = heartbeat.ageSeconds {
+            return "Heartbeat \(freshness) · \(state) · \(pid) · \(Int(age))s ago"
+        }
+        return "Heartbeat \(freshness) · \(state) · \(pid)"
+    }
+
+    private func refreshAgentStatus() {
+        agentStatusSnapshot = TimeMdAgentIntegrationService.shared.status()
+    }
+
+    private func installAgent() {
+        do {
+            try TimeMdAgentIntegrationService.shared.install()
+            agentStatusMessage = "Installed LaunchAgent."
+        } catch {
+            agentStatusMessage = error.localizedDescription
+        }
+        refreshAgentStatus()
+    }
+
+    private func uninstallAgent() {
+        do {
+            try TimeMdAgentIntegrationService.shared.uninstall()
+            agentStatusMessage = "Removed LaunchAgent."
+        } catch {
+            agentStatusMessage = error.localizedDescription
+        }
+        refreshAgentStatus()
+    }
+
+    private func startAgent() {
+        do {
+            try TimeMdAgentIntegrationService.shared.start()
+            agentStatusMessage = "Started LaunchAgent."
+        } catch {
+            agentStatusMessage = error.localizedDescription
+        }
+        refreshAgentStatus()
+    }
+
+    private func stopAgent() {
+        do {
+            try TimeMdAgentIntegrationService.shared.stop()
+            agentStatusMessage = "Stopped LaunchAgent."
+        } catch {
+            agentStatusMessage = error.localizedDescription
+        }
+        refreshAgentStatus()
+    }
+
+    private func reloadAgentConfiguration() {
+        do {
+            try TimeMdAgentIntegrationService.shared.reloadConfiguration()
+            agentStatusMessage = "Requested agent config reload."
+        } catch {
+            agentStatusMessage = error.localizedDescription
+        }
+        refreshAgentStatus()
+    }
+
     // MARK: - CLI Integration Section
 
     private var cliIntegrationSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text(BrutalTheme.sectionLabel(9, "CLI ACCESS"))
+                Text(BrutalTheme.sectionLabel(11, "CLI ACCESS"))
                     .font(BrutalTheme.headingFont)
                     .foregroundColor(BrutalTheme.textSecondary)
                     .tracking(1.5)
@@ -866,7 +1077,7 @@ private struct SettingsScaffoldView: View {
     private var mcpIntegrationSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text(BrutalTheme.sectionLabel(10, "MCP INTEGRATION"))
+                Text(BrutalTheme.sectionLabel(12, "MCP INTEGRATION"))
                     .font(BrutalTheme.headingFont)
                     .foregroundColor(BrutalTheme.textSecondary)
                     .tracking(1.5)

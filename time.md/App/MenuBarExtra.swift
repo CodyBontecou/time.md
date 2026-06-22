@@ -9,6 +9,7 @@ struct TimeMdMenuBarExtra: View {
     @State private var todayTotal: TimeInterval = 0
     @State private var topApps: [AppUsageSummary] = []
     @State private var activeBlocks: [ActiveBlock] = []
+    @State private var sharedPauseState: TimeMdSharedPauseState?
     @State private var isLoading = true
     @State private var hasRequestedInitialLoad = false
 
@@ -91,6 +92,29 @@ struct TimeMdMenuBarExtra: View {
             }
             
             Divider()
+
+            if let pauseText = vNextPauseText {
+                Label(pauseText, systemImage: "pause.circle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .lineLimit(2)
+
+                Button {
+                    resumeVNextTracking()
+                } label: {
+                    Label("Resume vNext Tracking", systemImage: "play.circle.fill")
+                }
+                .buttonStyle(.plain)
+            } else {
+                Button {
+                    pauseVNextTracking()
+                } label: {
+                    Label("Pause vNext Tracking 30m", systemImage: "pause.circle")
+                }
+                .buttonStyle(.plain)
+            }
+
+            Divider()
             
             // Actions
             Button {
@@ -156,11 +180,38 @@ struct TimeMdMenuBarExtra: View {
             topApps = try await appEnvironment.dataService.fetchTopApps(filters: filters, limit: 5)
             AppIconProvider.shared.preload(bundleIDs: topApps.map(\.appName), size: 18, limit: 5)
             activeBlocks = (try? BlockPolicyEngine().activeBlocks()) ?? []
+            sharedPauseState = TimeMdPauseStateStore.load()
         } catch {
             print("[MenuBar] Failed to load data: \(error)")
         }
     }
     
+    private var vNextPauseText: String? {
+        guard let state = sharedPauseState, state.isCurrentlyPaused() else { return nil }
+        if let remaining = state.remainingSeconds() {
+            return "vNext paused — \(max(1, Int(ceil(remaining / 60))))m left"
+        }
+        return "vNext paused"
+    }
+
+    private func pauseVNextTracking() {
+        do {
+            sharedPauseState = try TimeMdPauseStateStore.pause(reason: .manual, duration: 30 * 60, source: .app, note: "Paused from menu bar.")
+            Task { await TimeMdVNextService.shared.pause(reason: .manual, duration: 30 * 60) }
+        } catch {
+            print("[MenuBar] Failed to pause vNext tracking: \(error)")
+        }
+    }
+
+    private func resumeVNextTracking() {
+        do {
+            sharedPauseState = try TimeMdPauseStateStore.resume(source: .app, note: "Resumed from menu bar.")
+            Task { await TimeMdVNextService.shared.resume() }
+        } catch {
+            print("[MenuBar] Failed to resume vNext tracking: \(error)")
+        }
+    }
+
     private func formatDuration(_ seconds: TimeInterval) -> String {
         let hours = Int(seconds) / 3600
         let minutes = (Int(seconds) % 3600) / 60

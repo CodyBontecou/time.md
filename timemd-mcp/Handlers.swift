@@ -51,6 +51,8 @@ enum Handlers {
         case "get_typical_day":     return try typicalDay(args: args, db: db)
         case "get_metadata_hash_breakdown": return try metadataHashBreakdown(args: args, db: db)
         case "raw_query":           return try rawQuery(args: args, db: db)
+        case "get_vnext_events":    return try vNextEvents(args: args, db: db)
+        case "get_vnext_summary":   return try vNextSummary(args: args, db: db)
         case "get_cursor_heatmap":  return try cursorHeatmap(args: args, db: db)
         case "get_top_typed_words": return try topTypedWords(args: args, db: db)
         case "get_top_typed_keys":  return try topTypedKeys(args: args, db: db)
@@ -221,6 +223,10 @@ enum Handlers {
             "category_db_attached": db.hasCategoryMappings,
             "input_tracking_db_path": Database.inputTrackingDBPath,
             "input_tracking_db_attached": db.hasInputTrackingTable("keystroke_events"),
+            "vnext_db_path": Database.vNextDBPath,
+            "vnext_db_attached": db.hasVNextEventsTable(),
+            "vnext_summary_rollups_available": db.hasVNextSummaryRollupTables(),
+            "vnext_summary_rollups_fresh": (try? vNextSummaryRollupsAreFresh(db: db)) ?? false,
             "tables": [
                 [
                     "name": "usage",
@@ -242,6 +248,31 @@ enum Handlers {
                     "columns": [
                         ["name": "app_name", "type": "TEXT", "description": "Primary key — matches usage.app_name."],
                         ["name": "category", "type": "TEXT", "description": "User-assigned category label."]
+                    ]
+                ],
+                [
+                    "name": "vn.timemd_events",
+                    "description": "vNext append-only raw telemetry event stream. Lives in vnext/timemd.db attached as 'vn'. JSON columns decode into privacy/context/payload via get_vnext_events.",
+                    "columns": [
+                        ["name": "id", "type": "TEXT", "description": "UUID primary key."],
+                        ["name": "kind", "type": "TEXT", "description": "Event kind: appFocusStarted, appFocusEnded, browserVisit, keystroke, cursor, scroll, trackingState, consent, exportRun, custom."],
+                        ["name": "occurred_at", "type": "REAL", "description": "Unix epoch seconds when the event occurred."],
+                        ["name": "observed_at", "type": "REAL", "description": "Unix epoch seconds when time.md observed/recorded it."],
+                        ["name": "source_channel", "type": "TEXT", "description": "app, agent, cli, importJob, or test."],
+                        ["name": "device_id", "type": "TEXT"],
+                        ["name": "privacy_json", "type": "TEXT"],
+                        ["name": "context_json", "type": "TEXT"],
+                        ["name": "payload_json", "type": "TEXT"]
+                    ]
+                ],
+                [
+                    "name": "vn.timemd_rollup_*",
+                    "description": "Materialized vNext summary projection tables for fast dashboard/MCP summaries. Rebuilt locally by the app/agent from vn.timemd_events when raw events change.",
+                    "columns": [
+                        ["name": "timemd_rollup_event_facts", "type": "table", "description": "One row per summary-relevant event with kind/time/source/redaction fields."],
+                        ["name": "timemd_rollup_app_focus_intervals", "type": "table", "description": "Completed app focus intervals with duration and app identity fields."],
+                        ["name": "timemd_rollup_browser_visits", "type": "table", "description": "Browser visit facts with normalized domain/browser/title/url fields."],
+                        ["name": "timemd_rollup_input_events", "type": "table", "description": "Input event counters extracted from keystroke/cursor/scroll payloads."],
                     ]
                 ],
                 [
@@ -1514,6 +1545,556 @@ enum Handlers {
         ])
     }
 
+    // MARK: - vNext raw events
+
+    private static func vNextEvents(args: Args, db: Database) throws -> String {
+        let r = try DateRange.parse(since: args.string("since") ?? "1d", until: args.string("until"))
+        let limit = max(1, min(args.int("limit", default: 500), 10_000))
+        let kind = args.string("kind")?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sourceChannel = args.string("source_channel")?.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard db.hasVNextEventsTable() else {
+            return toJSON([
+                "database_path": Database.vNextDBPath,
+                "events": [],
+                "range": ["start": r.start, "end": r.end],
+                "status": "vnext_store_not_found"
+            ])
+        }
+
+        var clauses = ["occurred_at >= ?", "occurred_at <= ?"]
+        var bindings: [SQLValue] = [.double(isoToUnix(r.start)), .double(isoToUnix(r.end))]
+        if let kind, !kind.isEmpty {
+            clauses.append("kind = ?")
+            bindings.append(.text(kind))
+        }
+        if let sourceChannel, !sourceChannel.isEmpty {
+            clauses.append("source_channel = ?")
+            bindings.append(.text(sourceChannel))
+        }
+        bindings.append(.int(Int64(limit)))
+
+        let rows = try db.query(
+            """
+            SELECT id, kind, occurred_at, observed_at,
+                   source_name, source_version, source_channel, device_id,
+                   privacy_json, context_json, payload_json, inserted_at
+            FROM vn.timemd_events
+            WHERE \(clauses.joined(separator: " AND "))
+            ORDER BY occurred_at DESC, inserted_at DESC
+            LIMIT ?
+            """,
+            bindings: bindings
+        )
+
+        let filters: [String: Any] = [
+            "kind": kind as Any? ?? NSNull(),
+            "source_channel": sourceChannel as Any? ?? NSNull(),
+            "limit": limit
+        ]
+        let output: [String: Any] = [
+            "database_path": Database.vNextDBPath,
+            "range": ["start": r.start, "end": r.end],
+            "filters": filters,
+            "events": rows.map(decodeVNextJSONColumns)
+        ]
+        return toJSON(output)
+    }
+
+    private static func vNextSummary(args: Args, db: Database) throws -> String {
+        let r = try DateRange.parse(since: args.string("since") ?? "7d", until: args.string("until"))
+        let limit = max(1, min(args.int("limit", default: 100_000), 100_000))
+        let sourceChannel = args.string("source_channel")?.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard db.hasVNextEventsTable() else {
+            return toJSON([
+                "database_path": Database.vNextDBPath,
+                "range": ["start": r.start, "end": r.end],
+                "status": "vnext_store_not_found",
+                "summary": emptyVNextSummary(range: r)
+            ])
+        }
+
+        if db.hasVNextSummaryRollupTables(), try vNextSummaryRollupsAreFresh(db: db) {
+            let summary = try makeVNextRollupSummary(
+                range: r,
+                sourceChannel: sourceChannel,
+                limit: limit,
+                db: db
+            )
+            return toJSON([
+                "database_path": Database.vNextDBPath,
+                "range": ["start": r.start, "end": r.end],
+                "filters": [
+                    "source_channel": sourceChannel as Any? ?? NSNull(),
+                    "limit": limit
+                ],
+                "summary_source": "rollups",
+                "summary": summary
+            ])
+        }
+
+        var clauses = ["occurred_at >= ?", "occurred_at <= ?", "kind IN ('appFocusStarted', 'appFocusEnded', 'browserVisit', 'keystroke', 'cursor', 'scroll')"]
+        var bindings: [SQLValue] = [.double(isoToUnix(r.start)), .double(isoToUnix(r.end))]
+        if let sourceChannel, !sourceChannel.isEmpty {
+            clauses.append("source_channel = ?")
+            bindings.append(.text(sourceChannel))
+        }
+        bindings.append(.int(Int64(limit)))
+
+        let rows = try db.query(
+            """
+            SELECT id, kind, occurred_at, observed_at,
+                   source_name, source_version, source_channel, device_id,
+                   privacy_json, context_json, payload_json, inserted_at
+            FROM vn.timemd_events
+            WHERE \(clauses.joined(separator: " AND "))
+            ORDER BY occurred_at ASC, inserted_at ASC
+            LIMIT ?
+            """,
+            bindings: bindings
+        ).map(decodeVNextJSONColumns)
+
+        let summary = makeVNextSummary(rows: rows, range: r)
+        return toJSON([
+            "database_path": Database.vNextDBPath,
+            "range": ["start": r.start, "end": r.end],
+            "filters": [
+                "source_channel": sourceChannel as Any? ?? NSNull(),
+                "limit": limit
+            ],
+            "summary_source": db.hasVNextSummaryRollupTables() ? "raw_events_stale_rollups" : "raw_events",
+            "summary": summary
+        ])
+    }
+
+    private static func vNextSummaryRollupsAreFresh(db: Database) throws -> Bool {
+        guard db.hasVNextSummaryRollupTables() else { return false }
+        let metadataRows = try db.query(
+            """
+            SELECT key, value
+            FROM vn.timemd_rollup_metadata
+            WHERE key IN (
+              'summary_rollups_dirty',
+              'summary_rollups_raw_event_count',
+              'summary_rollups_raw_max_inserted_at'
+            )
+            """
+        )
+        var metadata: [String: String] = [:]
+        for row in metadataRows {
+            if let key = row["key"] as? String, let value = row["value"] as? String {
+                metadata[key] = value
+            }
+        }
+        guard metadata["summary_rollups_dirty"] == "0" else { return false }
+
+        let rawStats = try db.query(
+            """
+            SELECT COUNT(*) AS event_count,
+                   COALESCE(MAX(inserted_at), 0) AS max_inserted_at
+            FROM vn.timemd_events
+            WHERE kind IN ('appFocusStarted', 'appFocusEnded', 'browserVisit', 'keystroke', 'cursor', 'scroll')
+            """
+        ).first ?? [:]
+        let rawCount = rawStats["event_count"] as? Int64 ?? 0
+        let rawMaxInsertedAt = rawStats["max_inserted_at"] as? Double ?? 0
+        let storedCount = Int64(metadata["summary_rollups_raw_event_count"] ?? "")
+        let storedMaxInsertedAt = Double(metadata["summary_rollups_raw_max_inserted_at"] ?? "") ?? -1
+        return storedCount == rawCount && abs(storedMaxInsertedAt - rawMaxInsertedAt) < 0.000_001
+    }
+
+    private static func makeVNextRollupSummary(
+        range: (start: String, end: String),
+        sourceChannel: String?,
+        limit: Int,
+        db: Database
+    ) throws -> [String: Any] {
+        let startTS = isoToUnix(range.start)
+        let endTS = isoToUnix(range.end)
+
+        func rangeClauses(column: String) -> (clauses: [String], bindings: [SQLValue]) {
+            var clauses = ["\(column) >= ?", "\(column) <= ?"]
+            var bindings: [SQLValue] = [.double(startTS), .double(endTS)]
+            if let sourceChannel, !sourceChannel.isEmpty {
+                clauses.append("source_channel = ?")
+                bindings.append(.text(sourceChannel))
+            }
+            return (clauses, bindings)
+        }
+
+        var eventFilter = rangeClauses(column: "occurred_at")
+        eventFilter.clauses.append("kind IN ('appFocusStarted', 'appFocusEnded', 'browserVisit', 'keystroke', 'cursor', 'scroll')")
+        let totals = try db.query(
+            """
+            SELECT COUNT(*) AS total_event_count,
+                   COALESCE(SUM(redacted), 0) AS redacted_event_count
+            FROM vn.timemd_rollup_event_facts
+            WHERE \(eventFilter.clauses.joined(separator: " AND "))
+            """,
+            bindings: eventFilter.bindings
+        ).first ?? [:]
+
+        var appFilter = rangeClauses(column: "ended_at")
+        appFilter.bindings.append(.int(Int64(limit)))
+        let appRows = try db.query(
+            """
+            SELECT key,
+                   bundle_identifier,
+                   app_name,
+                   executable_path,
+                   SUM(duration_seconds) AS duration_seconds,
+                   COUNT(*) AS focus_interval_count,
+                   MIN(started_at) AS first_seen_at,
+                   MAX(ended_at) AS last_seen_at
+            FROM vn.timemd_rollup_app_focus_intervals
+            WHERE \(appFilter.clauses.joined(separator: " AND "))
+            GROUP BY key
+            ORDER BY duration_seconds DESC,
+                     COALESCE(app_name, bundle_identifier, executable_path, key) ASC,
+                     COALESCE(bundle_identifier, '') ASC
+            LIMIT ?
+            """,
+            bindings: appFilter.bindings
+        ).map { row -> [String: Any] in
+            let appName = row["app_name"] as? String
+            let bundleIdentifier = row["bundle_identifier"] as? String
+            let executablePath = row["executable_path"] as? String
+            return [
+                "key": row["key"] as? String ?? "unknown",
+                "bundle_identifier": bundleIdentifier as Any? ?? NSNull(),
+                "app_name": appName as Any? ?? NSNull(),
+                "executable_path": executablePath as Any? ?? NSNull(),
+                "display_name": appName ?? bundleIdentifier ?? executablePath ?? (row["key"] as? String ?? "unknown"),
+                "duration_seconds": row["duration_seconds"] as? Double ?? 0,
+                "focus_interval_count": row["focus_interval_count"] as? Int64 ?? 0,
+                "first_seen_at": (row["first_seen_at"] as? Double).map(unixToISO) as Any? ?? NSNull(),
+                "last_seen_at": (row["last_seen_at"] as? Double).map(unixToISO) as Any? ?? NSNull()
+            ]
+        }
+
+        var browserFilter = rangeClauses(column: "visit_at")
+        browserFilter.bindings.append(.int(Int64(limit)))
+        let browserGroups = try db.query(
+            """
+            SELECT domain,
+                   browser,
+                   COUNT(*) AS visit_count,
+                   SUM(CASE WHEN duration_seconds IS NULL THEN 0 ELSE duration_seconds END) AS total_duration_seconds,
+                   SUM(CASE WHEN duration_seconds IS NULL THEN 0 ELSE 1 END) AS duration_count,
+                   MIN(visit_at) AS first_visit_at,
+                   MAX(visit_at) AS last_visit_at
+            FROM vn.timemd_rollup_browser_visits
+            WHERE \(browserFilter.clauses.joined(separator: " AND "))
+            GROUP BY domain, browser
+            ORDER BY visit_count DESC, domain ASC, browser ASC
+            LIMIT ?
+            """,
+            bindings: browserFilter.bindings
+        )
+        let browserRows = try browserGroups.map { row -> [String: Any] in
+            let domain = row["domain"] as? String ?? ""
+            let browser = row["browser"] as? String ?? "other"
+            var latestFilter = rangeClauses(column: "visit_at")
+            latestFilter.clauses.append("domain = ?")
+            latestFilter.clauses.append("browser = ?")
+            latestFilter.bindings.append(.text(domain))
+            latestFilter.bindings.append(.text(browser))
+            let latest = try db.query(
+                """
+                SELECT title, url
+                FROM vn.timemd_rollup_browser_visits
+                WHERE \(latestFilter.clauses.joined(separator: " AND "))
+                ORDER BY visit_at DESC
+                LIMIT 1
+                """,
+                bindings: latestFilter.bindings
+            ).first ?? [:]
+            let durationCount = row["duration_count"] as? Int64 ?? 0
+            return [
+                "domain": domain,
+                "browser": browser,
+                "visit_count": row["visit_count"] as? Int64 ?? 0,
+                "total_duration_seconds": durationCount > 0 ? (row["total_duration_seconds"] as? Double ?? 0) : NSNull(),
+                "first_visit_at": (row["first_visit_at"] as? Double).map(unixToISO) as Any? ?? NSNull(),
+                "last_visit_at": (row["last_visit_at"] as? Double).map(unixToISO) as Any? ?? NSNull(),
+                "latest_title": latest["title"] as Any? ?? NSNull(),
+                "latest_url": latest["url"] as Any? ?? NSNull()
+            ]
+        }
+
+        let inputFilter = rangeClauses(column: "occurred_at")
+        let input = try db.query(
+            """
+            SELECT COALESCE(SUM(key_event_count), 0) AS key_event_count,
+                   COALESCE(SUM(raw_character_event_count), 0) AS raw_character_event_count,
+                   COALESCE(SUM(secure_input_redacted_key_event_count), 0) AS secure_input_redacted_key_event_count,
+                   COALESCE(SUM(cursor_move_count), 0) AS cursor_move_count,
+                   COALESCE(SUM(cursor_click_count), 0) AS cursor_click_count,
+                   COALESCE(SUM(scroll_event_count), 0) AS scroll_event_count
+            FROM vn.timemd_rollup_input_events
+            WHERE \(inputFilter.clauses.joined(separator: " AND "))
+            """,
+            bindings: inputFilter.bindings
+        ).first ?? [:]
+
+        return [
+            "generated_at": unixToISO(Date().timeIntervalSince1970),
+            "start": range.start,
+            "end": range.end,
+            "total_event_count": totals["total_event_count"] as? Int64 ?? 0,
+            "redacted_event_count": totals["redacted_event_count"] as? Int64 ?? 0,
+            "total_app_focus_seconds": appRows.reduce(0.0) { $0 + ($1["duration_seconds"] as? Double ?? 0) },
+            "app_usage": appRows,
+            "browser_usage": browserRows,
+            "input_summary": [
+                "key_event_count": input["key_event_count"] as? Int64 ?? 0,
+                "raw_character_event_count": input["raw_character_event_count"] as? Int64 ?? 0,
+                "secure_input_redacted_key_event_count": input["secure_input_redacted_key_event_count"] as? Int64 ?? 0,
+                "cursor_move_count": input["cursor_move_count"] as? Int64 ?? 0,
+                "cursor_click_count": input["cursor_click_count"] as? Int64 ?? 0,
+                "scroll_event_count": input["scroll_event_count"] as? Int64 ?? 0
+            ]
+        ]
+    }
+
+    private static func emptyVNextSummary(range: (start: String, end: String)) -> [String: Any] {
+        [
+            "generated_at": unixToISO(Date().timeIntervalSince1970),
+            "start": range.start,
+            "end": range.end,
+            "total_event_count": 0,
+            "redacted_event_count": 0,
+            "total_app_focus_seconds": 0,
+            "app_usage": [Any](),
+            "browser_usage": [Any](),
+            "input_summary": [
+                "key_event_count": 0,
+                "raw_character_event_count": 0,
+                "secure_input_redacted_key_event_count": 0,
+                "cursor_move_count": 0,
+                "cursor_click_count": 0,
+                "scroll_event_count": 0
+            ]
+        ]
+    }
+
+    private static func makeVNextSummary(rows: [[String: Any]], range: (start: String, end: String)) -> [String: Any] {
+        struct AppAccumulator {
+            var key: String
+            var bundleIdentifier: String?
+            var appName: String?
+            var executablePath: String?
+            var durationSeconds: Double = 0
+            var focusIntervalCount: Int = 0
+            var firstSeenAt: Double?
+            var lastSeenAt: Double?
+        }
+        struct DomainKey: Hashable {
+            var domain: String
+            var browser: String
+        }
+        struct DomainAccumulator {
+            var domain: String
+            var browser: String
+            var visitCount: Int = 0
+            var totalDurationSeconds: Double = 0
+            var sawDuration = false
+            var firstVisitAt: Double?
+            var lastVisitAt: Double?
+            var latestTitle: String?
+            var latestURL: String?
+        }
+
+        var apps: [String: AppAccumulator] = [:]
+        var domains: [DomainKey: DomainAccumulator] = [:]
+        var openFocus: [String: [String: Any]] = [:]
+        var keyEventCount = 0
+        var rawCharacterEventCount = 0
+        var secureInputRedactedKeyEventCount = 0
+        var cursorMoveCount = 0
+        var cursorClickCount = 0
+        var scrollEventCount = 0
+        var redactedEventCount = 0
+
+        for row in rows {
+            let kind = row["kind"] as? String ?? ""
+            let occurredAt = row["occurred_at"] as? Double ?? 0
+            let context = row["context"] as? [String: Any] ?? [:]
+            let privacy = row["privacy"] as? [String: Any] ?? [:]
+
+            if boolValue(privacy["contentRedacted"]) || boolValue(privacy["secureInputEnabled"]) || boolValue(privacy["privateBrowsingDetected"]) {
+                redactedEventCount += 1
+            }
+
+            switch kind {
+            case "appFocusStarted":
+                openFocus[appKey(context: context)] = row
+
+            case "appFocusEnded":
+                let key = appKey(context: context)
+                let payload = payloadObject(row, caseName: "appFocus")
+                let explicitDuration = payload["durationSeconds"] as? Double
+                let inferredDuration = (openFocus[key]?["occurred_at"] as? Double).map { max(0, occurredAt - $0) }
+                openFocus[key] = nil
+                guard let duration = explicitDuration ?? inferredDuration, duration > 0 else { continue }
+                var accumulator = apps[key] ?? AppAccumulator(
+                    key: key,
+                    bundleIdentifier: context["bundleIdentifier"] as? String,
+                    appName: context["appName"] as? String,
+                    executablePath: context["executablePath"] as? String
+                )
+                accumulator.durationSeconds += duration
+                accumulator.focusIntervalCount += 1
+                accumulator.firstSeenAt = min(accumulator.firstSeenAt ?? occurredAt, occurredAt)
+                accumulator.lastSeenAt = max(accumulator.lastSeenAt ?? occurredAt, occurredAt)
+                apps[key] = accumulator
+
+            case "browserVisit":
+                let payload = payloadObject(row, caseName: "webVisit")
+                let domain = normalizedVNextDomain((payload["domain"] as? String) ?? (context["domain"] as? String))
+                guard !domain.isEmpty else { continue }
+                let browser = (payload["browser"] as? String) ?? (context["browser"] as? String) ?? "other"
+                let key = DomainKey(domain: domain, browser: browser)
+                let visitTime = payload["visitTime"] as? Double ?? occurredAt
+                var accumulator = domains[key] ?? DomainAccumulator(domain: domain, browser: browser)
+                accumulator.visitCount += 1
+                if let duration = payload["durationSeconds"] as? Double {
+                    accumulator.totalDurationSeconds += max(0, duration)
+                    accumulator.sawDuration = true
+                }
+                accumulator.firstVisitAt = min(accumulator.firstVisitAt ?? visitTime, visitTime)
+                if accumulator.lastVisitAt == nil || visitTime >= (accumulator.lastVisitAt ?? 0) {
+                    accumulator.lastVisitAt = visitTime
+                    accumulator.latestTitle = payload["title"] as? String
+                    accumulator.latestURL = (payload["url"] as? String) ?? (context["url"] as? String)
+                }
+                domains[key] = accumulator
+
+            case "keystroke":
+                let payload = payloadObject(row, caseName: "keystroke")
+                keyEventCount += 1
+                if payload["character"] is String { rawCharacterEventCount += 1 }
+                if boolValue(payload["secureInput"]) || boolValue(privacy["secureInputEnabled"]) || boolValue(privacy["contentRedacted"]) {
+                    secureInputRedactedKeyEventCount += 1
+                }
+
+            case "cursor":
+                let payload = payloadObject(row, caseName: "cursor")
+                switch payload["kind"] as? String {
+                case "moved", "dragged": cursorMoveCount += 1
+                case "buttonDown": cursorClickCount += 1
+                default: break
+                }
+
+            case "scroll":
+                scrollEventCount += 1
+
+            default:
+                continue
+            }
+        }
+
+        let appUsage = apps.values
+            .sorted {
+                if $0.durationSeconds == $1.durationSeconds {
+                    return (($0.appName ?? $0.bundleIdentifier ?? $0.key), $0.bundleIdentifier ?? "") < (($1.appName ?? $1.bundleIdentifier ?? $1.key), $1.bundleIdentifier ?? "")
+                }
+                return $0.durationSeconds > $1.durationSeconds
+            }
+            .map { app -> [String: Any] in
+                [
+                    "key": app.key,
+                    "bundle_identifier": app.bundleIdentifier as Any? ?? NSNull(),
+                    "app_name": app.appName as Any? ?? NSNull(),
+                    "executable_path": app.executablePath as Any? ?? NSNull(),
+                    "display_name": app.appName ?? app.bundleIdentifier ?? app.executablePath ?? app.key,
+                    "duration_seconds": app.durationSeconds,
+                    "focus_interval_count": app.focusIntervalCount,
+                    "first_seen_at": app.firstSeenAt.map(unixToISO) as Any? ?? NSNull(),
+                    "last_seen_at": app.lastSeenAt.map(unixToISO) as Any? ?? NSNull()
+                ]
+            }
+
+        let browserUsage = domains.values
+            .sorted {
+                if $0.visitCount == $1.visitCount { return ($0.domain, $0.browser) < ($1.domain, $1.browser) }
+                return $0.visitCount > $1.visitCount
+            }
+            .map { domain -> [String: Any] in
+                [
+                    "domain": domain.domain,
+                    "browser": domain.browser,
+                    "visit_count": domain.visitCount,
+                    "total_duration_seconds": domain.sawDuration ? domain.totalDurationSeconds : NSNull(),
+                    "first_visit_at": domain.firstVisitAt.map(unixToISO) as Any? ?? NSNull(),
+                    "last_visit_at": domain.lastVisitAt.map(unixToISO) as Any? ?? NSNull(),
+                    "latest_title": domain.latestTitle as Any? ?? NSNull(),
+                    "latest_url": domain.latestURL as Any? ?? NSNull()
+                ]
+            }
+
+        return [
+            "generated_at": unixToISO(Date().timeIntervalSince1970),
+            "start": range.start,
+            "end": range.end,
+            "total_event_count": rows.count,
+            "redacted_event_count": redactedEventCount,
+            "total_app_focus_seconds": apps.values.reduce(0) { $0 + $1.durationSeconds },
+            "app_usage": appUsage,
+            "browser_usage": browserUsage,
+            "input_summary": [
+                "key_event_count": keyEventCount,
+                "raw_character_event_count": rawCharacterEventCount,
+                "secure_input_redacted_key_event_count": secureInputRedactedKeyEventCount,
+                "cursor_move_count": cursorMoveCount,
+                "cursor_click_count": cursorClickCount,
+                "scroll_event_count": scrollEventCount
+            ]
+        ]
+    }
+
+    private static func appKey(context: [String: Any]) -> String {
+        for (prefix, key) in [("bundle", "bundleIdentifier"), ("path", "executablePath"), ("name", "appName")] {
+            if let value = context[key] as? String, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return "\(prefix):\(value)"
+            }
+        }
+        if let pid = context["processIdentifier"] { return "pid:\(pid)" }
+        return "unknown"
+    }
+
+    private static func normalizedVNextDomain(_ raw: String?) -> String {
+        let trimmed = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return trimmed.hasPrefix("www.") ? String(trimmed.dropFirst(4)) : trimmed
+    }
+
+    private static func payloadObject(_ row: [String: Any], caseName: String) -> [String: Any] {
+        guard let payload = row["payload"] as? [String: Any] else { return [:] }
+        guard let caseValue = payload[caseName] as? [String: Any] else { return [:] }
+        return (caseValue["_0"] as? [String: Any]) ?? caseValue
+    }
+
+    private static func boolValue(_ value: Any?) -> Bool {
+        if let bool = value as? Bool { return bool }
+        if let number = value as? NSNumber { return number.boolValue }
+        if let string = value as? String { return ["1", "true", "yes"].contains(string.lowercased()) }
+        return false
+    }
+
+    private static func decodeVNextJSONColumns(_ row: [String: Any]) -> [String: Any] {
+        var decoded = row
+        for key in ["privacy_json", "context_json", "payload_json"] {
+            guard let string = row[key] as? String,
+                  let data = string.data(using: .utf8),
+                  let object = try? JSONSerialization.jsonObject(with: data) else { continue }
+            let outputKey = key.replacingOccurrences(of: "_json", with: "")
+            decoded[outputKey] = object
+            decoded.removeValue(forKey: key)
+        }
+        return decoded
+    }
+
     /// Converts a `DateRange` ISO string `'yyyy-MM-ddTHH:mm:ss'` to unix epoch.
     private static func isoToUnix(_ iso: String) -> Double {
         let f = DateFormatter()
@@ -1521,6 +2102,10 @@ enum Handlers {
         f.timeZone = .current
         f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
         return f.date(from: iso)?.timeIntervalSince1970 ?? 0
+    }
+
+    private static func unixToISO(_ timestamp: Double) -> String {
+        ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: timestamp))
     }
 
     // MARK: - JSON helper

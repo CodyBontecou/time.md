@@ -2,7 +2,7 @@
 
 The time.md website is hosted on **Cloudflare Pages** with **Pages Functions**.
 
-The portal offers a free macOS app download. After onboarding, the app paywall starts a **14-day card-backed free trial** through Stripe Checkout Setup mode and returns via a `timemd://` deep link. The portal also sells a one-time **$19.99 USD** macOS desktop license through Stripe Checkout. Trial checkout stores card details in Stripe and issues a trial key; paid checkout creates an activation key, stores fulfillment records in D1, and emails the customer through Cloudflare Email Service.
+The portal offers a free macOS app download. After onboarding, the app paywall starts a **7-day card-backed free trial** through Stripe Checkout Setup mode and returns via a `timemd://` deep link. The portal also sells a one-time **$19.99 USD** macOS desktop license through Stripe Checkout. Trial checkout stores card details in Stripe and issues a trial key; paid checkout creates an activation key, stores fulfillment records in D1, and emails the customer through Cloudflare Email Service.
 
 ## Cloudflare resources
 
@@ -63,7 +63,7 @@ Email delivery uses Cloudflare Email Service's REST API; there is no third-party
 | `CLOUDFLARE_EMAIL_API_TOKEN` | Yes | Cloudflare API token with Email Service send permission. |
 | `FROM_EMAIL` | Yes | Verified Cloudflare Email sender. Set to `cody@isolated.tech`. |
 | `SUPPORT_EMAIL` | Recommended | Support address shown in emails. Defaults to `cody@isolated.tech`. |
-| `TIME_MD_TRIAL_DAYS` | Optional | Free trial length in days. Defaults to `14`. |
+| `TIME_MD_TRIAL_DAYS` | Optional | Free trial length in days. Defaults to `7`. |
 | `TIME_MD_DOWNLOAD_URL` | Recommended | Preferred public download URL. When set, download endpoints redirect here before checking R2. |
 | `TIME_MD_RELEASE_OBJECT_KEY` | Optional | R2 object key for trial/paid release download, e.g. `time.md-latest-macOS.zip`. |
 | `STRIPE_PRICE_ID` | Optional | Existing Stripe Price ID. If omitted, the API creates inline price data for `$19.99 USD`. |
@@ -107,7 +107,7 @@ The webhook verifies the Stripe signature, retrieves the Checkout Session, creat
 
 ## Trial endpoints
 
-Trials require Stripe Checkout card setup from the app paywall before the app receives a trial key. The server stores the SHA-256 device hash after first app activation, a trial token/token hash, Stripe session/setup/customer/payment-method IDs, start and expiration dates, status, app version, and last-seen timestamp. Trial duration is controlled by `TIME_MD_TRIAL_DAYS` and defaults to 14 days.
+Trials require Stripe Checkout card setup from the app paywall before the app receives a trial key. The server stores the SHA-256 device hash after first app activation, a trial token/token hash, Stripe session/setup/customer/payment-method IDs, start and expiration dates, status, app version, and last-seen timestamp. Trial duration is controlled by `TIME_MD_TRIAL_DAYS` and defaults to 7 days.
 
 Create a card-backed trial Checkout Session:
 

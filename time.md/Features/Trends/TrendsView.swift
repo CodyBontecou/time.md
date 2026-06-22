@@ -30,28 +30,29 @@ struct TrendsView: View {
     @State private var selectedDate: Date?
     @State private var brushedRange: ClosedRange<Date>?
     @State private var chartMode: TrendChartMode = .total
-    
+    @State private var trendsDataSourceLabel = "Loading"
+
     // Loading state
     @State private var isLoading = true
     @State private var hasLoadedOnce = false
-    
+
     /// Show skeleton only on initial load, not on subsequent filter changes
     private var showSkeleton: Bool {
         isLoading && !hasLoadedOnce
     }
-    
+
     /// Whether we're showing hourly breakdown (Day granularity)
     private var isHourlyMode: Bool { filters.granularity == .day }
-    
+
     /// The currently active date (selected takes priority over hovered)
     private var activeDate: Date? { selectedDate ?? hoveredDate }
-    
+
     /// The selected hour (0-23) if in hourly mode
     private var selectedHour: Int? {
         guard isHourlyMode, let date = selectedDate else { return nil }
         return Calendar.current.component(.hour, from: date)
     }
-    
+
     /// Apps used during the selected hour, sorted by duration
     private var appsForSelectedHour: [HourlyAppUsage] {
         guard let hour = selectedHour else { return [] }
@@ -91,6 +92,13 @@ struct TrendsView: View {
                             .tracking(0.8)
                     }
                     Spacer()
+
+                    Text(trendsDataSourceLabel.uppercased())
+                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(Color.white.opacity(0.06)))
                 }
 
                 if showSkeleton {
@@ -144,7 +152,7 @@ struct TrendsView: View {
                                         .foregroundColor(BrutalTheme.textPrimary)
                                 }
                                 Spacer()
-                                
+
                                 // Clear selection button (only if selected, not just hovered)
                                 if selectedDate != nil {
                                     Button {
@@ -159,44 +167,44 @@ struct TrendsView: View {
                                     .buttonStyle(.plain)
                                 }
                             }
-                            
+
                             // Detailed app breakdown table for hourly mode
                             if isHourlyMode, let selected = selectedDate, !appsForSelectedHour.isEmpty {
                                 Divider()
                                     .background(BrutalTheme.border)
-                                
+
                                 VStack(alignment: .leading, spacing: 8) {
                                     HStack {
                                         Text("APP BREAKDOWN")
                                             .font(.system(size: 9, weight: .bold, design: .monospaced))
                                             .foregroundColor(BrutalTheme.textTertiary)
                                             .tracking(1)
-                                        
+
                                         Spacer()
-                                        
+
                                         Text(hourRangeLabel(for: selected))
                                             .font(.system(size: 9, weight: .medium, design: .monospaced))
                                             .foregroundColor(BrutalTheme.textTertiary)
                                     }
-                                    
+
                                     ForEach(appsForSelectedHour) { usage in
                                         HStack(spacing: 12) {
                                             // App icon placeholder
                                             RoundedRectangle(cornerRadius: 4)
                                                 .fill(BrutalTheme.color(for: usage.appName, in: appsForSelectedHour.map(\.appName)))
                                                 .frame(width: 24, height: 24)
-                                            
+
                                             AppNameText(usage.appName)
                                                 .font(.system(size: 13, weight: .medium))
                                                 .foregroundColor(BrutalTheme.textPrimary)
                                                 .lineLimit(1)
-                                            
+
                                             Spacer()
-                                            
+
                                             Text(DurationFormatter.short(usage.totalSeconds))
                                                 .font(.system(size: 13, weight: .semibold, design: .monospaced))
                                                 .foregroundColor(BrutalTheme.textSecondary)
-                                            
+
                                             // Percentage of hour
                                             let percentage = (usage.totalSeconds / hoveredPoint.totalSeconds) * 100
                                             Text(String(format: "%.0f%%", percentage))
@@ -208,7 +216,7 @@ struct TrendsView: View {
                                     }
                                 }
                             }
-                            
+
                             // Hint to click for details (only when hovering, not selected)
                             if isHourlyMode, selectedDate == nil {
                                 Text("Click to see app breakdown")
@@ -495,7 +503,7 @@ struct TrendsView: View {
 
     private var hoveredPoint: TrendPoint? {
         guard let activeDate else { return nil }
-        
+
         if isHourlyMode {
             // In hourly mode, find the trend point for the hour containing the active date
             let calendar = Calendar.current
@@ -514,29 +522,29 @@ struct TrendsView: View {
               let date: Date = proxy.value(atX: relativeX) else { hoveredDate = nil; return }
         hoveredDate = date
     }
-    
+
     private func updateSelectedDate(locationX: CGFloat, proxy: ChartProxy, geometry: GeometryProxy) {
         guard let plotFrame = proxy.plotFrame else { return }
         let plotRect = geometry[plotFrame]
         let relativeX = locationX - plotRect.origin.x
         guard relativeX >= 0, relativeX <= plotRect.width else { return }
-        
+
         // Calculate time directly from pixel position for precise minute-level control
         let calendar = Calendar.current
         let dayStart = calendar.startOfDay(for: filters.startDate)
-        
+
         // Map pixel position to time of day (0-24 hours)
         let fraction = relativeX / plotRect.width
         let totalSecondsInDay: Double = 24 * 60 * 60
         let secondsFromMidnight = fraction * totalSecondsInDay
-        
+
         // Create precise date from seconds
         let preciseDate = dayStart.addingTimeInterval(secondsFromMidnight)
-        
+
         // Clamp to valid range
         let dayEnd = calendar.date(bySettingHour: 23, minute: 59, second: 59, of: dayStart) ?? dayStart
         let clampedDate = min(max(preciseDate, dayStart), dayEnd)
-        
+
         selectedDate = clampedDate
         hoveredDate = nil
     }
@@ -567,17 +575,17 @@ struct TrendsView: View {
         }
         return formatter.string(from: date)
     }
-    
+
     /// Label showing the hour range for the breakdown (e.g., "7:00 AM - 8:00 AM")
     private func hourRangeLabel(for date: Date) -> String {
         let calendar = Calendar.current
         let hour = calendar.component(.hour, from: date)
         let formatter = DateFormatter()
         formatter.dateFormat = "h:mm a"
-        
+
         let hourStart = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: date) ?? date
         let hourEnd = calendar.date(bySettingHour: hour, minute: 59, second: 59, of: date) ?? date
-        
+
         return "\(formatter.string(from: hourStart)) – \(formatter.string(from: hourEnd))"
     }
 
@@ -597,32 +605,71 @@ struct TrendsView: View {
             isLoading = false
             hasLoadedOnce = true
         }
-        
+
+        let snapshot = filters.snapshot
+
+        // Clear selection when data changes
+        selectedDate = nil
+        hoveredDate = nil
+
+        switch await loadVNextTrendSnapshot(filters: snapshot) {
+        case .success(let candidate):
+            if let candidate {
+                loadError = nil
+                applyTrendData(candidate.trendData, source: "vNext SQLite")
+                return
+            }
+        case .failure:
+            break
+        }
+
         do {
             loadError = nil
-            let snapshot = filters.snapshot
-            
-            // Clear selection when data changes
-            selectedDate = nil
-            hoveredDate = nil
-
             let trendData = try await appEnvironment.dataService.fetchTrendData(filters: snapshot, topN: 5)
-            trend = trendData.trend
-            dailyBreakdown = trendData.dailyBreakdown
-            hourlyAppData = trendData.hourlyAppData
-
-            #if os(macOS)
-            AppIconProvider.shared.preload(
-                bundleIDs: Array(Set(trendData.dailyBreakdown.map(\.appName) + trendData.hourlyAppData.map(\.appName))),
-                size: 24,
-                limit: 40
-            )
-            #endif
+            applyTrendData(trendData, source: "Legacy database")
         } catch {
             loadError = error
             trend = []
             dailyBreakdown = []
             hourlyAppData = []
+            trendsDataSourceLabel = "Legacy database"
+        }
+    }
+
+    private func applyTrendData(_ trendData: TrendScreenData, source: String) {
+        trend = trendData.trend
+        dailyBreakdown = trendData.dailyBreakdown
+        hourlyAppData = trendData.hourlyAppData
+        trendsDataSourceLabel = source
+
+        #if os(macOS)
+        AppIconProvider.shared.preload(
+            bundleIDs: Array(Set(trendData.dailyBreakdown.map(\.appName) + trendData.hourlyAppData.map(\.appName))),
+            size: 24,
+            limit: 40
+        )
+        #endif
+    }
+
+    private func loadVNextTrendSnapshot(filters: FilterSnapshot) async -> Result<TimeMdVNextTrendAdapter.Snapshot?, Error> {
+        do {
+            let configuration = TimeMdTrackingConfigurationStore.load()
+            let store = try SQLiteTimeMdEventStore(configuration: configuration.storage)
+            do {
+                let snapshot = try await TimeMdVNextTrendAdapter.snapshot(
+                    store: store,
+                    filters: filters,
+                    topN: 5,
+                    intervalLimit: 100_000
+                )
+                await store.close()
+                return .success(snapshot)
+            } catch {
+                await store.close()
+                throw error
+            }
+        } catch {
+            return .failure(error)
         }
     }
 }

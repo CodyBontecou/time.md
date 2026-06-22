@@ -20,6 +20,7 @@ struct TimingReportsView: View {
     @State private var reportGrouping: ReportGrouping = .app
     @State private var selectedExportFormat: ExportFormat = .csv
     @State private var isExporting = false
+    @State private var reportsDataSourceLabel = "Loading"
 
     enum ReportGrouping: String, CaseIterable {
         case app = "By App"
@@ -83,6 +84,13 @@ struct TimingReportsView: View {
             }
 
             Spacer()
+
+            Text(reportsDataSourceLabel.uppercased())
+                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                .foregroundColor(BrutalTheme.textTertiary)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(Color.white.opacity(0.06)))
 
             // Export button
             Button {
@@ -517,27 +525,66 @@ struct TimingReportsView: View {
             PerformanceTrace.end("TimingReportsView.loadData", startedAt: trace)
         }
 
+        let snapshot = filters.snapshot
+        switch await loadVNextReportSnapshot(filters: snapshot) {
+        case .success(let candidate):
+            if let candidate {
+                loadError = nil
+                applyReportData(candidate.reportData, source: "vNext SQLite")
+                return
+            }
+        case .failure:
+            break
+        }
+
         do {
             loadError = nil
-            let snapshot = filters.snapshot
-
             let reportData = try await appEnvironment.dataService.fetchReportData(
                 filters: snapshot,
                 topAppsLimit: 50,
                 topCategoriesLimit: 20
             )
 
-            topApps = reportData.topApps
-            topCategories = reportData.topCategories
-            trendPoints = reportData.trendPoints
-            periodSummary = reportData.periodSummary
-            weekdayAverages = reportData.weekdayAverages
-
-            #if os(macOS)
-            AppIconProvider.shared.preload(bundleIDs: reportData.topApps.map(\.appName), size: 14, limit: 50)
-            #endif
+            applyReportData(reportData, source: "Legacy database")
         } catch {
             loadError = error
+            reportsDataSourceLabel = "Legacy database"
+        }
+    }
+
+    private func applyReportData(_ reportData: ReportScreenData, source: String) {
+        topApps = reportData.topApps
+        topCategories = reportData.topCategories
+        trendPoints = reportData.trendPoints
+        periodSummary = reportData.periodSummary
+        weekdayAverages = reportData.weekdayAverages
+        reportsDataSourceLabel = source
+
+        #if os(macOS)
+        AppIconProvider.shared.preload(bundleIDs: reportData.topApps.map(\.appName), size: 14, limit: 50)
+        #endif
+    }
+
+    private func loadVNextReportSnapshot(filters: FilterSnapshot) async -> Result<TimeMdVNextReportAdapter.Snapshot?, Error> {
+        do {
+            let configuration = TimeMdTrackingConfigurationStore.load()
+            let store = try SQLiteTimeMdEventStore(configuration: configuration.storage)
+            do {
+                let snapshot = try await TimeMdVNextReportAdapter.snapshot(
+                    store: store,
+                    filters: filters,
+                    topAppsLimit: 50,
+                    topCategoriesLimit: 20,
+                    intervalLimit: 100_000
+                )
+                await store.close()
+                return .success(snapshot)
+            } catch {
+                await store.close()
+                throw error
+            }
+        } catch {
+            return .failure(error)
         }
     }
 }

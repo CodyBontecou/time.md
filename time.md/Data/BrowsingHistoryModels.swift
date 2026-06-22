@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - Browser source
 
-enum BrowserSource: String, CaseIterable, Identifiable, Sendable {
+nonisolated enum BrowserSource: String, CaseIterable, Identifiable, Sendable {
     case all = "All"
     case safari = "Safari"
     case chrome = "Chrome"
@@ -48,7 +48,7 @@ enum BrowserSource: String, CaseIterable, Identifiable, Sendable {
 
 // MARK: - Visit entry
 
-struct BrowsingVisit: Identifiable, Sendable {
+nonisolated struct BrowsingVisit: Identifiable, Sendable {
     let id: String          // unique composite key
     let url: String
     let title: String
@@ -60,7 +60,7 @@ struct BrowsingVisit: Identifiable, Sendable {
 
 // MARK: - Domain summary
 
-struct DomainSummary: Identifiable, Sendable {
+nonisolated struct DomainSummary: Identifiable, Sendable {
     var id: String { domain }
     let domain: String
     let visitCount: Int
@@ -70,7 +70,7 @@ struct DomainSummary: Identifiable, Sendable {
 
 // MARK: - Daily visit count for trend chart
 
-struct DailyVisitCount: Identifiable, Sendable {
+nonisolated struct DailyVisitCount: Identifiable, Sendable {
     let id = UUID()
     let date: Date
     let visitCount: Int
@@ -78,7 +78,7 @@ struct DailyVisitCount: Identifiable, Sendable {
 
 // MARK: - Hourly visit count for heatmap-style chart
 
-struct HourlyVisitCount: Identifiable, Sendable {
+nonisolated struct HourlyVisitCount: Identifiable, Sendable {
     var id: Int { hour }
     let hour: Int       // 0–23
     let visitCount: Int
@@ -86,7 +86,7 @@ struct HourlyVisitCount: Identifiable, Sendable {
 
 // MARK: - Page visit within a domain (for drill-down view)
 
-struct PageVisit: Identifiable, Sendable {
+nonisolated struct PageVisit: Identifiable, Sendable {
     let id: String
     let url: String
     let path: String           // URL path (e.g., "/docs/api")
@@ -98,7 +98,7 @@ struct PageVisit: Identifiable, Sendable {
 
 // MARK: - Page summary for domain drill-down
 
-struct PageSummary: Identifiable, Sendable {
+nonisolated struct PageSummary: Identifiable, Sendable {
     var id: String { path }
     let path: String           // URL path (e.g., "/docs/api")
     let title: String          // Most recent title for this path

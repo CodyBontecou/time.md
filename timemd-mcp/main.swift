@@ -316,6 +316,8 @@ func printCLIHelp() {
       timemd-mcp today --limit 5
       timemd-mcp top-apps --since 7d --limit 20
       timemd-mcp sessions --since today --app-name Slack --limit 50
+      timemd-mcp vnext-events --kind browserVisit --since 1d --limit 100
+      timemd-mcp vnext-summary --since 7d --source-channel agent
       timemd-mcp call get_heatmap --since 30d --stream-type app_usage
       timemd-mcp sql 'SELECT app_name, SUM(duration_seconds) AS seconds FROM usage GROUP BY app_name ORDER BY seconds DESC LIMIT 10'
 
@@ -325,7 +327,7 @@ func printCLIHelp() {
       --json '{"since":"7d"}'             Merge a JSON object into arguments
 
     Data defaults to ~/Library/Application Support/time.md/*.db.
-    Set TIMEMD_DATA_DIR or SCREENTIME_DB_PATH to point at another database.
+    Set TIMEMD_DATA_DIR, SCREENTIME_DB_PATH, or TIMEMD_VNEXT_DB_PATH to point at another database.
     """
     stdoutHandle.write(Data(help.utf8))
     stdoutHandle.write(Data([0x0A]))

@@ -10,11 +10,11 @@ struct CalendarMonthGridView: View {
     @State private var dailyTotals: [Date: Double] = [:]
     @State private var dailyApps: [Date: [DailyAppBreakdown]] = [:]
     @State private var loadError: Error?
-    
+
     // Loading state - start true so skeleton shows immediately
     @State private var isLoading = true
     @State private var hasLoadedOnce = false
-    
+
     private var showSkeleton: Bool {
         !hasLoadedOnce
     }
@@ -245,7 +245,7 @@ struct CalendarMonthGridView: View {
             isLoading = false
             hasLoadedOnce = true
         }
-        
+
         guard let interval = monthInterval else { return }
 
         let endDate = cal.date(byAdding: .day, value: -1, to: interval.end) ?? interval.end
@@ -258,24 +258,62 @@ struct CalendarMonthGridView: View {
             selectedHeatmapCells: []
         )
 
+        switch await loadVNextMonthData(filters: snapshot) {
+        case .success(let candidate):
+            if let candidate {
+                loadError = nil
+                applyMonthData(candidate.monthData)
+                return
+            }
+        case .failure:
+            break
+        }
+
         do {
             loadError = nil
 
             let monthData = try await appEnvironment.dataService.fetchCalendarMonthData(filters: snapshot, topN: 10)
-            dailyTotals = monthData.dailyTotals
-            dailyApps = monthData.dailyApps
-
-            #if os(macOS)
-            AppIconProvider.shared.preload(
-                bundleIDs: Array(Set(monthData.dailyApps.values.flatMap { $0.map(\.appName) })),
-                size: 16,
-                limit: 50
-            )
-            #endif
+            applyMonthData(monthData)
         } catch {
             loadError = error
             dailyTotals = [:]
             dailyApps = [:]
+        }
+    }
+
+    private func applyMonthData(_ monthData: CalendarMonthData) {
+        dailyTotals = monthData.dailyTotals
+        dailyApps = monthData.dailyApps
+
+        #if os(macOS)
+        AppIconProvider.shared.preload(
+            bundleIDs: Array(Set(monthData.dailyApps.values.flatMap { $0.map(\.appName) })),
+            size: 16,
+            limit: 50
+        )
+        #endif
+    }
+
+    private func loadVNextMonthData(filters: FilterSnapshot) async -> Result<TimeMdVNextCalendarAdapter.MonthSnapshot?, Error> {
+        do {
+            let configuration = TimeMdTrackingConfigurationStore.load()
+            let store = try SQLiteTimeMdEventStore(configuration: configuration.storage)
+            do {
+                let snapshot = try await TimeMdVNextCalendarAdapter.monthSnapshot(
+                    store: store,
+                    filters: filters,
+                    topN: 10,
+                    intervalLimit: 100_000,
+                    calendar: cal
+                )
+                await store.close()
+                return .success(snapshot)
+            } catch {
+                await store.close()
+                throw error
+            }
+        } catch {
+            return .failure(error)
         }
     }
 }

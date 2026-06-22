@@ -27,10 +27,35 @@
 		EK0000000000000000000013 /* ExportKit in Frameworks */ = {isa = PBXBuildFile; productRef = EK0000000000000000000023 /* ExportKit */; };
 		EK0000000000000000000014 /* ExportAutomationKit in Frameworks */ = {isa = PBXBuildFile; productRef = EK0000000000000000000024 /* ExportAutomationKit */; };
 		EK0000000000000000000015 /* TimeMdExportKitAdapterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EK0000000000000000000016 /* TimeMdExportKitAdapterTests.swift */; };
+		F00D00000000000000000101 /* VNextCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00D00000000000000000100 /* VNextCoreTests.swift */; };
 		A0C491357DFD7937376E660A /* Handlers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AFD4FB6382AB13703B46E0E /* Handlers.swift */; };
 		A4A812968C8116EFD69A76D1 /* timemd-mcp in Embed timemd-mcp */ = {isa = PBXBuildFile; fileRef = 7398318A84C4E38901A89C1A /* timemd-mcp */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		CB3E7F56FDC1E5CF05F80818 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0759D0ECDA299009E810F4D /* main.swift */; };
 		CCDA4AD69E798E00D277283B /* Tools.swift in Sources */ = {isa = PBXBuildFile; fileRef = A94EC78028C81AC167C7C03B /* Tools.swift */; };
+		0C5FF08073F2432A9EFAA553 /* TimeMdAgentMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 906739245F9248A7A59AA659 /* TimeMdAgentMain.swift */; };
+		3BB010E9EF0B44B3A1837DB8 /* TimeMdAgentBrowserHistoryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37EE1D44D11A402F885754B1 /* TimeMdAgentBrowserHistoryService.swift */; };
+		833AEA14E44246FCA6EB86A1 /* TimeMdEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54A993DAA0444899B320F854 /* TimeMdEvent.swift */; };
+		7890F222D8AF43A8B4837BA0 /* TimeMdTrackingConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 455EAC0B59424E1F806A67C3 /* TimeMdTrackingConfiguration.swift */; };
+		E13243E623F14A2DBF57BFE7 /* TimeMdTrackingConfigurationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AD24D738A3D4E86BE2E27ED /* TimeMdTrackingConfigurationStore.swift */; };
+		93EDE20C77C9477BBFD5F807 /* TimeMdStoragePaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = F411D4AE0EDB4DA8B07B1655 /* TimeMdStoragePaths.swift */; };
+		BB2ECED685B344D682B61C75 /* TimeMdEventStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0C96262CBE64648ABFB3345 /* TimeMdEventStore.swift */; };
+		F2BA5B4F4F344D4A8CF86EA4 /* SQLiteTimeMdEventStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 055F05E1C6F844DFB0BFE2D1 /* SQLiteTimeMdEventStore.swift */; };
+		72555B568EE14DEBB3DB3030 /* TimeMdRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FB2BFB1EF5244D0BE72C9CB /* TimeMdRuntime.swift */; };
+		4ADB056668F04C27BF91469C /* TimeMdAppFocusCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 996F69EAF7F84027A48648A6 /* TimeMdAppFocusCollector.swift */; };
+		38EF9DC13B4A4989AABD79AF /* TimeMdBrowserHistoryCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CD4F854292F4D25BFFCE833 /* TimeMdBrowserHistoryCollector.swift */; };
+		D8FDBD953E1446EE91BA39BD /* TimeMdInputEventCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD7A60EEB88C4C6095C21A9F /* TimeMdInputEventCollector.swift */; };
+		828A09B735494B2B80B6B2CC /* TimeMdPowerMonitorCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DCE02621D2C4CCC94592C50 /* TimeMdPowerMonitorCollector.swift */; };
+		ABCD0000000000000000108 /* TimeMdPermissionMonitorCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCD0000000000000000107 /* TimeMdPermissionMonitorCollector.swift */; };
+		0F1E1E8ADB9E43F6B965027B /* BrowsingHistoryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52D6987D2A8F41CC8506E173 /* BrowsingHistoryModels.swift */; };
+		8697BB81F47F4669A70CBA27 /* BrowsingHistoryServing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A7DA8A13C7E4F2EA8F34A70 /* BrowsingHistoryServing.swift */; };
+		45C61EDC113645EB9101F970 /* DeviceInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51EC2163F6DB48F08E3338A1 /* DeviceInfo.swift */; };
+		69B4D924327A4DFBAF886BE8 /* timemd-agent in Embed timemd-mcp */ = {isa = PBXBuildFile; fileRef = 589C8AB03EAB44B990026C76 /* timemd-agent */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		268C45ACE4DF48CFB3002FB3 /* TimeMdEventExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 766A631187AA4FEDB5B60A6C /* TimeMdEventExporter.swift */; };
+		810A65E014F64646B6486FD9 /* TimeMdScheduledExportRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8DC394306DC44CA9CC4CB9B /* TimeMdScheduledExportRunner.swift */; };
+		ABCD0000000000000000102 /* TimeMdEventSummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCD0000000000000000101 /* TimeMdEventSummaryService.swift */; };
+		ABCD0000000000000000104 /* TimeMdPauseStateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCD0000000000000000103 /* TimeMdPauseStateStore.swift */; };
+		ABCD0000000000000000106 /* TimeMdAgentControlStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCD0000000000000000105 /* TimeMdAgentControlStore.swift */; };
+		86A477CBBDB24409A0CAAD6E /* TimeMdPrivacyPolicyEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 106B5E1BD23D4738B8E3119E /* TimeMdPrivacyPolicyEngine.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -48,6 +73,13 @@
 			remoteGlobalIDString = 6EB67CF31DE8A9B32C075EDC;
 			remoteInfo = "timemd-mcp";
 		};
+		B95AF79E59FA4488AEB0C3AC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 62B65C0C2F4C534F00A5B243 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 20A4780921AD4AFF94A775FA;
+			remoteInfo = "timemd-agent";
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -58,6 +90,7 @@
 			dstSubfolderSpec = 7;
 			files = (
 				A4A812968C8116EFD69A76D1 /* timemd-mcp in Embed timemd-mcp */,
+				69B4D924327A4DFBAF886BE8 /* timemd-agent in Embed timemd-mcp */,
 			);
 			name = "Embed timemd-mcp";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -78,6 +111,7 @@
 		BB0000000000000000000080 /* BlockingRecoveryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockingRecoveryTests.swift; sourceTree = "<group>"; };
 		BB0000000000000000000090 /* BrowserExtensionBridgeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BrowserExtensionBridgeTests.swift; sourceTree = "<group>"; };
 		EK0000000000000000000016 /* TimeMdExportKitAdapterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TimeMdExportKitAdapterTests.swift; sourceTree = "<group>"; };
+		F00D00000000000000000100 /* VNextCoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VNextCoreTests.swift; sourceTree = "<group>"; };
 		AA0000000000000000000003 /* time.mdRegressionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "time.mdRegressionTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		0854AAA1CC65A614DA8F48C4 /* Range.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Range.swift; sourceTree = "<group>"; };
 		62B65C142F4C534F00A5B243 /* time.md.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = time.md.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -86,6 +120,30 @@
 		A94EC78028C81AC167C7C03B /* Tools.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Tools.swift; sourceTree = "<group>"; };
 		B0759D0ECDA299009E810F4D /* main.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		FD65EC6D1AD4EE69F36DF681 /* Database.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Database.swift; sourceTree = "<group>"; };
+		589C8AB03EAB44B990026C76 /* timemd-agent */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "timemd-agent"; sourceTree = BUILT_PRODUCTS_DIR; };
+		906739245F9248A7A59AA659 /* TimeMdAgentMain.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "TimeMdAgentMain.swift"; sourceTree = "<group>"; };
+		37EE1D44D11A402F885754B1 /* TimeMdAgentBrowserHistoryService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "TimeMdAgentBrowserHistoryService.swift"; sourceTree = "<group>"; };
+		54A993DAA0444899B320F854 /* TimeMdEvent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Core/VNext/Events/TimeMdEvent.swift"; sourceTree = SOURCE_ROOT; };
+		455EAC0B59424E1F806A67C3 /* TimeMdTrackingConfiguration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Core/VNext/Configuration/TimeMdTrackingConfiguration.swift"; sourceTree = SOURCE_ROOT; };
+		1AD24D738A3D4E86BE2E27ED /* TimeMdTrackingConfigurationStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Core/VNext/Configuration/TimeMdTrackingConfigurationStore.swift"; sourceTree = SOURCE_ROOT; };
+		F411D4AE0EDB4DA8B07B1655 /* TimeMdStoragePaths.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Core/VNext/Storage/TimeMdStoragePaths.swift"; sourceTree = SOURCE_ROOT; };
+		B0C96262CBE64648ABFB3345 /* TimeMdEventStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Core/VNext/Storage/TimeMdEventStore.swift"; sourceTree = SOURCE_ROOT; };
+		055F05E1C6F844DFB0BFE2D1 /* SQLiteTimeMdEventStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Core/VNext/Storage/SQLiteTimeMdEventStore.swift"; sourceTree = SOURCE_ROOT; };
+		7FB2BFB1EF5244D0BE72C9CB /* TimeMdRuntime.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Core/VNext/Runtime/TimeMdRuntime.swift"; sourceTree = SOURCE_ROOT; };
+		996F69EAF7F84027A48648A6 /* TimeMdAppFocusCollector.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Core/VNext/Collectors/TimeMdAppFocusCollector.swift"; sourceTree = SOURCE_ROOT; };
+		5CD4F854292F4D25BFFCE833 /* TimeMdBrowserHistoryCollector.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Core/VNext/Collectors/TimeMdBrowserHistoryCollector.swift"; sourceTree = SOURCE_ROOT; };
+		FD7A60EEB88C4C6095C21A9F /* TimeMdInputEventCollector.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Core/VNext/Collectors/TimeMdInputEventCollector.swift"; sourceTree = SOURCE_ROOT; };
+		1DCE02621D2C4CCC94592C50 /* TimeMdPowerMonitorCollector.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Core/VNext/Collectors/TimeMdPowerMonitorCollector.swift"; sourceTree = SOURCE_ROOT; };
+		ABCD0000000000000000107 /* TimeMdPermissionMonitorCollector.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "timemd-agent/TimeMdPermissionMonitorCollector.swift"; sourceTree = SOURCE_ROOT; };
+		52D6987D2A8F41CC8506E173 /* BrowsingHistoryModels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Data/BrowsingHistoryModels.swift"; sourceTree = SOURCE_ROOT; };
+		6A7DA8A13C7E4F2EA8F34A70 /* BrowsingHistoryServing.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Data/BrowsingHistoryServing.swift"; sourceTree = SOURCE_ROOT; };
+		51EC2163F6DB48F08E3338A1 /* DeviceInfo.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Shared/Models/DeviceInfo.swift"; sourceTree = SOURCE_ROOT; };
+		766A631187AA4FEDB5B60A6C /* TimeMdEventExporter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Core/VNext/Export/TimeMdEventExporter.swift"; sourceTree = SOURCE_ROOT; };
+		D8DC394306DC44CA9CC4CB9B /* TimeMdScheduledExportRunner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Core/VNext/Export/TimeMdScheduledExportRunner.swift"; sourceTree = SOURCE_ROOT; };
+		ABCD0000000000000000101 /* TimeMdEventSummaryService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Core/VNext/Queries/TimeMdEventSummaryService.swift"; sourceTree = SOURCE_ROOT; };
+		ABCD0000000000000000103 /* TimeMdPauseStateStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Core/VNext/Runtime/TimeMdPauseStateStore.swift"; sourceTree = SOURCE_ROOT; };
+		ABCD0000000000000000105 /* TimeMdAgentControlStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Core/VNext/Runtime/TimeMdAgentControlStore.swift"; sourceTree = SOURCE_ROOT; };
+		106B5E1BD23D4738B8E3119E /* TimeMdPrivacyPolicyEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "time.md/Core/VNext/Privacy/TimeMdPrivacyPolicyEngine.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -123,6 +181,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		616E9058566848F99D297C24 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -145,6 +210,7 @@
 				AA0000000000000000000004 /* time.mdRegressionTests */,
 				62B65C152F4C534F00A5B243 /* Products */,
 				05A8CB49E72D6C929A10AD14 /* timemd-mcp */,
+				C898976E924841A388C6DEAC /* timemd-agent */,
 			);
 			sourceTree = "<group>";
 		};
@@ -153,6 +219,7 @@
 			children = (
 				62B65C142F4C534F00A5B243 /* time.md.app */,
 				7398318A84C4E38901A89C1A /* timemd-mcp */,
+				589C8AB03EAB44B990026C76 /* timemd-agent */,
 				AA0000000000000000000003 /* time.mdRegressionTests.xctest */,
 			);
 			name = Products;
@@ -165,6 +232,7 @@
 				AA00000000000000000000E0 /* MCPServerToggleTests.swift */,
 				LA0000000000000000000001 /* LicenseActivationTests.swift */,
 				EK0000000000000000000016 /* TimeMdExportKitAdapterTests.swift */,
+				F00D00000000000000000100 /* VNextCoreTests.swift */,
 				BB0000000000000000000010 /* BlockRuleStoreTests.swift */,
 				BB0000000000000000000020 /* BlockPolicyEngineTests.swift */,
 				BB0000000000000000000030 /* AppBlockingEventTests.swift */,
@@ -176,6 +244,44 @@
 				BB0000000000000000000090 /* BrowserExtensionBridgeTests.swift */,
 			);
 			path = time.mdRegressionTests;
+			sourceTree = "<group>";
+		};
+		C898976E924841A388C6DEAC /* timemd-agent */ = {
+			isa = PBXGroup;
+			children = (
+				906739245F9248A7A59AA659 /* TimeMdAgentMain.swift */,
+				37EE1D44D11A402F885754B1 /* TimeMdAgentBrowserHistoryService.swift */,
+				678565EF7A83485F96579FE0 /* Shared vNext Sources */,
+			);
+			path = "timemd-agent";
+			sourceTree = "<group>";
+		};
+		678565EF7A83485F96579FE0 /* Shared vNext Sources */ = {
+			isa = PBXGroup;
+			children = (
+				54A993DAA0444899B320F854 /* TimeMdEvent.swift */,
+				455EAC0B59424E1F806A67C3 /* TimeMdTrackingConfiguration.swift */,
+				1AD24D738A3D4E86BE2E27ED /* TimeMdTrackingConfigurationStore.swift */,
+				F411D4AE0EDB4DA8B07B1655 /* TimeMdStoragePaths.swift */,
+				B0C96262CBE64648ABFB3345 /* TimeMdEventStore.swift */,
+				055F05E1C6F844DFB0BFE2D1 /* SQLiteTimeMdEventStore.swift */,
+				7FB2BFB1EF5244D0BE72C9CB /* TimeMdRuntime.swift */,
+				ABCD0000000000000000103 /* TimeMdPauseStateStore.swift */,
+				ABCD0000000000000000105 /* TimeMdAgentControlStore.swift */,
+				106B5E1BD23D4738B8E3119E /* TimeMdPrivacyPolicyEngine.swift */,
+				996F69EAF7F84027A48648A6 /* TimeMdAppFocusCollector.swift */,
+				5CD4F854292F4D25BFFCE833 /* TimeMdBrowserHistoryCollector.swift */,
+				FD7A60EEB88C4C6095C21A9F /* TimeMdInputEventCollector.swift */,
+				1DCE02621D2C4CCC94592C50 /* TimeMdPowerMonitorCollector.swift */,
+				ABCD0000000000000000107 /* TimeMdPermissionMonitorCollector.swift */,
+				52D6987D2A8F41CC8506E173 /* BrowsingHistoryModels.swift */,
+				6A7DA8A13C7E4F2EA8F34A70 /* BrowsingHistoryServing.swift */,
+				51EC2163F6DB48F08E3338A1 /* DeviceInfo.swift */,
+				766A631187AA4FEDB5B60A6C /* TimeMdEventExporter.swift */,
+				D8DC394306DC44CA9CC4CB9B /* TimeMdScheduledExportRunner.swift */,
+				ABCD0000000000000000101 /* TimeMdEventSummaryService.swift */,
+			);
+			name = "Shared vNext Sources";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -194,6 +300,7 @@
 			);
 			dependencies = (
 				0569A5BA4681F7CE7A561376 /* PBXTargetDependency */,
+				49D20E3F302F4DAA903AD7AD /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				62B65C162F4C534F00A5B243 /* time.md */,
@@ -246,6 +353,22 @@
 			productReference = AA0000000000000000000003 /* time.mdRegressionTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		20A4780921AD4AFF94A775FA /* timemd-agent */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 21AF9876D84A451585C81C68 /* Build configuration list for PBXNativeTarget "timemd-agent" */;
+			buildPhases = (
+				4730E99E2A3447158C6673BA /* Sources */,
+				616E9058566848F99D297C24 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "timemd-agent";
+			productName = "timemd-agent";
+			productReference = 589C8AB03EAB44B990026C76 /* timemd-agent */;
+			productType = "com.apple.product-type.tool";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -257,6 +380,9 @@
 				LastUpgradeCheck = 2620;
 				TargetAttributes = {
 					62B65C132F4C534F00A5B243 = {
+						CreatedOnToolsVersion = 26.2;
+					};
+					20A4780921AD4AFF94A775FA = {
 						CreatedOnToolsVersion = 26.2;
 					};
 					AA0000000000000000000008 = {
@@ -286,6 +412,7 @@
 			targets = (
 				62B65C132F4C534F00A5B243 /* time.md */,
 				6EB67CF31DE8A9B32C075EDC /* timemd-mcp */,
+				20A4780921AD4AFF94A775FA /* timemd-agent */,
 				AA0000000000000000000008 /* time.mdRegressionTests */,
 			);
 		};
@@ -336,6 +463,7 @@
 				AA00000000000000000000E1 /* MCPServerToggleTests.swift in Sources */,
 				LA0000000000000000000002 /* LicenseActivationTests.swift in Sources */,
 				EK0000000000000000000015 /* TimeMdExportKitAdapterTests.swift in Sources */,
+				F00D00000000000000000101 /* VNextCoreTests.swift in Sources */,
 				BB0000000000000000000011 /* BlockRuleStoreTests.swift in Sources */,
 				BB0000000000000000000021 /* BlockPolicyEngineTests.swift in Sources */,
 				BB0000000000000000000031 /* AppBlockingEventTests.swift in Sources */,
@@ -345,6 +473,36 @@
 				BB0000000000000000000071 /* BlockingViewModelTests.swift in Sources */,
 				BB0000000000000000000081 /* BlockingRecoveryTests.swift in Sources */,
 				BB0000000000000000000091 /* BrowserExtensionBridgeTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4730E99E2A3447158C6673BA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0C5FF08073F2432A9EFAA553 /* TimeMdAgentMain.swift in Sources */,
+				3BB010E9EF0B44B3A1837DB8 /* TimeMdAgentBrowserHistoryService.swift in Sources */,
+				833AEA14E44246FCA6EB86A1 /* TimeMdEvent.swift in Sources */,
+				7890F222D8AF43A8B4837BA0 /* TimeMdTrackingConfiguration.swift in Sources */,
+				E13243E623F14A2DBF57BFE7 /* TimeMdTrackingConfigurationStore.swift in Sources */,
+				93EDE20C77C9477BBFD5F807 /* TimeMdStoragePaths.swift in Sources */,
+				BB2ECED685B344D682B61C75 /* TimeMdEventStore.swift in Sources */,
+				F2BA5B4F4F344D4A8CF86EA4 /* SQLiteTimeMdEventStore.swift in Sources */,
+				72555B568EE14DEBB3DB3030 /* TimeMdRuntime.swift in Sources */,
+				ABCD0000000000000000104 /* TimeMdPauseStateStore.swift in Sources */,
+				ABCD0000000000000000106 /* TimeMdAgentControlStore.swift in Sources */,
+				86A477CBBDB24409A0CAAD6E /* TimeMdPrivacyPolicyEngine.swift in Sources */,
+				4ADB056668F04C27BF91469C /* TimeMdAppFocusCollector.swift in Sources */,
+				38EF9DC13B4A4989AABD79AF /* TimeMdBrowserHistoryCollector.swift in Sources */,
+				D8FDBD953E1446EE91BA39BD /* TimeMdInputEventCollector.swift in Sources */,
+				828A09B735494B2B80B6B2CC /* TimeMdPowerMonitorCollector.swift in Sources */,
+				ABCD0000000000000000108 /* TimeMdPermissionMonitorCollector.swift in Sources */,
+				0F1E1E8ADB9E43F6B965027B /* BrowsingHistoryModels.swift in Sources */,
+				8697BB81F47F4669A70CBA27 /* BrowsingHistoryServing.swift in Sources */,
+				45C61EDC113645EB9101F970 /* DeviceInfo.swift in Sources */,
+				268C45ACE4DF48CFB3002FB3 /* TimeMdEventExporter.swift in Sources */,
+				810A65E014F64646B6486FD9 /* TimeMdScheduledExportRunner.swift in Sources */,
+				ABCD0000000000000000102 /* TimeMdEventSummaryService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -362,6 +520,12 @@
 			name = "timemd-mcp";
 			target = 6EB67CF31DE8A9B32C075EDC /* timemd-mcp */;
 			targetProxy = B074B199B17C48A3E034CE16 /* PBXContainerItemProxy */;
+		};
+		49D20E3F302F4DAA903AD7AD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = "timemd-agent";
+			target = 20A4780921AD4AFF94A775FA /* timemd-agent */;
+			targetProxy = B95AF79E59FA4488AEB0C3AC /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -648,6 +812,51 @@
 			};
 			name = Release;
 		};
+		28D3762C49304E3BA31DB630 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 67KC823C9A;
+				ENABLE_HARDENED_RUNTIME = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bontecou.time.md.agent;
+				PRODUCT_NAME = "timemd-agent";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A8FC5697B6D24A75BCE5EBFD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 67KC823C9A;
+				ENABLE_HARDENED_RUNTIME = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bontecou.time.md.agent;
+				PRODUCT_NAME = "timemd-agent";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -683,6 +892,15 @@
 			buildConfigurations = (
 				AA0000000000000000000009 /* Debug */,
 				AA000000000000000000000A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		21AF9876D84A451585C81C68 /* Build configuration list for PBXNativeTarget "timemd-agent" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				28D3762C49304E3BA31DB630 /* Debug */,
+				A8FC5697B6D24A75BCE5EBFD /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

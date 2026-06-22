@@ -20,6 +20,7 @@ struct TimingDetailsView: View {
     @State private var loadError: Error?
     @State private var selectedApp: String?
     @State private var sessionLimit = 200
+    @State private var detailsDataSourceLabel = "Loading"
 
     private let pageSize = 200
 
@@ -81,6 +82,13 @@ struct TimingDetailsView: View {
                 Text("\(totalSessionCount) sessions")
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundColor(BrutalTheme.accent)
+
+                Text(detailsDataSourceLabel.uppercased())
+                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .foregroundColor(BrutalTheme.textTertiary)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Color.white.opacity(0.06)))
             }
         }
     }
@@ -355,37 +363,81 @@ struct TimingDetailsView: View {
             PerformanceTrace.end("TimingDetailsView.loadData", startedAt: trace)
         }
 
+        let snapshot = filters.snapshot
+        switch await loadVNextDetailsSnapshot(filters: snapshot, selectedApp: selectedApp, sessionLimit: sessionLimit) {
+        case .success(let candidate):
+            if let candidate {
+                loadError = nil
+                applyDetailsData(candidate.detailsData, source: "vNext SQLite")
+                return
+            }
+        case .failure:
+            break
+        }
+
         do {
             loadError = nil
-            let snapshot = filters.snapshot
             let details = try await appEnvironment.dataService.fetchDetailsData(
                 filters: snapshot,
                 selectedApp: selectedApp,
                 sessionLimit: sessionLimit
             )
 
-            rawSessions = details.sessions
-            totalSessionCount = details.totalSessionCount
-            totalSessionSeconds = details.totalSeconds
-            uniqueAppCount = details.uniqueAppCount
-            appFilterOptions = details.appFilterOptions
-            contextSwitches = details.contextSwitches
-            transitions = details.transitions
-
-            if let selectedApp, !details.appFilterOptions.contains(where: { $0.appName == selectedApp }) {
-                self.selectedApp = nil
-                sessionLimit = pageSize
-            }
-
-            #if os(macOS)
-            AppIconProvider.shared.preload(
-                bundleIDs: Array(Set(details.sessions.map(\.appName) + details.appFilterOptions.map(\.appName))),
-                size: 20,
-                limit: 60
-            )
-            #endif
+            applyDetailsData(details, source: "Legacy database")
         } catch {
             loadError = error
+            detailsDataSourceLabel = "Legacy database"
+        }
+    }
+
+    private func applyDetailsData(_ details: DetailsScreenData, source: String) {
+        rawSessions = details.sessions
+        totalSessionCount = details.totalSessionCount
+        totalSessionSeconds = details.totalSeconds
+        uniqueAppCount = details.uniqueAppCount
+        appFilterOptions = details.appFilterOptions
+        contextSwitches = details.contextSwitches
+        transitions = details.transitions
+        detailsDataSourceLabel = source
+
+        if let selectedApp, !details.appFilterOptions.contains(where: { $0.appName == selectedApp }) {
+            self.selectedApp = nil
+            sessionLimit = pageSize
+        }
+
+        #if os(macOS)
+        AppIconProvider.shared.preload(
+            bundleIDs: Array(Set(details.sessions.map(\.appName) + details.appFilterOptions.map(\.appName))),
+            size: 20,
+            limit: 60
+        )
+        #endif
+    }
+
+    private func loadVNextDetailsSnapshot(
+        filters: FilterSnapshot,
+        selectedApp: String?,
+        sessionLimit: Int
+    ) async -> Result<TimeMdVNextDetailsAdapter.Snapshot?, Error> {
+        do {
+            let configuration = TimeMdTrackingConfigurationStore.load()
+            let store = try SQLiteTimeMdEventStore(configuration: configuration.storage)
+            do {
+                let snapshot = try await TimeMdVNextDetailsAdapter.snapshot(
+                    store: store,
+                    filters: filters,
+                    selectedApp: selectedApp,
+                    sessionLimit: sessionLimit,
+                    intervalLimit: 100_000
+                )
+                await store.close()
+                return .success(snapshot)
+            } catch {
+                await store.close()
+                throw error
+            }
+        } catch {
+            return .failure(error)
         }
     }
 

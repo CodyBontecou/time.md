@@ -106,6 +106,13 @@ final class Database {
 
     static let categoryMappingsDBPath: String = appDataDir + "/category-mappings.db"
     static let inputTrackingDBPath: String = appDataDir + "/input-tracking.db"
+    static let vNextDBPath: String = {
+        if let override = ProcessInfo.processInfo.environment["TIMEMD_VNEXT_DB_PATH"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !override.isEmpty {
+            return expandedPath(override)
+        }
+        return appDataDir + "/vnext/timemd.db"
+    }()
     static let currentSessionPath: String = appDataDir + "/current_session.json"
 
     // MARK: - Current session hint
@@ -166,6 +173,16 @@ final class Database {
                 sqlite3_finalize(stmt)
             }
         }
+
+        if FileManager.default.fileExists(atPath: Database.vNextDBPath) {
+            let attachSQL = "ATTACH DATABASE ? AS vn"
+            var stmt: OpaquePointer?
+            if sqlite3_prepare_v2(handle, attachSQL, -1, &stmt, nil) == SQLITE_OK, let stmt = stmt {
+                sqlite3_bind_text(stmt, 1, Database.vNextDBPath, -1, sqliteTransient)
+                sqlite3_step(stmt)
+                sqlite3_finalize(stmt)
+            }
+        }
     }
 
     /// True iff the input-tracking sibling DB exists and the requested table
@@ -182,6 +199,35 @@ final class Database {
 
     deinit {
         sqlite3_close(handle)
+    }
+
+    func hasVNextEventsTable() -> Bool {
+        var stmt: OpaquePointer?
+        let sql = "SELECT name FROM vn.sqlite_master WHERE type='table' AND name='timemd_events' LIMIT 1"
+        guard sqlite3_prepare_v2(handle, sql, -1, &stmt, nil) == SQLITE_OK else { return false }
+        defer { sqlite3_finalize(stmt) }
+        return sqlite3_step(stmt) == SQLITE_ROW
+    }
+
+    func hasVNextSummaryRollupTables() -> Bool {
+        let requiredTables = [
+            "timemd_rollup_metadata",
+            "timemd_rollup_event_facts",
+            "timemd_rollup_app_focus_intervals",
+            "timemd_rollup_browser_visits",
+            "timemd_rollup_input_events"
+        ]
+        for table in requiredTables {
+            var stmt: OpaquePointer?
+            let sql = "SELECT name FROM vn.sqlite_master WHERE type='table' AND name = ? LIMIT 1"
+            guard sqlite3_prepare_v2(handle, sql, -1, &stmt, nil) == SQLITE_OK,
+                  let statement = stmt else { return false }
+            sqlite3_bind_text(statement, 1, table, -1, sqliteTransient)
+            let found = sqlite3_step(statement) == SQLITE_ROW
+            sqlite3_finalize(statement)
+            if !found { return false }
+        }
+        return true
     }
 
     var hasCategoryMappings: Bool {

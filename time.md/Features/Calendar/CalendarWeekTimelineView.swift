@@ -86,11 +86,11 @@ struct CalendarWeekTimelineView: View {
     @State private var weekAppColors: [String: Color] = [:]
     @State private var loadError: Error?
     @State private var selectedBlockKey: BlockSelectionKey?
-    
+
     // Loading state - start true so skeleton shows immediately
     @State private var isLoading = true
     @State private var hasLoadedOnce = false
-    
+
     private var showSkeleton: Bool {
         !hasLoadedOnce
     }
@@ -381,10 +381,32 @@ struct CalendarWeekTimelineView: View {
             isLoading = false
             hasLoadedOnce = true
         }
-        
-        let weekData: CalendarWeekData
+
+        let weekEnd = cal.date(byAdding: .day, value: 6, to: weekStart) ?? weekStart
+        let snapshot = FilterSnapshot(
+            startDate: weekStart,
+            endDate: weekEnd,
+            granularity: .week,
+            selectedApps: filters.selectedApps,
+            selectedCategories: filters.selectedCategories,
+            selectedHeatmapCells: []
+        )
+
+        switch await loadVNextWeekData(filters: snapshot) {
+        case .success(let candidate):
+            if let candidate {
+                loadError = nil
+                applyWeekData(candidate.weekData)
+                return
+            }
+        case .failure:
+            break
+        }
+
         do {
-            weekData = try await appEnvironment.dataService.fetchCalendarWeekData(weekStart: weekStart)
+            let weekData = try await appEnvironment.dataService.fetchCalendarWeekData(weekStart: weekStart)
+            loadError = nil
+            applyWeekData(weekData)
         } catch {
             loadError = error
             weeklyData = [:]
@@ -392,7 +414,9 @@ struct CalendarWeekTimelineView: View {
             weekAppColors = [:]
             return
         }
+    }
 
+    private func applyWeekData(_ weekData: CalendarWeekData) {
         let hourlyResult = weekData.hourlyByDay
         let sessionsResult = weekData.rawSessionsByDay
 
@@ -413,5 +437,28 @@ struct CalendarWeekTimelineView: View {
         #if os(macOS)
         AppIconProvider.shared.preload(bundleIDs: Array(weekAppColors.keys), size: 20, limit: 40)
         #endif
+    }
+
+    private func loadVNextWeekData(filters: FilterSnapshot) async -> Result<TimeMdVNextCalendarAdapter.WeekSnapshot?, Error> {
+        do {
+            let configuration = TimeMdTrackingConfigurationStore.load()
+            let store = try SQLiteTimeMdEventStore(configuration: configuration.storage)
+            do {
+                let snapshot = try await TimeMdVNextCalendarAdapter.weekSnapshot(
+                    store: store,
+                    weekStart: weekStart,
+                    filters: filters,
+                    intervalLimit: 100_000,
+                    calendar: cal
+                )
+                await store.close()
+                return .success(snapshot)
+            } catch {
+                await store.close()
+                throw error
+            }
+        } catch {
+            return .failure(error)
+        }
     }
 }

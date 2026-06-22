@@ -117,7 +117,7 @@ export function trialChargeCurrency(env) {
 }
 
 export async function createTrialCheckoutSession(env, { origin, customerEmail, source = 'trial-portal', returnToApp = false }) {
-  const trialDays = Number.parseInt(readEnv(env, 'TIME_MD_TRIAL_DAYS', '14'), 10) || 14;
+  const trialDays = Number.parseInt(readEnv(env, 'TIME_MD_TRIAL_DAYS', '7'), 10) || 7;
   const amount = trialChargeAmount(env);
   const currency = trialChargeCurrency(env);
   const amountDisplay = new Intl.NumberFormat('en-US', {

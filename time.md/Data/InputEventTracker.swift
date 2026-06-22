@@ -145,6 +145,12 @@ final class InputEventTracker: @unchecked Sendable {
         pausedUntilTimestamp = until
         os_unfair_lock_unlock(&bufferLock)
         UserDefaults.standard.set(until, forKey: Self.pausedUntilKey)
+        _ = try? TimeMdPauseStateStore.pause(
+            reason: .hotkey,
+            duration: duration,
+            source: .app,
+            note: "Paused from the legacy input hotkey."
+        )
 
         DispatchQueue.main.async {
             NotificationCenter.default.post(name: Self.didChangePauseStateNotification, object: nil)
@@ -156,6 +162,10 @@ final class InputEventTracker: @unchecked Sendable {
         pausedUntilTimestamp = 0
         os_unfair_lock_unlock(&bufferLock)
         UserDefaults.standard.removeObject(forKey: Self.pausedUntilKey)
+        _ = try? TimeMdPauseStateStore.resume(
+            source: .app,
+            note: "Resumed from legacy input tracking controls."
+        )
 
         DispatchQueue.main.async {
             NotificationCenter.default.post(name: Self.didChangePauseStateNotification, object: nil)

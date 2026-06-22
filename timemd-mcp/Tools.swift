@@ -298,11 +298,32 @@ enum Tools {
             ),
             tool(
                 name: "raw_query",
-                description: "Run a read-only SQL SELECT against screentime.db. The category-mappings database is ATTACHed as 'cat' (cat.app_category_map) and the input-tracking database is ATTACHed as 'inp' (inp.keystroke_events, inp.mouse_events, inp.typed_words, inp.cursor_heatmap_bins). Only SELECT/WITH/EXPLAIN is permitted and only a single statement. Use get_schema first to see columns.",
+                description: "Run a read-only SQL SELECT against screentime.db. The category-mappings database is ATTACHed as 'cat', input-tracking as 'inp', and the vNext raw event database as 'vn' when present. Only SELECT/WITH/EXPLAIN is permitted and only a single statement. Use get_schema first to see columns.",
                 properties: [
                     "sql": .string("SQL SELECT statement. No semicolons allowed.")
                 ],
                 required: ["sql"]
+            ),
+            tool(
+                name: "get_vnext_events",
+                description: "Read raw vNext append-only telemetry events from vn.timemd_events. Returns decoded privacy/context/payload JSON for app focus, browser visits, keystrokes, cursor, scroll, tracking state, consent, and export events.",
+                properties: [
+                    "since": .string("Range specifier. Default 1d."),
+                    "until": .string("Optional end date."),
+                    "kind": .string("Optional event kind filter, e.g. appFocusEnded, browserVisit, keystroke, cursor, scroll."),
+                    "source_channel": .string("Optional source channel filter: app, agent, cli, importJob, test."),
+                    "limit": .integer("Max events (default 500, max 10000).")
+                ]
+            ),
+            tool(
+                name: "get_vnext_summary",
+                description: "Dashboard-ready vNext aggregates from vn.timemd_events: app focus durations, browser domain visits, keystroke/cursor/scroll counts, and redaction counts.",
+                properties: [
+                    "since": .string("Range specifier. Default 7d."),
+                    "until": .string("Optional end date."),
+                    "source_channel": .string("Optional source channel filter: app, agent, cli, importJob, test."),
+                    "limit": .integer("Max raw events to aggregate (default/max 100000).")
+                ]
             ),
             tool(
                 name: "get_cursor_heatmap",

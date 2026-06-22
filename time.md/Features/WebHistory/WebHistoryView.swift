@@ -47,10 +47,11 @@ struct WebHistoryView: View {
     @State private var expandedDomains: Set<String> = []
     @State private var domainPages: [String: [PageSummary]] = [:]
     @State private var loadingDomains: Set<String> = []
+    @State private var webHistoryDataSourceLabel: String = "Legacy browser databases"
 
     private let service: BrowsingHistoryServing = SQLiteBrowsingHistoryService()
     private let browserSettings = BrowserSettingsStore.shared
-    
+
     /// Show skeleton only on initial load, not on subsequent filter changes
     private var showSkeleton: Bool {
         isLoading && !hasLoadedOnce
@@ -86,34 +87,34 @@ struct WebHistoryView: View {
         .scrollClipDisabled()
         .scrollIndicators(.never)
         .task {
-            // Move file system checks off main thread to avoid blocking navigation
-            let (installed, enabled) = await Task.detached(priority: .userInitiated) { [service, browserSettings] in
-                let installed = service.availableBrowsers()
-                let enabled = browserSettings.enabledBrowsers(from: installed)
-                return (installed, enabled)
+            // Move file system checks off main thread to avoid blocking navigation.
+            // Keep settings reads on the view actor because BrowserSettingsStore is observable UI state.
+            let installed = await Task.detached(priority: .userInitiated) { [service] in
+                service.availableBrowsers()
             }.value
-            
+            let enabled = browserSettings.enabledBrowsers(from: installed)
+
             availableBrowsers = enabled.isEmpty ? installed : enabled
-            
+
             if !availableBrowsers.contains(browserFilter) {
                 browserFilter = availableBrowsers.first ?? .all
             }
             await loadAll()
         }
-        .onChange(of: filters.startDate) { _, _ in 
+        .onChange(of: filters.startDate) { _, _ in
             domainPages.removeAll()
             expandedDomains.removeAll()
-            Task { await loadAll() } 
+            Task { await loadAll() }
         }
-        .onChange(of: filters.endDate) { _, _ in 
+        .onChange(of: filters.endDate) { _, _ in
             domainPages.removeAll()
             expandedDomains.removeAll()
-            Task { await loadAll() } 
+            Task { await loadAll() }
         }
-        .onChange(of: browserFilter) { _, _ in 
+        .onChange(of: browserFilter) { _, _ in
             domainPages.removeAll()
             expandedDomains.removeAll()
-            Task { await loadAll() } 
+            Task { await loadAll() }
         }
     }
 
@@ -129,6 +130,11 @@ struct WebHistoryView: View {
                 Text(filters.rangeLabel.uppercased())
                     .font(.system(size: 10, weight: .semibold, design: .monospaced))
                     .foregroundColor(BrutalTheme.textTertiary)
+                    .tracking(0.8)
+
+                Text(webHistoryDataSourceLabel.uppercased())
+                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                    .foregroundColor(webHistoryDataSourceLabel == "vNext SQLite" ? BrutalTheme.accent : BrutalTheme.textTertiary)
                     .tracking(0.8)
             }
 
@@ -237,7 +243,7 @@ struct WebHistoryView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        
+
     }
 
     // MARK: - Error card
@@ -245,7 +251,7 @@ struct WebHistoryView: View {
     private func errorCard(_ error: Error) -> some View {
         let errorMessage = error.localizedDescription
         let isPermissionError = errorMessage.contains("Permission denied") || errorMessage.contains("Full Disk Access")
-        
+
         return GlassCard {
             HStack(spacing: 12) {
                 Image(systemName: "exclamationmark.triangle.fill")
@@ -257,7 +263,7 @@ struct WebHistoryView: View {
                         .font(BrutalTheme.headingFont)
                         .foregroundColor(BrutalTheme.danger)
                         .tracking(1)
-                    
+
                     if isPermissionError {
                         permissionErrorMessage(errorMessage)
                     } else {
@@ -271,7 +277,7 @@ struct WebHistoryView: View {
             }
         }
     }
-    
+
     private func permissionErrorMessage(_ message: String) -> some View {
         let settingsText = "System Settings → Privacy & Security"
 
@@ -309,7 +315,7 @@ struct WebHistoryView: View {
             }
         }
     }
-    
+
     private func openFullDiskAccessSettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
             NSWorkspace.shared.open(url)
@@ -385,7 +391,7 @@ struct WebHistoryView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            
+
 
             // Visit list
             GlassCard {
@@ -670,7 +676,7 @@ struct WebHistoryView: View {
                         .buttonStyle(.plain)
                         .help(isExpanded ? "Hide pages" : "Show pages")
                         .onHover(perform: updatePointingHand)
-                        
+
                         Text(String(format: "%02d", index + 1))
                             .font(BrutalTheme.tableBody)
                             .foregroundColor(BrutalTheme.textTertiary)
@@ -721,7 +727,7 @@ struct WebHistoryView: View {
                             .frame(width: geo.size.width * max(CGFloat(pct) / 100, 0), height: 3)
                     }
                     .frame(height: 3)
-                    
+
                     // Expanded pages section
                     if isExpanded {
                         if isLoadingPages {
@@ -756,9 +762,9 @@ struct WebHistoryView: View {
             }
         }
     }
-    
+
     // MARK: - Domain pages detail section
-    
+
     private func domainPagesSection(pages: [PageSummary]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             // Pages header
@@ -775,7 +781,7 @@ struct WebHistoryView: View {
             .padding(.vertical, 6)
             .padding(.leading, 36)
             .background(BrutalTheme.surfaceAlt.opacity(0.5))
-            
+
             ForEach(pages) { page in
                 VStack(alignment: .leading, spacing: 4) {
                     Button {
@@ -793,13 +799,13 @@ struct WebHistoryView: View {
                                     .foregroundColor(BrutalTheme.textTertiary)
                                     .lineLimit(1)
                             }
-                            
+
                             Spacer(minLength: 8)
-                            
+
                             Image(systemName: "arrow.up.forward.square")
                                 .font(.system(size: 9, weight: .semibold))
                                 .foregroundColor(BrutalTheme.textTertiary)
-                            
+
                             Text("\(page.visitCount)")
                                 .font(BrutalTheme.captionMono)
                                 .foregroundColor(BrutalTheme.textSecondary)
@@ -813,7 +819,7 @@ struct WebHistoryView: View {
                     .buttonStyle(.plain)
                     .help(page.visits.first.map { "Open \($0.url)" } ?? "Open page")
                     .onHover(perform: updatePointingHand)
-                    
+
                     // Visit times for this page
                     if !page.visits.isEmpty {
                         ScrollView(.horizontal, showsIndicators: false) {
@@ -834,7 +840,7 @@ struct WebHistoryView: View {
                             .padding(.bottom, 6)
                         }
                     }
-                    
+
                     Rectangle()
                         .fill(BrutalTheme.border.opacity(0.5))
                         .frame(height: 0.5)
@@ -844,7 +850,7 @@ struct WebHistoryView: View {
         }
         .background(BrutalTheme.surface.opacity(0.3))
     }
-    
+
     private func visitTimeChip(_ visit: PageVisit) -> some View {
         Button {
             openURLString(visit.url)
@@ -853,11 +859,11 @@ struct WebHistoryView: View {
                 Text(Self.chipDateFormatter.string(from: visit.visitTime))
                     .font(.system(size: 9, weight: .medium, design: .monospaced))
                     .foregroundColor(BrutalTheme.textSecondary)
-                
+
                 Text(Self.timeFormatter.string(from: visit.visitTime))
                     .font(.system(size: 9, weight: .semibold, design: .monospaced))
                     .foregroundColor(BrutalTheme.textPrimary)
-                
+
                 browserIcon(visit.browser)
             }
             .padding(.horizontal, 8)
@@ -871,7 +877,7 @@ struct WebHistoryView: View {
         .help("Open \(visit.url)")
         .onHover(perform: updatePointingHand)
     }
-    
+
     private func toggleDomainExpansion(_ domain: String) {
         if expandedDomains.contains(domain) {
             expandedDomains.remove(domain)
@@ -883,12 +889,17 @@ struct WebHistoryView: View {
             }
         }
     }
-    
+
     private func loadPagesForDomain(_ domain: String) async {
         loadingDomains.insert(domain)
         defer { loadingDomains.remove(domain) }
-        
+
         do {
+            if let pages = try await loadVNextPagesForDomain(domain) {
+                domainPages[domain] = pages
+                return
+            }
+
             let pages = try await service.fetchPagesForDomain(
                 domain: domain,
                 browser: browserFilter,
@@ -1039,6 +1050,17 @@ struct WebHistoryView: View {
             let end = filters.endDate
             let browser = browserFilter
 
+            if let snapshot = try await loadVNextWebHistorySnapshot(
+                browser: browser,
+                startDate: start,
+                endDate: end,
+                searchText: searchText
+            ) {
+                applyWebHistorySnapshot(snapshot)
+                webHistoryDataSourceLabel = "vNext SQLite"
+                return
+            }
+
             async let v = service.fetchVisits(
                 browser: browser, startDate: start, endDate: end,
                 searchText: searchText, limit: 500
@@ -1057,14 +1079,99 @@ struct WebHistoryView: View {
             topDomains = try await d
             dailyCounts = try await dc
             hourlyCounts = try await hc
+            webHistoryDataSourceLabel = "Legacy browser databases"
         } catch {
             loadError = error
         }
     }
 
+    private func applyWebHistorySnapshot(_ snapshot: TimeMdVNextWebHistoryAdapter.Snapshot) {
+        visits = snapshot.visits
+        topDomains = snapshot.topDomains
+        dailyCounts = snapshot.dailyCounts
+        hourlyCounts = snapshot.hourlyCounts
+        availableBrowsers = mergedBrowserSources(availableBrowsers, snapshot.availableBrowsers)
+        if !availableBrowsers.contains(browserFilter), let fallback = availableBrowsers.first {
+            browserFilter = fallback
+        }
+    }
+
+    private func loadVNextWebHistorySnapshot(
+        browser: BrowserSource,
+        startDate: Date,
+        endDate: Date,
+        searchText: String
+    ) async throws -> TimeMdVNextWebHistoryAdapter.Snapshot? {
+        let configuration = TimeMdTrackingConfigurationStore.load()
+        let store = try SQLiteTimeMdEventStore(configuration: configuration.storage)
+        do {
+            let snapshot = try await TimeMdVNextWebHistoryAdapter.snapshot(
+                store: store,
+                browser: browser,
+                startDate: startDate,
+                endDate: endDate,
+                searchText: searchText,
+                visitLimit: 500,
+                domainLimit: 50,
+                eventLimit: 100_000,
+                calendar: Calendar.current
+            )
+            await store.close()
+            return snapshot
+        } catch {
+            await store.close()
+            throw error
+        }
+    }
+
+    private func loadVNextPagesForDomain(_ domain: String) async throws -> [PageSummary]? {
+        let configuration = TimeMdTrackingConfigurationStore.load()
+        let store = try SQLiteTimeMdEventStore(configuration: configuration.storage)
+        do {
+            let pages = try await TimeMdVNextWebHistoryAdapter.pagesForDomain(
+                store: store,
+                domain: domain,
+                browser: browserFilter,
+                startDate: filters.startDate,
+                endDate: filters.endDate,
+                limit: 50,
+                eventLimit: 100_000
+            )
+            await store.close()
+            return pages
+        } catch {
+            await store.close()
+            throw error
+        }
+    }
+
+    private func mergedBrowserSources(_ lhs: [BrowserSource], _ rhs: [BrowserSource]) -> [BrowserSource] {
+        let concrete = Set((lhs + rhs).filter { $0 != .all })
+        var ordered = BrowserSource.allCases.filter { $0 != .all && concrete.contains($0) }
+        if ordered.count > 1 || lhs.contains(.all) || rhs.contains(.all) {
+            ordered.insert(.all, at: 0)
+        }
+        return ordered
+    }
+
     private func loadVisits() async {
         do {
             loadError = nil
+            if let snapshot = try await loadVNextWebHistorySnapshot(
+                browser: browserFilter,
+                startDate: filters.startDate,
+                endDate: filters.endDate,
+                searchText: searchText
+            ) {
+                visits = snapshot.visits
+                availableBrowsers = mergedBrowserSources(availableBrowsers, snapshot.availableBrowsers)
+                if !availableBrowsers.contains(browserFilter), let fallback = availableBrowsers.first {
+                    browserFilter = fallback
+                }
+                webHistoryDataSourceLabel = "vNext SQLite"
+                return
+            }
+
             visits = try await service.fetchVisits(
                 browser: browserFilter,
                 startDate: filters.startDate,
@@ -1072,6 +1179,7 @@ struct WebHistoryView: View {
                 searchText: searchText,
                 limit: 500
             )
+            webHistoryDataSourceLabel = "Legacy browser databases"
         } catch {
             loadError = error
         }
@@ -1106,7 +1214,7 @@ struct WebHistoryView: View {
         f.dateFormat = "M/d"
         return f
     }()
-    
+
     private static let chipDateFormatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")

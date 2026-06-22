@@ -11,7 +11,7 @@ time.md is a privacy-first macOS screen time analytics app. It is distributed di
 
 **We do not collect your screen time, browser history, input tracking, exports, or in-app usage analytics.**
 
-time.md has no analytics service, no advertising SDK, and no account system. Your usage data stays on your Mac unless you explicitly export it yourself. The app can show onboarding before entitlement, then contacts the entitlement API to start/verify a card-backed 14-day trial or validate paid activation keys. Stripe Checkout collects and stores trial card details; time.md never receives full card numbers. The trial success page can open a `timemd://` deep link containing only the Stripe Checkout session ID. Entitlement requests include only the trial token or activation key, app version, and a random locally generated device ID; the server stores a hash of that device ID, not your screen time data.
+time.md has no analytics service, no advertising SDK, and no account system. Your usage data stays on your Mac unless you explicitly export it yourself. The app can show onboarding before entitlement, then contacts the entitlement API to start/verify a card-backed 7-day trial or validate paid activation keys. Stripe Checkout collects and stores trial card details; time.md never receives full card numbers. The trial success page can open a `timemd://` deep link containing only the Stripe Checkout session ID. Entitlement requests include only the trial token or activation key, app version, and a random locally generated device ID; the server stores a hash of that device ID, not your screen time data.
 
 ## How time.md Works on macOS
 
@@ -42,7 +42,7 @@ No screen time, browser history, export, or input tracking data is sent to us. T
 
 time.md uses Apple's local macOS services and databases, including Screen Time and privacy permissions. It does not use third-party analytics, advertising, or tracking services.
 
-The entitlement API runs on Cloudflare and creates/verifies the 14-day card-backed trial or validates keys issued after Stripe Checkout. Sparkle may contact the configured appcast URL to check for app updates. Neither request includes your screen time data.
+The entitlement API runs on Cloudflare and creates/verifies the 7-day card-backed trial or validates keys issued after Stripe Checkout. Sparkle may contact the configured appcast URL to check for app updates. Neither request includes your screen time data.
 
 ## Data Deletion
 

@@ -7,8 +7,8 @@ function nowIso() {
 }
 
 function trialDays(env) {
-  const configured = Number.parseInt(readEnv(env, 'TIME_MD_TRIAL_DAYS', '14'), 10);
-  return Number.isFinite(configured) && configured > 0 ? configured : 14;
+  const configured = Number.parseInt(readEnv(env, 'TIME_MD_TRIAL_DAYS', '7'), 10);
+  return Number.isFinite(configured) && configured > 0 ? configured : 7;
 }
 
 function formatAmount(amount, currency) {

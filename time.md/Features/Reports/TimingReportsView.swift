@@ -20,6 +20,7 @@ struct TimingReportsView: View {
     @State private var reportGrouping: ReportGrouping = .app
     @State private var selectedExportFormat: ExportFormat = .csv
     @State private var isExporting = false
+    @State private var exportErrorMessage: String?
 
     enum ReportGrouping: String, CaseIterable {
         case app = "By App"
@@ -65,6 +66,14 @@ struct TimingReportsView: View {
         .task(id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)") {
             await loadData()
         }
+        .alert("Export failed", isPresented: Binding(
+            get: { exportErrorMessage != nil },
+            set: { if !$0 { exportErrorMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) { exportErrorMessage = nil }
+        } message: {
+            Text(exportErrorMessage ?? "Unknown error")
+        }
     }
 
     // MARK: - Header
@@ -88,7 +97,7 @@ struct TimingReportsView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "square.and.arrow.up")
                         .font(.system(size: 13, weight: .semibold))
-                    Text("Export")
+                    Text(isExporting ? "Exporting…" : "Export")
                         .font(.system(size: 12, weight: .semibold))
                 }
             }
@@ -180,39 +189,105 @@ struct TimingReportsView: View {
     private var reportChart: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text(BrutalTheme.sectionLabel(1, "Time Distribution"))
+                Text(BrutalTheme.sectionLabel(1, reportChartTitle))
                     .geistSectionTitle()
 
-                if trendPoints.isEmpty {
-                    Text("No trend data available.")
-                        .font(BrutalTheme.bodyMono)
-                        .foregroundColor(BrutalTheme.textTertiary)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.vertical, 20)
-                } else {
-                    Chart(trendPoints) { point in
-                        BarMark(
-                            x: .value("Date", point.date, unit: .day),
-                            y: .value("Hours", point.totalSeconds / 3600)
-                        )
-                        .foregroundStyle(BrutalTheme.accent.opacity(0.7))
-                        .cornerRadius(4)
-                    }
-                    .chartYAxis {
-                        AxisMarks(position: .leading) { value in
-                            AxisGridLine()
-                            AxisValueLabel {
-                                if let hours = value.as(Double.self) {
-                                    Text(String(format: "%.0fh", hours))
-                                        .font(BrutalTheme.captionMono)
-                                }
-                            }
-                        }
-                    }
-                    .frame(height: 200)
+                reportChartContent
+            }
+        }
+    }
+
+    private var reportChartTitle: String {
+        switch reportGrouping {
+        case .app: return "App Distribution"
+        case .category: return "Category Distribution"
+        case .day: return "Daily Time"
+        }
+    }
+
+    @ViewBuilder
+    private var reportChartContent: some View {
+        switch reportGrouping {
+        case .app:
+            if topApps.isEmpty {
+                emptyChartMessage("No app data available.")
+            } else {
+                Chart(Array(topApps.prefix(10))) { app in
+                    BarMark(
+                        x: .value("Hours", app.totalSeconds / 3600),
+                        y: .value("App", AppNameDisplay.displayName(for: app.appName, mode: appNameDisplayMode))
+                    )
+                    .foregroundStyle(BrutalTheme.accent.opacity(0.75))
+                    .cornerRadius(4)
+                }
+                .chartXAxis { hoursXAxisMarks }
+                .frame(height: 240)
+            }
+
+        case .category:
+            if topCategories.isEmpty {
+                emptyChartMessage("No category data available.")
+            } else {
+                Chart(Array(topCategories.prefix(10))) { category in
+                    BarMark(
+                        x: .value("Hours", category.totalSeconds / 3600),
+                        y: .value("Category", category.category)
+                    )
+                    .foregroundStyle(BrutalTheme.color(for: category.category))
+                    .cornerRadius(4)
+                }
+                .chartXAxis { hoursXAxisMarks }
+                .frame(height: 240)
+            }
+
+        case .day:
+            if trendPoints.isEmpty {
+                emptyChartMessage("No trend data available.")
+            } else {
+                Chart(trendPoints) { point in
+                    BarMark(
+                        x: .value("Date", point.date, unit: .day),
+                        y: .value("Hours", point.totalSeconds / 3600)
+                    )
+                    .foregroundStyle(BrutalTheme.accent.opacity(0.7))
+                    .cornerRadius(4)
+                }
+                .chartYAxis { hoursYAxisMarks }
+                .frame(height: 200)
+            }
+        }
+    }
+
+    private var hoursXAxisMarks: some AxisContent {
+        AxisMarks(position: .bottom) { value in
+            AxisGridLine()
+            AxisValueLabel {
+                if let hours = value.as(Double.self) {
+                    Text(String(format: "%.0fh", hours))
+                        .font(BrutalTheme.captionMono)
                 }
             }
         }
+    }
+
+    private var hoursYAxisMarks: some AxisContent {
+        AxisMarks(position: .leading) { value in
+            AxisGridLine()
+            AxisValueLabel {
+                if let hours = value.as(Double.self) {
+                    Text(String(format: "%.0fh", hours))
+                        .font(BrutalTheme.captionMono)
+                }
+            }
+        }
+    }
+
+    private func emptyChartMessage(_ message: LocalizedStringKey) -> some View {
+        Text(message)
+            .font(BrutalTheme.bodyMono)
+            .foregroundColor(BrutalTheme.textTertiary)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.vertical, 20)
     }
 
     // MARK: - Weekday Chart
@@ -474,6 +549,7 @@ struct TimingReportsView: View {
 
     private func exportReport() {
         isExporting = true
+        exportErrorMessage = nil
 
         Task {
             defer { isExporting = false }
@@ -490,7 +566,7 @@ struct TimingReportsView: View {
                 NSWorkspace.shared.open(url.deletingLastPathComponent())
                 #endif
             } catch {
-                // Export failed silently for now
+                exportErrorMessage = error.localizedDescription
             }
         }
     }

@@ -1116,9 +1116,11 @@ extension ExportCoordinator {
 
         case .reports:
             async let appsValue3 = dataService.fetchTopApps(filters: filters, limit: 200)
+            async let categoriesValue3 = dataService.fetchTopCategories(filters: filters, limit: 100)
             async let trendValue3 = dataService.fetchTrend(filters: filters)
 
             let apps3 = try await appsValue3
+            let categories3 = try await categoriesValue3
             let trend3 = try await trendValue3
 
             return ExportReport(
@@ -1131,6 +1133,11 @@ extension ExportCoordinator {
                         title: "Apps",
                         headers: ["app_name", "total_seconds", "session_count"],
                         rows: apps3.map { [AppNameDisplay.resolvedName(for: $0.appName), formatSeconds($0.totalSeconds), String($0.sessionCount)] }
+                    ),
+                    ExportSectionData(
+                        title: "Categories",
+                        headers: ["category", "total_seconds"],
+                        rows: categories3.map { [$0.category, formatSeconds($0.totalSeconds)] }
                     ),
                     ExportSectionData(
                         title: "Trend",

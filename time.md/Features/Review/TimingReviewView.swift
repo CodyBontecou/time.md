@@ -19,7 +19,7 @@ struct TimingReviewView: View {
     @State private var isLoading = true
     @State private var loadError: Error?
     @State private var groupBy: GroupByMode = .app
-    @State private var chartMode: ChartMode = .bar
+    @State private var isDetailTableExpanded = false
 
     enum GroupByMode: String, CaseIterable {
         case app = "Apps"
@@ -29,20 +29,6 @@ struct TimingReviewView: View {
             switch self {
             case .app: return String(localized: "Apps")
             case .category: return String(localized: "Categories")
-            }
-        }
-    }
-
-    enum ChartMode: String, CaseIterable {
-        case bar = "Bar"
-        case pie = "Pie"
-        case trend = "Trend"
-
-        var displayName: String {
-            switch self {
-            case .bar: return String(localized: "Bar")
-            case .pie: return String(localized: "Pie")
-            case .trend: return String(localized: "Trend")
             }
         }
     }
@@ -63,9 +49,8 @@ struct TimingReviewView: View {
                 } else if let loadError {
                     DataLoadErrorView(error: loadError)
                 } else {
-                    chartSection
-                    heatmapSection
-                    detailTable
+                    visualizationDashboard
+                    detailDisclosure
                 }
             }
         }
@@ -111,46 +96,115 @@ struct TimingReviewView: View {
             .pickerStyle(.segmented)
             .fixedSize()
 
-            // Chart mode picker
-            Picker("Chart", selection: $chartMode) {
-                ForEach(ChartMode.allCases, id: \.self) { mode in
-                    Text(mode.displayName).tag(mode)
-                }
-            }
-            .pickerStyle(.segmented)
-            .frame(width: 200)
+            Text("Trend, distribution, top items, and heatmap stay visible together")
+                .font(BrutalTheme.captionMono)
+                .foregroundColor(BrutalTheme.textTertiary)
+                .lineLimit(1)
 
             Spacer()
         }
     }
 
-    // MARK: - Chart Section
+    // MARK: - Visualization Dashboard
 
-    private var chartSection: some View {
-        GlassCard {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(chartMode == .trend ? BrutalTheme.sectionLabel(1, "Time Trend") : BrutalTheme.sectionLabel(1, "\(groupBy.rawValue) Breakdown"))
-                    .geistSectionTitle()
-
-                Group {
-                    switch chartMode {
-                    case .bar:
-                        barChart
-                    case .pie:
-                        pieChart
-                    case .trend:
-                        trendChart
-                    }
+    private var visualizationDashboard: some View {
+        ViewThatFits(in: .horizontal) {
+            VStack(spacing: 16) {
+                HStack(spacing: 16) {
+                    trendCard
+                    distributionCard
                 }
-                .frame(minHeight: 250)
+                HStack(spacing: 16) {
+                    topBreakdownCard
+                    heatmapCard
+                }
+            }
+
+            VStack(spacing: 16) {
+                trendCard
+                HStack(spacing: 16) {
+                    distributionCard
+                    heatmapCard
+                }
+                topBreakdownCard
+            }
+
+            VStack(spacing: 16) {
+                trendCard
+                distributionCard
+                topBreakdownCard
+                heatmapCard
             }
         }
     }
 
-    private var barChart: some View {
+    private var trendCard: some View {
+        visualizationCard(
+            title: BrutalTheme.sectionLabel(1, "Time Trend"),
+            subtitle: "When tracked time rises and falls"
+        ) {
+            trendChart
+                .frame(height: 170)
+        }
+    }
+
+    private var distributionCard: some View {
+        visualizationCard(
+            title: BrutalTheme.sectionLabel(2, "Distribution"),
+            subtitle: "Share by \(groupBy.displayName.lowercased())"
+        ) {
+            distributionChart
+                .frame(height: 170)
+        }
+    }
+
+    private var topBreakdownCard: some View {
+        visualizationCard(
+            title: BrutalTheme.sectionLabel(3, "Top \(groupBy.rawValue)"),
+            subtitle: "Largest contributors in this period"
+        ) {
+            compactBarChart
+                .frame(height: 170)
+        }
+    }
+
+    private var heatmapCard: some View {
+        visualizationCard(
+            title: BrutalTheme.sectionLabel(4, "Activity Heatmap"),
+            subtitle: "Weekday and hour concentration"
+        ) {
+            heatmapGrid
+                .frame(height: 170, alignment: .center)
+        }
+    }
+
+    private func visualizationCard<Content: View>(
+        title: String,
+        subtitle: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .geistSectionTitle()
+                    Text(subtitle)
+                        .font(BrutalTheme.captionMono)
+                        .foregroundColor(BrutalTheme.textTertiary)
+                        .lineLimit(1)
+                }
+
+                content()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .frame(minWidth: 320, maxWidth: .infinity, minHeight: 246)
+    }
+
+    private var compactBarChart: some View {
         Group {
             if groupBy == .app {
-                let display = Array(topApps.prefix(10))
+                let display = Array(topApps.prefix(6))
                 Chart(display) { app in
                     BarMark(
                         x: .value("Hours", app.totalSeconds / 3600),
@@ -158,7 +212,7 @@ struct TimingReviewView: View {
                     )
                     .foregroundStyle(BrutalTheme.color(for: app.appName))
                     .cornerRadius(4)
-                    .annotation(position: .trailing, alignment: .leading, spacing: 6) {
+                    .annotation(position: .trailing, alignment: .leading, spacing: 4) {
                         Text(DurationFormatter.short(app.totalSeconds))
                             .font(BrutalTheme.captionMono)
                             .foregroundColor(BrutalTheme.textTertiary)
@@ -176,9 +230,8 @@ struct TimingReviewView: View {
                     }
                 }
                 .chartXAxis(.hidden)
-                .frame(height: max(CGFloat(display.count) * 36, 100))
             } else {
-                let display = Array(topCategories.prefix(10))
+                let display = Array(topCategories.prefix(6))
                 Chart(display) { cat in
                     BarMark(
                         x: .value("Hours", cat.totalSeconds / 3600),
@@ -186,7 +239,7 @@ struct TimingReviewView: View {
                     )
                     .foregroundStyle(BrutalTheme.color(for: cat.category))
                     .cornerRadius(4)
-                    .annotation(position: .trailing, alignment: .leading, spacing: 6) {
+                    .annotation(position: .trailing, alignment: .leading, spacing: 4) {
                         Text(DurationFormatter.short(cat.totalSeconds))
                             .font(BrutalTheme.captionMono)
                             .foregroundColor(BrutalTheme.textTertiary)
@@ -204,71 +257,61 @@ struct TimingReviewView: View {
                     }
                 }
                 .chartXAxis(.hidden)
-                .frame(height: max(CGFloat(display.count) * 36, 100))
             }
         }
     }
 
-    private var pieChart: some View {
+    private var distributionChart: some View {
         Group {
             if groupBy == .app {
-                let display = Array(topApps.prefix(8))
-                let otherSeconds = topApps.dropFirst(8).reduce(0) { $0 + $1.totalSeconds }
-
-                HStack(spacing: 24) {
-                    Chart {
-                        ForEach(display) { app in
-                            SectorMark(
-                                angle: .value("Time", app.totalSeconds),
-                                innerRadius: .ratio(0.5),
-                                angularInset: 1
-                            )
-                            .foregroundStyle(BrutalTheme.color(for: app.appName))
-                        }
-                        if otherSeconds > 0 {
-                            SectorMark(
-                                angle: .value("Time", otherSeconds),
-                                innerRadius: .ratio(0.5),
-                                angularInset: 1
-                            )
-                            .foregroundStyle(BrutalTheme.appColorOther)
-                        }
-                    }
-                    .frame(width: 200, height: 200)
-
-                    pieLegend(items: display.map { ($0.appName, $0.totalSeconds) },
-                              otherSeconds: otherSeconds)
-                }
-                .frame(maxWidth: .infinity)
+                let display = Array(topApps.prefix(6))
+                let otherSeconds = topApps.dropFirst(6).reduce(0) { $0 + $1.totalSeconds }
+                distributionLayout(items: display.map { ($0.appName, $0.totalSeconds) }, otherSeconds: otherSeconds)
             } else {
-                let display = Array(topCategories.prefix(8))
-                let otherSeconds = topCategories.dropFirst(8).reduce(0) { $0 + $1.totalSeconds }
+                let display = Array(topCategories.prefix(6))
+                let otherSeconds = topCategories.dropFirst(6).reduce(0) { $0 + $1.totalSeconds }
+                distributionLayout(items: display.map { ($0.category, $0.totalSeconds) }, otherSeconds: otherSeconds)
+            }
+        }
+    }
 
-                HStack(spacing: 24) {
-                    Chart {
-                        ForEach(display) { cat in
-                            SectorMark(
-                                angle: .value("Time", cat.totalSeconds),
-                                innerRadius: .ratio(0.5),
-                                angularInset: 1
-                            )
-                            .foregroundStyle(BrutalTheme.color(for: cat.category))
-                        }
-                        if otherSeconds > 0 {
-                            SectorMark(
-                                angle: .value("Time", otherSeconds),
-                                innerRadius: .ratio(0.5),
-                                angularInset: 1
-                            )
-                            .foregroundStyle(BrutalTheme.appColorOther)
-                        }
-                    }
-                    .frame(width: 200, height: 200)
+    private func distributionLayout(items: [(String, Double)], otherSeconds: Double) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) {
+                donutChart(items: items, otherSeconds: otherSeconds)
+                    .frame(width: 150, height: 150)
+                pieLegend(items: items, otherSeconds: otherSeconds)
+                    .frame(maxWidth: 180)
+            }
+            .frame(maxWidth: .infinity)
 
-                    pieLegend(items: display.map { ($0.category, $0.totalSeconds) },
-                              otherSeconds: otherSeconds)
-                }
-                .frame(maxWidth: .infinity)
+            VStack(spacing: 10) {
+                donutChart(items: items, otherSeconds: otherSeconds)
+                    .frame(width: 126, height: 126)
+                pieLegend(items: items, otherSeconds: otherSeconds)
+                    .frame(maxWidth: .infinity)
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func donutChart(items: [(String, Double)], otherSeconds: Double) -> some View {
+        Chart {
+            ForEach(items, id: \.0) { name, seconds in
+                SectorMark(
+                    angle: .value("Time", seconds),
+                    innerRadius: .ratio(0.58),
+                    angularInset: 1
+                )
+                .foregroundStyle(BrutalTheme.color(for: name))
+            }
+            if otherSeconds > 0 {
+                SectorMark(
+                    angle: .value("Time", otherSeconds),
+                    innerRadius: .ratio(0.58),
+                    angularInset: 1
+                )
+                .foregroundStyle(BrutalTheme.appColorOther)
             }
         }
     }
@@ -305,7 +348,6 @@ struct TimingReviewView: View {
                 }
             }
         }
-        .frame(maxWidth: 200)
     }
 
     private var trendChart: some View {
@@ -336,54 +378,43 @@ struct TimingReviewView: View {
         }
     }
 
-    // MARK: - Heatmap Section
+    private var heatmapGrid: some View {
+        let maxSeconds = heatmapCells.map(\.totalSeconds).max() ?? 1
+        let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
-    private var heatmapSection: some View {
-        GlassCard {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(BrutalTheme.sectionLabel(2, "Activity Heatmap"))
-                    .geistSectionTitle()
-
-                let maxSeconds = heatmapCells.map(\.totalSeconds).max() ?? 1
-                let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-
-                VStack(spacing: 2) {
-                    // Hour labels
-                    HStack(spacing: 2) {
-                        Text("")
-                            .frame(width: 32)
-                        ForEach(0..<24, id: \.self) { hour in
-                            if hour % 4 == 0 {
-                                Text(formatHourShort(hour))
-                                    .font(.system(size: 8, weight: .medium, design: .monospaced))
-                                    .foregroundColor(BrutalTheme.textTertiary)
-                                    .frame(maxWidth: .infinity)
-                            } else {
-                                Color.clear.frame(maxWidth: .infinity)
-                            }
-                        }
+        return VStack(spacing: 2) {
+            HStack(spacing: 2) {
+                Text("")
+                    .frame(width: 32)
+                ForEach(0..<24, id: \.self) { hour in
+                    if hour % 4 == 0 {
+                        Text(formatHourShort(hour))
+                            .font(.system(size: 8, weight: .medium, design: .monospaced))
+                            .foregroundColor(BrutalTheme.textTertiary)
+                            .frame(maxWidth: .infinity)
+                    } else {
+                        Color.clear.frame(maxWidth: .infinity)
                     }
-                    .frame(height: 12)
+                }
+            }
+            .frame(height: 12)
 
-                    // Grid
-                    ForEach(0..<7, id: \.self) { weekday in
-                        HStack(spacing: 2) {
-                            Text(weekdays[weekday])
-                                .font(.system(size: 9, weight: .medium, design: .monospaced))
-                                .foregroundColor(BrutalTheme.textTertiary)
-                                .frame(width: 32, alignment: .trailing)
+            ForEach(0..<7, id: \.self) { weekday in
+                HStack(spacing: 2) {
+                    Text(weekdays[weekday])
+                        .font(.system(size: 9, weight: .medium, design: .monospaced))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                        .frame(width: 32, alignment: .trailing)
 
-                            ForEach(0..<24, id: \.self) { hour in
-                                let cell = heatmapCells.first { $0.weekday == weekday && $0.hour == hour }
-                                let intensity = (cell?.totalSeconds ?? 0) / maxSeconds
+                    ForEach(0..<24, id: \.self) { hour in
+                        let cell = heatmapCells.first { $0.weekday == weekday && $0.hour == hour }
+                        let intensity = (cell?.totalSeconds ?? 0) / maxSeconds
 
-                                RoundedRectangle(cornerRadius: 2)
-                                    .fill(BrutalTheme.heatmapColor(intensity: intensity))
-                                    .frame(maxWidth: .infinity)
-                                    .aspectRatio(1.0, contentMode: .fit)
-                                    .help(cell.map { "\(weekdays[$0.weekday]) \(formatHourShort($0.hour)): \(DurationFormatter.short($0.totalSeconds))" } ?? "No data")
-                            }
-                        }
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(BrutalTheme.heatmapColor(intensity: intensity))
+                            .frame(maxWidth: .infinity)
+                            .aspectRatio(1.0, contentMode: .fit)
+                            .help(cell.map { "\(weekdays[$0.weekday]) \(formatHourShort($0.hour)): \(DurationFormatter.short($0.totalSeconds))" } ?? "No data")
                     }
                 }
             }
@@ -392,18 +423,55 @@ struct TimingReviewView: View {
 
     // MARK: - Detail Table
 
-    private var detailTable: some View {
+    private var detailDisclosure: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text(BrutalTheme.sectionLabel(3, "Detailed Breakdown"))
-                    .geistSectionTitle()
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        isDetailTableExpanded.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(BrutalTheme.sectionLabel(5, "Detailed Breakdown"))
+                                .geistSectionTitle()
+                            Text("Full ranked table kept below the visualization dashboard")
+                                .font(BrutalTheme.captionMono)
+                                .foregroundColor(BrutalTheme.textTertiary)
+                        }
 
-                if groupBy == .app {
-                    appDetailTable
-                } else {
-                    categoryDetailTable
+                        Spacer()
+
+                        Text(detailCountLabel)
+                            .font(BrutalTheme.captionMono)
+                            .foregroundColor(BrutalTheme.textTertiary)
+
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(BrutalTheme.textTertiary)
+                            .rotationEffect(.degrees(isDetailTableExpanded ? 180 : 0))
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                if isDetailTableExpanded {
+                    if groupBy == .app {
+                        appDetailTable
+                    } else {
+                        categoryDetailTable
+                    }
                 }
             }
+        }
+    }
+
+    private var detailCountLabel: String {
+        switch groupBy {
+        case .app:
+            return "\(topApps.count) apps"
+        case .category:
+            return "\(topCategories.count) categories"
         }
     }
 

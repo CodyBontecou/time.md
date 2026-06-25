@@ -40,44 +40,39 @@ struct TimeMdCommands: Commands {
                 }
                 .keyboardShortcut("1", modifiers: .command)
 
-                Button("Review") {
-                    navigation.selectedDestination = .review
-                }
-                .keyboardShortcut("2", modifiers: .command)
-
                 Button("Details") {
                     navigation.selectedDestination = .details
                 }
-                .keyboardShortcut("3", modifiers: .command)
+                .keyboardShortcut("2", modifiers: .command)
 
                 Button("Projects") {
                     navigation.selectedDestination = .projects
                 }
-                .keyboardShortcut("4", modifiers: .command)
+                .keyboardShortcut("3", modifiers: .command)
 
                 Button("Rules") {
                     navigation.selectedDestination = .rules
                 }
-                .keyboardShortcut("5", modifiers: .command)
+                .keyboardShortcut("4", modifiers: .command)
 
                 Divider()
 
                 Button("Web History") {
                     navigation.selectedDestination = .webHistory
                 }
-                .keyboardShortcut("6", modifiers: .command)
+                .keyboardShortcut("5", modifiers: .command)
 
                 Button("Reports") {
                     navigation.selectedDestination = .reports
                 }
-                .keyboardShortcut("7", modifiers: .command)
+                .keyboardShortcut("6", modifiers: .command)
                 
                 Divider()
                 
                 Button("Settings") {
                     navigation.selectedDestination = .settings
                 }
-                .keyboardShortcut("8", modifiers: .command)
+                .keyboardShortcut("7", modifiers: .command)
                 
                 Divider()
 
@@ -175,13 +170,12 @@ struct TimeMdCommands: Commands {
  Navigation:
  ⌘B          Toggle Sidebar
  ⌘1          Overview
- ⌘2          Review
- ⌘3          Details
- ⌘4          Projects
- ⌘5          Rules
- ⌘6          Web History
- ⌘7          Reports
- ⌘8          Settings
+ ⌘2          Details
+ ⌘3          Projects
+ ⌘4          Rules
+ ⌘5          Web History
+ ⌘6          Reports
+ ⌘7          Settings
  
  View:
  (submenu)   Visibility (Dock + Menu Bar / Menu Bar Only / Dock Only / Hidden)

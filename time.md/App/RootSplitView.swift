@@ -11,7 +11,7 @@ struct RootSplitView: View {
 
     private var visibleDestinations: [NavigationDestination] {
         NavigationDestination.allCases.filter {
-            $0 != .input || inputTrackingEnabled
+            $0 != .review && ($0 != .input || inputTrackingEnabled)
         }
     }
 

@@ -155,6 +155,12 @@ private struct SettingsScaffoldView: View {
     @State private var cliStatusMessage: String?
     @State private var cliPathSnippetCopied: Bool = false
 
+    private var settingsOptionColumns: [GridItem] {
+        [
+            GridItem(.adaptive(minimum: 190), spacing: 8, alignment: .top)
+        ]
+    }
+
     private var displayMode: AppNameDisplayMode {
         AppNameDisplayMode(rawValue: appNameDisplayModeRaw) ?? .short
     }
@@ -180,11 +186,21 @@ private struct SettingsScaffoldView: View {
                 visibilityModeRaw = mode.rawValue
             }
         } label: {
-            HStack(spacing: 12) {
-                Image(systemName: mode.systemImage)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(isSelected ? .white : BrutalTheme.textSecondary)
-                    .frame(width: 24)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: mode.systemImage)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(isSelected ? .white : BrutalTheme.textSecondary)
+                        .frame(width: 22, height: 22)
+
+                    Spacer(minLength: 0)
+
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundColor(.white)
+                    }
+                }
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(mode.title)
@@ -193,17 +209,12 @@ private struct SettingsScaffoldView: View {
                     Text(mode.summary)
                         .font(.system(size: 10, weight: .medium, design: .monospaced))
                         .foregroundColor(isSelected ? Color.white.opacity(0.85) : BrutalTheme.textTertiary)
-                }
-
-                Spacer()
-
-                if isSelected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(.white)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 74, alignment: .topLeading)
+            .padding(.horizontal, 11)
             .padding(.vertical, 10)
             .background(
                 RoundedRectangle(cornerRadius: 6)
@@ -225,11 +236,21 @@ private struct SettingsScaffoldView: View {
                 menuBarStyleRaw = style.rawValue
             }
         } label: {
-            HStack(spacing: 12) {
-                Image(systemName: style.systemImage)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(isSelected ? .white : BrutalTheme.textSecondary)
-                    .frame(width: 24)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: style.systemImage)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(isSelected ? .white : BrutalTheme.textSecondary)
+                        .frame(width: 22, height: 22)
+
+                    Spacer(minLength: 0)
+
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundColor(.white)
+                    }
+                }
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(style.title)
@@ -238,17 +259,12 @@ private struct SettingsScaffoldView: View {
                     Text(style.summary)
                         .font(.system(size: 10, weight: .medium, design: .monospaced))
                         .foregroundColor(isSelected ? Color.white.opacity(0.85) : BrutalTheme.textTertiary)
-                }
-
-                Spacer()
-
-                if isSelected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(.white)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 74, alignment: .topLeading)
+            .padding(.horizontal, 11)
             .padding(.vertical, 10)
             .background(
                 RoundedRectangle(cornerRadius: 6)
@@ -270,187 +286,8 @@ private struct SettingsScaffoldView: View {
                 Text("Settings")
                     .geistPageTitle()
 
-                // ─── App Name Display ───
-                GlassCard {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(BrutalTheme.sectionLabel(1, "APP NAME DISPLAY"))
-                            .font(BrutalTheme.headingFont)
-                            .foregroundColor(BrutalTheme.textSecondary)
-                            .tracking(1.5)
-
-                        Text("Choose how app names appear throughout time.md.")
-                            .font(BrutalTheme.bodyMono)
-                            .foregroundColor(BrutalTheme.textPrimary)
-                            .lineSpacing(3)
-
-                        HStack(spacing: 8) {
-                            ForEach(AppNameDisplayMode.allCases) { mode in
-                                let isSelected = displayMode == mode
-                                Button {
-                                    withAnimation(.easeInOut(duration: 0.15)) {
-                                        appNameDisplayModeRaw = mode.rawValue
-                                    }
-                                } label: {
-                                    VStack(spacing: 4) {
-                                        Text(mode.title)
-                                            .font(BrutalTheme.captionMono)
-                                            .tracking(1)
-                                        Text("e.g. \(mode.description)")
-                                            .font(.system(size: 9, weight: .regular, design: .monospaced))
-                                            .opacity(isSelected ? 0.85 : 0.7)
-                                    }
-                                    .foregroundColor(isSelected ? .white : BrutalTheme.textSecondary)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 10)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 6)
-                                            .fill(isSelected ? BrutalTheme.accent : Color.clear)
-                                    )
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        .frame(maxWidth: 420)
-
-                        Text("Short name extracts the last component of a bundle identifier (com.apple.Safari → Safari).")
-                            .font(BrutalTheme.captionMono)
-                            .foregroundColor(BrutalTheme.textTertiary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-
-                // ─── Insight Ticker ───
-                GlassCard {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(BrutalTheme.sectionLabel(2, "INSIGHT TICKER"))
-                            .font(BrutalTheme.headingFont)
-                            .foregroundColor(BrutalTheme.textSecondary)
-                            .tracking(1.5)
-
-                        Text("Control how the insight bar scrolls on the Overview screen.")
-                            .font(BrutalTheme.bodyMono)
-                            .foregroundColor(BrutalTheme.textPrimary)
-                            .lineSpacing(3)
-
-                        HStack(spacing: 16) {
-                            Toggle(isOn: $insightTickerAutoScroll) {
-                                HStack(spacing: 8) {
-                                    Image(systemName: insightTickerAutoScroll ? "play.fill" : "hand.draw.fill")
-                                        .font(.system(size: 14, weight: .semibold))
-                                        .foregroundColor(insightTickerAutoScroll ? .green : .orange)
-                                    
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(insightTickerAutoScroll ? "Auto-scroll" : "Manual scroll")
-                                            .font(.system(size: 13, weight: .semibold))
-                                            .foregroundColor(BrutalTheme.textPrimary)
-                                        
-                                        Text(insightTickerAutoScroll ? "Insights scroll continuously, pause on hover" : "Drag to scroll through insights")
-                                            .font(.system(size: 10, weight: .medium, design: .monospaced))
-                                            .foregroundColor(BrutalTheme.textTertiary)
-                                    }
-                                }
-                            }
-                            .toggleStyle(.switch)
-                            .tint(.green)
-                            
-                            Spacer()
-                        }
-
-                        Text("When auto-scroll is enabled, hover over the ticker to pause it.")
-                            .font(BrutalTheme.captionMono)
-                            .foregroundColor(BrutalTheme.textTertiary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-
-                // ─── Visibility ───
-                GlassCard {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(BrutalTheme.sectionLabel(3, "VISIBILITY"))
-                            .font(BrutalTheme.headingFont)
-                            .foregroundColor(BrutalTheme.textSecondary)
-                            .tracking(1.5)
-
-                        Text("Choose where time.md appears. macOS controls the Dock icon and Cmd-Tab entry together.")
-                            .font(BrutalTheme.bodyMono)
-                            .foregroundColor(BrutalTheme.textPrimary)
-                            .lineSpacing(3)
-
-                        VStack(spacing: 8) {
-                            ForEach(AppVisibilityMode.allCases) { mode in
-                                visibilityModeRow(mode)
-                            }
-                        }
-
-                        Text(visibilityFootnote)
-                            .font(BrutalTheme.captionMono)
-                            .foregroundColor(BrutalTheme.textTertiary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-
-                // ─── Menu Bar ───
-                if visibilityMode.showsMenuBar {
-                    GlassCard {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(BrutalTheme.sectionLabel(4, "MENU BAR"))
-                                .font(BrutalTheme.headingFont)
-                                .foregroundColor(BrutalTheme.textSecondary)
-                                .tracking(1.5)
-
-                            Text("Choose what appears in the menu bar.")
-                                .font(BrutalTheme.bodyMono)
-                                .foregroundColor(BrutalTheme.textPrimary)
-                                .lineSpacing(3)
-
-                            VStack(spacing: 8) {
-                                ForEach(MenuBarStyle.allCases) { style in
-                                    menuBarStyleRow(style)
-                                }
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-
-                // ─── Web Browsers ───
-                browserSettingsSection
-
-                settingsBlock(
-                    number: 6,
-                    title: "DATA SOURCE",
-                    body: "Screen time is automatically saved to ~/Library/Application Support/time.md/screentime.db",
-                    footnote: "A readable JSON snapshot is also kept at ~/Library/Application Support/time.md/screen-time-snapshot.json. The Export screen maintains screen-time-auto in your chosen CSV/JSON/Markdown/Obsidian format."
-                )
-
-                settingsBlock(
-                    number: 7,
-                    title: "CATEGORY MAPPING",
-                    body: "Mappings are edited from the Apps & Categories view. Single source of truth — no conflicting state.",
-                    footnote: nil
-                )
-
-                settingsBlock(
-                    number: 8,
-                    title: "PRIVACY",
-                    body: "time.md is local-first. Your raw screen time, browser history, input tracking, and exports never leave this Mac.",
-                    footnote: "Trial and license checks send only entitlement data, app version, and a random device ID. They never include Screen Time records."
-                )
-
-                // ─── License ───
-                LicenseSettingsSection()
-
-                // ─── Input Tracking (opt-in keystrokes + cursor) ───
-                InputTrackingSettingsSection()
-
-                // ─── CLI Access ───
-                cliIntegrationSection
-
-                // ─── MCP Integration ───
-                mcpIntegrationSection
-
-                // Device info
-                deviceInfoSection
+                settingsMasonryLayout
+                    .animation(.easeInOut(duration: 0.18), value: visibilityMode.showsMenuBar)
             }
         }
         .scrollClipDisabled()
@@ -462,6 +299,194 @@ private struct SettingsScaffoldView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This removes only time.md's local web history archive. It does not change any browser's own history.")
+        }
+    }
+
+    private var settingsMasonryLayout: some View {
+        HStack(alignment: .top, spacing: BrutalTheme.sectionSpacing) {
+            settingsColumn {
+                appNameDisplaySection
+
+                if visibilityMode.showsMenuBar {
+                    menuBarSection
+                }
+
+                InputTrackingSettingsSection()
+            }
+
+            settingsColumn {
+                insightTickerSection
+                browserSettingsSection
+
+                cliIntegrationSection
+            }
+
+            settingsColumn {
+                visibilitySection
+
+                settingsBlock(
+                    number: 6,
+                    title: "DATA SOURCE",
+                    body: "Screen time is automatically saved to ~/Library/Application Support/time.md/screentime.db",
+                    footnote: "A readable JSON snapshot is also kept at ~/Library/Application Support/time.md/screen-time-snapshot.json. The Export screen maintains screen-time-auto in your chosen CSV/JSON/Markdown/Obsidian format."
+                )
+
+                LicenseSettingsSection()
+                mcpIntegrationSection
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private func settingsColumn<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: BrutalTheme.sectionSpacing) {
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private var appNameDisplaySection: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(BrutalTheme.sectionLabel(1, "APP NAME DISPLAY"))
+                    .font(BrutalTheme.headingFont)
+                    .foregroundColor(BrutalTheme.textSecondary)
+                    .tracking(1.5)
+
+                Text("Choose how app names appear throughout time.md.")
+                    .font(BrutalTheme.bodyMono)
+                    .foregroundColor(BrutalTheme.textPrimary)
+                    .lineSpacing(3)
+
+                LazyVGrid(columns: settingsOptionColumns, spacing: 8) {
+                    ForEach(AppNameDisplayMode.allCases) { mode in
+                        let isSelected = displayMode == mode
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.15)) {
+                                appNameDisplayModeRaw = mode.rawValue
+                            }
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(mode.title)
+                                    .font(BrutalTheme.captionMono)
+                                    .tracking(1)
+                                Text("e.g. \(mode.description)")
+                                    .font(.system(size: 9, weight: .regular, design: .monospaced))
+                                    .opacity(isSelected ? 0.85 : 0.7)
+                            }
+                            .foregroundColor(isSelected ? .white : BrutalTheme.textSecondary)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .fill(isSelected ? BrutalTheme.accent : Color.white.opacity(0.04))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(isSelected ? Color.clear : Color.white.opacity(0.08), lineWidth: 1)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                Text("Short name extracts the last component of a bundle identifier (com.apple.Safari → Safari).")
+                    .font(BrutalTheme.captionMono)
+                    .foregroundColor(BrutalTheme.textTertiary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var insightTickerSection: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(BrutalTheme.sectionLabel(2, "INSIGHT TICKER"))
+                    .font(BrutalTheme.headingFont)
+                    .foregroundColor(BrutalTheme.textSecondary)
+                    .tracking(1.5)
+
+                Text("Control how the insight bar scrolls on the Overview screen.")
+                    .font(BrutalTheme.bodyMono)
+                    .foregroundColor(BrutalTheme.textPrimary)
+                    .lineSpacing(3)
+
+                Toggle(isOn: $insightTickerAutoScroll) {
+                    HStack(spacing: 8) {
+                        Image(systemName: insightTickerAutoScroll ? "play.fill" : "hand.draw.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(insightTickerAutoScroll ? .green : .orange)
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(insightTickerAutoScroll ? "Auto-scroll" : "Manual scroll")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(BrutalTheme.textPrimary)
+
+                            Text(insightTickerAutoScroll ? "Insights scroll continuously, pause on hover" : "Drag to scroll through insights")
+                                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                                .foregroundColor(BrutalTheme.textTertiary)
+                        }
+                    }
+                }
+                .toggleStyle(.switch)
+                .tint(.green)
+
+                Text("When auto-scroll is enabled, hover over the ticker to pause it.")
+                    .font(BrutalTheme.captionMono)
+                    .foregroundColor(BrutalTheme.textTertiary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var visibilitySection: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(BrutalTheme.sectionLabel(3, "VISIBILITY"))
+                    .font(BrutalTheme.headingFont)
+                    .foregroundColor(BrutalTheme.textSecondary)
+                    .tracking(1.5)
+
+                Text("Choose where time.md appears. macOS controls the Dock icon and Cmd-Tab entry together.")
+                    .font(BrutalTheme.bodyMono)
+                    .foregroundColor(BrutalTheme.textPrimary)
+                    .lineSpacing(3)
+
+                LazyVGrid(columns: settingsOptionColumns, spacing: 8) {
+                    ForEach(AppVisibilityMode.allCases) { mode in
+                        visibilityModeRow(mode)
+                    }
+                }
+
+                Text(visibilityFootnote)
+                    .font(BrutalTheme.captionMono)
+                    .foregroundColor(BrutalTheme.textTertiary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var menuBarSection: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(BrutalTheme.sectionLabel(4, "MENU BAR"))
+                    .font(BrutalTheme.headingFont)
+                    .foregroundColor(BrutalTheme.textSecondary)
+                    .tracking(1.5)
+
+                Text("Choose what appears in the menu bar.")
+                    .font(BrutalTheme.bodyMono)
+                    .foregroundColor(BrutalTheme.textPrimary)
+                    .lineSpacing(3)
+
+                LazyVGrid(columns: settingsOptionColumns, spacing: 8) {
+                    ForEach(MenuBarStyle.allCases) { style in
+                        menuBarStyleRow(style)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
     
@@ -482,8 +507,7 @@ private struct SettingsScaffoldView: View {
                 
                 // Browser toggles grid
                 LazyVGrid(columns: [
-                    GridItem(.flexible(), spacing: 12),
-                    GridItem(.flexible(), spacing: 12)
+                    GridItem(.adaptive(minimum: 210), spacing: 10, alignment: .top)
                 ], spacing: 10) {
                     ForEach(browserSettings.allBrowsersStatus(), id: \.browser) { status in
                         browserToggleRow(
@@ -493,7 +517,6 @@ private struct SettingsScaffoldView: View {
                         )
                     }
                 }
-                .frame(maxWidth: 500)
                 
                 // Summary of enabled browsers
                 let enabledCount = browserSettings.allBrowsersStatus().filter { $0.isInstalled && $0.isEnabled }.count
@@ -1036,7 +1059,7 @@ private struct SettingsScaffoldView: View {
     }
 
     private var mcpToolPickerList: some View {
-        VStack(spacing: 4) {
+        LazyVGrid(columns: settingsOptionColumns, spacing: 6) {
             ForEach(mcpAvailableTools) { tool in
                 mcpToolRow(tool)
             }
@@ -1105,8 +1128,10 @@ private struct SettingsScaffoldView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 4)
 
-            ForEach(MCPIntegrationService.Agent.allCases) { agent in
-                mcpAgentRow(agent)
+            LazyVGrid(columns: settingsOptionColumns, spacing: 8) {
+                ForEach(MCPIntegrationService.Agent.allCases) { agent in
+                    mcpAgentRow(agent)
+                }
             }
         }
     }

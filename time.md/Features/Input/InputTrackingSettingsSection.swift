@@ -39,6 +39,10 @@ struct InputTrackingSettingsSection: View {
         return Date(timeIntervalSince1970: pausedUntilTimestamp)
     }
 
+    private var compactControlColumns: [GridItem] {
+        [GridItem(.adaptive(minimum: 220), spacing: 10, alignment: .top)]
+    }
+
     var body: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 14) {
@@ -60,8 +64,7 @@ struct InputTrackingSettingsSection: View {
                     Divider()
                     streamConfigSection
                     Divider()
-                    retentionSlider
-                    pauseRow
+                    retentionAndPauseSection
                     Divider()
                     destructiveActions
                 }
@@ -180,7 +183,7 @@ struct InputTrackingSettingsSection: View {
     // MARK: - Stream config
 
     private var streamConfigSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        LazyVGrid(columns: compactControlColumns, spacing: 10) {
             keystrokeLevelPicker
             cursorLevelPicker
         }
@@ -260,6 +263,13 @@ struct InputTrackingSettingsSection: View {
 
     // MARK: - Retention / pause / destructive
 
+    private var retentionAndPauseSection: some View {
+        LazyVGrid(columns: compactControlColumns, spacing: 10) {
+            retentionSlider
+            pauseRow
+        }
+    }
+
     private var retentionSlider: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -283,6 +293,13 @@ struct InputTrackingSettingsSection: View {
                 .font(BrutalTheme.captionMono)
                 .foregroundColor(BrutalTheme.textTertiary)
         }
+        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 6)
+                .fill(BrutalTheme.surface.opacity(0.5))
+        )
     }
 
     private var pauseRow: some View {
@@ -318,6 +335,13 @@ struct InputTrackingSettingsSection: View {
                 .buttonStyle(.bordered)
             }
         }
+        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 6)
+                .fill(BrutalTheme.surface.opacity(0.5))
+        )
     }
 
     private var destructiveActions: some View {

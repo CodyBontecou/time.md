@@ -6,6 +6,8 @@ struct RootSplitView: View {
     let filters: GlobalFilterStore
     @Bindable var navigation: NavigationCoordinator
     @AppStorage(InputEventTracker.enabledKey) private var inputTrackingEnabled: Bool = false
+    @State private var pendingNavigationDestination: NavigationDestination?
+    @State private var navigationSelectionStartedAt: CFAbsoluteTime?
 
     private var visibleDestinations: [NavigationDestination] {
         NavigationDestination.allCases.filter {
@@ -72,8 +74,10 @@ struct RootSplitView: View {
                     PerformanceTrace.event("RootSplitView granularity changed: \(newValue.rawValue)")
                     filters.adjustDateRange(for: newValue)
                 }
-                .onChange(of: navigation.selectedDestination) { _, newValue in
-                    PerformanceTrace.event("RootSplitView selected destination: \(newValue?.rawValue ?? "nil")")
+                .onChange(of: navigation.selectedDestination) { oldValue, newValue in
+                    navigationSelectionStartedAt = CFAbsoluteTimeGetCurrent()
+                    pendingNavigationDestination = newValue
+                    PerformanceTrace.event("Navigation selected from=\(oldValue?.rawValue ?? "nil") to=\(newValue?.rawValue ?? "nil")")
                 }
             }
             .toolbar(removing: .sidebarToggle)
@@ -103,7 +107,15 @@ struct RootSplitView: View {
     ) -> some View {
         content()
             .onAppear {
-                PerformanceTrace.event("Destination appear: \(destination.rawValue)")
+                if pendingNavigationDestination == destination,
+                   let startedAt = navigationSelectionStartedAt {
+                    let elapsedMS = (CFAbsoluteTimeGetCurrent() - startedAt) * 1_000
+                    PerformanceTrace.event(String(format: "Navigation appeared destination=%@ %.1fms", destination.rawValue, elapsedMS))
+                    pendingNavigationDestination = nil
+                    navigationSelectionStartedAt = nil
+                } else {
+                    PerformanceTrace.event("Destination appear: \(destination.rawValue)")
+                }
             }
             .onDisappear {
                 PerformanceTrace.event("Destination disappear: \(destination.rawValue)")

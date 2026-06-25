@@ -204,7 +204,7 @@ extension SQLiteScreenTimeDataService {
         try await runOnInputDB { db in
             let sql = """
             SELECT DISTINCT screen_id
-            FROM mouse_events
+            FROM mouse_events INDEXED BY idx_mev_screen_ts
             WHERE ts >= ? AND ts <= ?
             ORDER BY screen_id
             """
@@ -233,7 +233,7 @@ extension SQLiteScreenTimeDataService {
         try await runOnInputDB { db in
             let sql = """
             SELECT bundle_id, COUNT(*) AS cnt
-            FROM mouse_events
+            FROM mouse_events INDEXED BY idx_mev_bundle_ts
             WHERE ts >= ? AND ts <= ? AND bundle_id IS NOT NULL AND bundle_id != ''
             GROUP BY bundle_id
             ORDER BY cnt DESC

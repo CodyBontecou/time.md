@@ -355,11 +355,17 @@ struct SQLiteScreenTimeDataService: ScreenTimeDataServing {
                 limit: limit,
                 hasCategoryMap: context.hasCategoryMap
             )
+            let fetchedHeatmap = try Self.fetchHeatmapNormalized(
+                db: context.db,
+                filters: filters,
+                hasCategoryMap: context.hasCategoryMap
+            )
             let periodSummary = try Self.buildPeriodSummary(
                 db: context.db,
                 filters: filters,
                 hasCategoryMap: context.hasCategoryMap,
-                currentApps: topApps
+                currentApps: topApps,
+                heatmap: fetchedHeatmap
             )
             let dailyTotals = try Self.fetchDailyTotalsNormalized(
                 db: context.db,
@@ -370,12 +376,6 @@ struct SQLiteScreenTimeDataService: ScreenTimeDataServing {
                 .map { SparklinePoint(date: $0.date, totalSeconds: $0.totalSeconds) }
 
             let hourlyTrendPoints = try Self.hourlySparklinePointsIfNeeded(
-                db: context.db,
-                filters: filters,
-                hasCategoryMap: context.hasCategoryMap
-            )
-
-            let fetchedHeatmap = try Self.fetchHeatmapNormalized(
                 db: context.db,
                 filters: filters,
                 hasCategoryMap: context.hasCategoryMap
@@ -702,16 +702,13 @@ struct SQLiteScreenTimeDataService: ScreenTimeDataServing {
                 filters: detailFilters,
                 hasCategoryMap: context.hasCategoryMap
             )
-            let totalSeconds = try Self.totalUsageSecondsNormalized(
+            let usageStats = try Self.fetchUsageStatsNormalized(
                 db: context.db,
                 filters: detailFilters,
                 hasCategoryMap: context.hasCategoryMap
             )
-            let uniqueAppCount = try Self.fetchDistinctAppCountNormalized(
-                db: context.db,
-                filters: detailFilters,
-                hasCategoryMap: context.hasCategoryMap
-            )
+            let totalSeconds = usageStats.totalSeconds
+            let uniqueAppCount = usageStats.uniqueAppCount
             let appFilterOptions = try Self.fetchTopAppsNormalized(
                 db: context.db,
                 filters: filters,

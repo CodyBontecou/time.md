@@ -67,23 +67,31 @@ private actor WebHistoryArchiveSyncCoordinator {
     static let shared = WebHistoryArchiveSyncCoordinator()
 
     private var tasks: [String: Task<Void, Error>] = [:]
+    private var lastAttemptedSync: [String: Date] = [:]
     private var lastSuccessfulSync: [String: Date] = [:]
     private let minimumSyncInterval: TimeInterval = 60
 
     func run(key: String, operation: @escaping @Sendable () async throws -> Void) async throws {
-        let now = Date()
-        if let last = lastSuccessfulSync[key], now.timeIntervalSince(last) < minimumSyncInterval {
+        if let existing = tasks[key] {
+            // Coalesce concurrent view-triggered refreshes. If the owner of the
+            // task reports an error, avoid fanning the same permission / lock
+            // failure out to every waiter.
+            do { try await existing.value } catch { }
             return
         }
 
-        if let existing = tasks[key] {
-            try await existing.value
+        let now = Date()
+        if let last = lastAttemptedSync[key], now.timeIntervalSince(last) < minimumSyncInterval {
+            return
+        }
+        if let last = lastSuccessfulSync[key], now.timeIntervalSince(last) < minimumSyncInterval {
             return
         }
 
         let task = Task {
             try await operation()
         }
+        lastAttemptedSync[key] = now
         tasks[key] = task
 
         do {
@@ -120,6 +128,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
     private static var databaseCache: [String: CachedDatabase] = [:]
     private static let cacheValidityDuration: TimeInterval = 60  // 60 seconds
     private static let archiveSyncVisitLimit = 50_000
+    private static let viewTriggeredArchiveSyncLimit = 500
 
     /// Clean up expired cached databases
     private static func cleanupExpiredCache() {
@@ -326,7 +335,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         limit: Int
     ) async throws -> [BrowsingVisit] {
         if WebHistoryArchiveStore.isEnabled {
-            scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate, limit: limit)
+            scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
             return try await fetchArchivedVisits(
                 browser: browser,
                 startDate: startDate,
@@ -542,12 +551,25 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
     private func scheduleArchiveSyncIfNeeded(
         browser: BrowserSource,
         startDate: Date,
-        endDate: Date,
-        limit: Int? = nil
+        endDate: Date
     ) {
         Task.detached(priority: .utility) { [self] in
             do {
-                try await syncArchiveIfNeeded(browser: browser, startDate: startDate, endDate: endDate, limit: limit)
+                // Let the foreground archive read and any launch-time browser DB
+                // prefetch finish first. This keeps live browser DB copying out
+                // of the navigation critical path.
+                try await Task.sleep(nanoseconds: 2_000_000_000)
+
+                // UI reads should only kick a small freshness pass. The periodic
+                // archive scheduler performs the expensive 50k-row persistence
+                // snapshot; doing that from every Web History subquery caused
+                // navigation-time sync storms.
+                try await syncArchiveIfNeeded(
+                    browser: browser,
+                    startDate: startDate,
+                    endDate: endDate,
+                    limit: Self.viewTriggeredArchiveSyncLimit
+                )
             } catch {
                 PerformanceTrace.event("WebHistoryArchiveSync background failed: \(error.localizedDescription)")
             }

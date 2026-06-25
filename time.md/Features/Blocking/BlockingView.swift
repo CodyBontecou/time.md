@@ -36,10 +36,9 @@ struct BlockingView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Blocking")
-                        .font(.system(size: 26, weight: .bold))
-                        .foregroundColor(BrutalTheme.textPrimary)
+                        .geistPageTitle()
                     Text("Simple on/off blocks for distracting websites and apps.")
-                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .font(BrutalTheme.copyFont)
                         .foregroundColor(BrutalTheme.textTertiary)
                 }
                 Spacer()
@@ -63,10 +62,8 @@ struct BlockingView: View {
     private var addBlockCard: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 14) {
-                Text(BrutalTheme.sectionLabel(1, "ADD A BLOCK"))
-                    .font(BrutalTheme.headingFont)
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .tracking(1.5)
+                Text(BrutalTheme.sectionLabel(1, "Add A Block"))
+                    .geistSectionTitle()
 
                 Picker("Block type", selection: $newTargetType) {
                     Text("Website").tag(BlockTargetType.domain)

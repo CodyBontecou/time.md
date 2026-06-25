@@ -196,8 +196,7 @@ struct ExportsView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center) {
                 Text("Export Data")
-                    .font(.system(size: 26, weight: .bold, design: .default))
-                    .foregroundColor(BrutalTheme.textPrimary)
+                    .geistPageTitle()
 
                 Spacer()
 
@@ -219,18 +218,8 @@ struct ExportsView: View {
                         }
                     }
                     .foregroundColor(hasCustomDateRange ? BrutalTheme.accent : BrutalTheme.textSecondary)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(hasCustomDateRange ? BrutalTheme.accent.opacity(0.1) : Color.clear)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .fill(.ultraThinMaterial)
-                            )
-                    )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(GeistSegmentedButtonStyle(isSelected: hasCustomDateRange))
                 .popover(isPresented: $showDatePicker, arrowEdge: .bottom) {
                     ExportDateRangePicker(
                         startDate: Binding(
@@ -253,7 +242,7 @@ struct ExportsView: View {
             }
 
             Text("Configure what data to include and choose your preferred format.")
-                .font(.system(size: 13, weight: .medium))
+                .font(BrutalTheme.copyFont)
                 .foregroundColor(BrutalTheme.textTertiary)
         }
     }
@@ -263,10 +252,8 @@ struct ExportsView: View {
     private var exportModeSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 16) {
-                Text("EXPORT MODE")
-                    .font(BrutalTheme.headingFont)
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .tracking(1)
+                Text(BrutalTheme.sectionLabel(1, "Export Mode"))
+                    .geistSectionTitle()
 
                 HStack(spacing: 12) {
                     ForEach(ExportMode.allCases) { mode in
@@ -335,10 +322,8 @@ struct ExportsView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
-                    Text("DATA SECTIONS")
-                        .font(BrutalTheme.headingFont)
-                        .foregroundColor(BrutalTheme.textSecondary)
-                        .tracking(1)
+                    Text(BrutalTheme.sectionLabel(2, "Data Sections"))
+                        .geistSectionTitle()
 
                     Spacer()
 
@@ -432,10 +417,8 @@ struct ExportsView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
-                    Text("FILTERS")
-                        .font(BrutalTheme.headingFont)
-                        .foregroundColor(BrutalTheme.textSecondary)
-                        .tracking(1)
+                    Text(BrutalTheme.sectionLabel(3, "Filters"))
+                        .geistSectionTitle()
 
                     Spacer()
 
@@ -731,10 +714,8 @@ struct ExportsView: View {
     private var formatSelectionSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 16) {
-                Text("FORMAT")
-                    .font(BrutalTheme.headingFont)
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .tracking(1)
+                Text(BrutalTheme.sectionLabel(4, "Format"))
+                    .geistSectionTitle()
 
                 LazyVGrid(columns: [
                     GridItem(.flexible()),
@@ -801,10 +782,8 @@ struct ExportsView: View {
     private var destinationSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text("DESTINATION")
-                    .font(BrutalTheme.headingFont)
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .tracking(1)
+                Text(BrutalTheme.sectionLabel(5, "Destination"))
+                    .geistSectionTitle()
 
                 HStack(spacing: 12) {
                     Image(systemName: "folder")
@@ -845,12 +824,8 @@ struct ExportsView: View {
                         showDirectoryPicker = true
                     } label: {
                         Text("Choose…")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(BrutalTheme.accent)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(GeistSecondaryButtonStyle())
                 }
             }
         }
@@ -881,10 +856,8 @@ struct ExportsView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text("AUTOMATION")
-                        .font(BrutalTheme.headingFont)
-                        .foregroundColor(BrutalTheme.textSecondary)
-                        .tracking(1)
+                    Text(BrutalTheme.sectionLabel(6, "Automation"))
+                        .geistSectionTitle()
 
                     Spacer()
 

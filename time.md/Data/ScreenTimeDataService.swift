@@ -26,10 +26,13 @@ protocol ScreenTimeDataServing: Sendable {
     func fetchOverviewData(filters: FilterSnapshot, topAppsLimit: Int) async throws -> OverviewScreenData
     func fetchDashboardComposite(filters: FilterSnapshot, topAppsLimit: Int) async throws -> DashboardCompositeData
     func fetchReportData(filters: FilterSnapshot, topAppsLimit: Int, topCategoriesLimit: Int) async throws -> ReportScreenData
+    func fetchReviewData(filters: FilterSnapshot, topAppsLimit: Int, topCategoriesLimit: Int, dailyTopN: Int) async throws -> ReviewScreenData
     func fetchTrendData(filters: FilterSnapshot, topN: Int) async throws -> TrendScreenData
     func fetchCalendarMonthData(filters: FilterSnapshot, topN: Int) async throws -> CalendarMonthData
+    func fetchCalendarDayData(date: Date) async throws -> CalendarDayData
     func fetchCalendarWeekData(weekStart: Date) async throws -> CalendarWeekData
     func fetchDetailsData(filters: FilterSnapshot, selectedApp: String?, sessionLimit: Int) async throws -> DetailsScreenData
+    func fetchDetailsAnalytics(filters: FilterSnapshot) async throws -> DetailsAnalyticsData
 
     func fetchDashboardSummary(filters: FilterSnapshot) async throws -> DashboardSummary
     func fetchTrend(filters: FilterSnapshot) async throws -> [TrendPoint]
@@ -430,6 +433,71 @@ struct SQLiteScreenTimeDataService: ScreenTimeDataServing {
     }
 
     func fetchReportData(filters: FilterSnapshot, topAppsLimit: Int, topCategoriesLimit: Int) async throws -> ReportScreenData {
+        let data = try await fetchReportCore(filters: filters, topAppsLimit: topAppsLimit, topCategoriesLimit: topCategoriesLimit)
+        return ReportScreenData(
+            topApps: data.topApps,
+            topCategories: data.topCategories,
+            trendPoints: data.trendPoints,
+            periodSummary: data.periodSummary,
+            weekdayAverages: data.weekdayAverages
+        )
+    }
+
+    func fetchReviewData(filters: FilterSnapshot, topAppsLimit: Int, topCategoriesLimit: Int, dailyTopN: Int) async throws -> ReviewScreenData {
+        let appLimit = max(topAppsLimit, 1)
+        let categoryLimit = max(topCategoriesLimit, 1)
+        let dailyLimit = max(dailyTopN, 1)
+
+        return try await runQuery(installCategoryMappings: true) { context in
+            let topApps = try Self.fetchTopAppsNormalized(
+                db: context.db,
+                filters: filters,
+                limit: appLimit,
+                hasCategoryMap: context.hasCategoryMap
+            )
+            let topCategories = try Self.fetchTopCategoriesNormalized(
+                db: context.db,
+                filters: filters,
+                limit: categoryLimit,
+                hasCategoryMap: context.hasCategoryMap
+            )
+            let dailyTotals = try Self.fetchDailyTotalsNormalized(
+                db: context.db,
+                filters: filters,
+                hasCategoryMap: context.hasCategoryMap
+            )
+            let trendPoints = Self.aggregateTrend(dailyTotals: dailyTotals, filters: filters)
+            let heatmapCells = try Self.fetchHeatmapNormalized(
+                db: context.db,
+                filters: filters,
+                hasCategoryMap: context.hasCategoryMap
+            )
+            let periodSummary = try Self.buildPeriodSummary(
+                db: context.db,
+                filters: filters,
+                hasCategoryMap: context.hasCategoryMap,
+                currentApps: topApps,
+                heatmap: heatmapCells
+            )
+            let dailyRows = try Self.fetchDailyAppRowsNormalized(
+                db: context.db,
+                filters: filters,
+                hasCategoryMap: context.hasCategoryMap
+            )
+            let dailyBreakdown = Self.aggregateDailyAppBreakdown(rawRows: dailyRows, filters: filters, topN: dailyLimit)
+
+            return ReviewScreenData(
+                topApps: topApps,
+                topCategories: topCategories,
+                trendPoints: trendPoints,
+                heatmapCells: heatmapCells,
+                periodSummary: periodSummary,
+                dailyBreakdown: dailyBreakdown
+            )
+        }
+    }
+
+    private func fetchReportCore(filters: FilterSnapshot, topAppsLimit: Int, topCategoriesLimit: Int) async throws -> ReportScreenData {
         let appLimit = max(topAppsLimit, 1)
         let categoryLimit = max(topCategoriesLimit, 1)
 
@@ -549,38 +617,67 @@ struct SQLiteScreenTimeDataService: ScreenTimeDataServing {
         }
     }
 
+    func fetchCalendarDayData(date: Date) async throws -> CalendarDayData {
+        let calendar = Calendar.current
+        let dayStart = calendar.startOfDay(for: date)
+        let filters = FilterSnapshot(
+            startDate: dayStart,
+            endDate: dayStart,
+            granularity: .day,
+            selectedApps: [],
+            selectedCategories: [],
+            selectedHeatmapCells: []
+        )
+
+        return try await runQuery(installCategoryMappings: false) { context in
+            let hourlyData = try Self.fetchHourlyAppUsageNormalized(
+                db: context.db,
+                filters: filters,
+                hasCategoryMap: context.hasCategoryMap
+            )
+            let sessions = try Self.fetchRawSessionsNormalized(
+                db: context.db,
+                filters: filters,
+                hasCategoryMap: context.hasCategoryMap
+            )
+            return CalendarDayData(hourlyData: hourlyData, sessions: sessions)
+        }
+    }
+
     func fetchCalendarWeekData(weekStart: Date) async throws -> CalendarWeekData {
         let calendar = Calendar.current
         let start = calendar.startOfDay(for: weekStart)
+        let end = calendar.date(byAdding: .day, value: 6, to: start) ?? start
         let days = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+        let weekFilters = FilterSnapshot(
+            startDate: start,
+            endDate: end,
+            granularity: .week,
+            selectedApps: [],
+            selectedCategories: [],
+            selectedHeatmapCells: []
+        )
 
         return try await runQuery(installCategoryMappings: false) { context in
-            var hourlyByDay: [Date: [HourlyAppUsage]] = [:]
-            var rawSessionsByDay: [Date: [RawSession]] = [:]
-            hourlyByDay.reserveCapacity(days.count)
-            rawSessionsByDay.reserveCapacity(days.count)
+            var hourlyByDay = try Self.fetchHourlyAppUsageByDayNormalized(
+                db: context.db,
+                filters: weekFilters,
+                hasCategoryMap: context.hasCategoryMap
+            )
+            let weekSessions = try Self.fetchRawSessionsNormalized(
+                db: context.db,
+                filters: weekFilters,
+                hasCategoryMap: context.hasCategoryMap
+            )
+            let rawSessionsByDay = Dictionary(grouping: weekSessions) { session in
+                calendar.startOfDay(for: session.startTime)
+            }
 
             for day in days {
                 let dayStart = calendar.startOfDay(for: day)
-
-                let dayFilters = FilterSnapshot(
-                    startDate: dayStart,
-                    endDate: dayStart,
-                    granularity: .day,
-                    selectedApps: [],
-                    selectedCategories: [],
-                    selectedHeatmapCells: []
-                )
-                hourlyByDay[dayStart] = try Self.fetchHourlyAppUsageNormalized(
-                    db: context.db,
-                    filters: dayFilters,
-                    hasCategoryMap: context.hasCategoryMap
-                )
-                rawSessionsByDay[dayStart] = try Self.fetchRawSessionsNormalized(
-                    db: context.db,
-                    filters: dayFilters,
-                    hasCategoryMap: context.hasCategoryMap
-                )
+                if hourlyByDay[dayStart] == nil {
+                    hourlyByDay[dayStart] = []
+                }
             }
 
             return CalendarWeekData(hourlyByDay: hourlyByDay, rawSessionsByDay: rawSessionsByDay)
@@ -621,6 +718,18 @@ struct SQLiteScreenTimeDataService: ScreenTimeDataServing {
                 limit: 50,
                 hasCategoryMap: context.hasCategoryMap
             )
+            return DetailsScreenData(
+                sessions: sessions,
+                totalSessionCount: totalSessionCount,
+                totalSeconds: totalSeconds,
+                uniqueAppCount: uniqueAppCount,
+                appFilterOptions: appFilterOptions
+            )
+        }
+    }
+
+    func fetchDetailsAnalytics(filters: FilterSnapshot) async throws -> DetailsAnalyticsData {
+        try await runQuery(installCategoryMappings: !filters.selectedCategories.isEmpty) { context in
             let contextSwitches = try Self.fetchContextSwitchesNormalized(
                 db: context.db,
                 filters: filters,
@@ -633,12 +742,7 @@ struct SQLiteScreenTimeDataService: ScreenTimeDataServing {
                 hasCategoryMap: context.hasCategoryMap
             )
 
-            return DetailsScreenData(
-                sessions: sessions,
-                totalSessionCount: totalSessionCount,
-                totalSeconds: totalSeconds,
-                uniqueAppCount: uniqueAppCount,
-                appFilterOptions: appFilterOptions,
+            return DetailsAnalyticsData(
                 contextSwitches: contextSwitches,
                 transitions: transitions
             )
@@ -1169,6 +1273,10 @@ struct SQLiteScreenTimeDataService: ScreenTimeDataServing {
 
 private extension SQLiteScreenTimeDataService {
     static func fetchTopAppsNormalized(db: OpaquePointer, filters: FilterSnapshot, limit: Int, hasCategoryMap: Bool) throws -> [AppUsageSummary] {
+        if canUseUsageHourlyRollups(filters: filters, db: db) {
+            return try fetchTopAppsFromRollups(db: db, filters: filters, limit: limit)
+        }
+
         let filter = try normalizedFilter(filters: filters, alias: "u", hasCategoryMap: hasCategoryMap, includeCategorySelection: true, db: db)
         let join = filter.needsCategoryJoin ? " LEFT JOIN app_category_map m ON m.app_name = u.app_name " : " "
 
@@ -1189,6 +1297,31 @@ private extension SQLiteScreenTimeDataService {
         parameters.append(.int(Int64(limit)))
 
         return try SQLiteRunner.query(db: db, sql: sql, parameters: parameters) { statement in
+            AppUsageSummary(
+                appName: SQLiteRunner.columnText(statement, index: 0) ?? "Unknown",
+                totalSeconds: SQLiteRunner.columnDouble(statement, index: 1),
+                sessionCount: Int(SQLiteRunner.columnInt(statement, index: 2))
+            )
+        }
+    }
+
+    static func fetchTopAppsFromRollups(db: OpaquePointer, filters: FilterSnapshot, limit: Int) throws -> [AppUsageSummary] {
+        let (conditions, parameters) = try usageRollupConditions(db: db, filters: filters, includeWebUsage: false)
+        var bindings = parameters
+        bindings.append(.int(Int64(limit)))
+
+        let sql = """
+        SELECT app_name,
+               SUM(total_seconds) AS total_seconds,
+               SUM(session_count) AS session_count
+        FROM usage_hourly_app_rollups
+        WHERE \(conditions.joined(separator: " AND "))
+        GROUP BY app_name
+        ORDER BY total_seconds DESC
+        LIMIT ?
+        """
+
+        return try SQLiteRunner.query(db: db, sql: sql, parameters: bindings) { statement in
             AppUsageSummary(
                 appName: SQLiteRunner.columnText(statement, index: 0) ?? "Unknown",
                 totalSeconds: SQLiteRunner.columnDouble(statement, index: 1),
@@ -1388,6 +1521,54 @@ private extension SQLiteScreenTimeDataService {
         return try focusRowsFromQuery(db: db, sql: sql, parameters: filter.parameters)
     }
 
+    static func fetchHourlyAppUsageByDayNormalized(
+        db: OpaquePointer,
+        filters: FilterSnapshot,
+        hasCategoryMap: Bool
+    ) throws -> [Date: [HourlyAppUsage]] {
+        if canUseUsageHourlyRollups(filters: filters, db: db) {
+            return try fetchHourlyAppUsageByDayFromRollups(db: db, filters: filters)
+        }
+
+        let filter = try normalizedFilter(
+            filters: filters,
+            alias: "u",
+            hasCategoryMap: hasCategoryMap,
+            includeCategorySelection: true,
+            db: db
+        )
+        let join = filter.needsCategoryJoin ? " LEFT JOIN app_category_map m ON m.app_name = u.app_name " : " "
+
+        let sql = """
+        SELECT
+            date(u.start_time) AS day,
+            CAST(strftime('%H', u.start_time) AS INTEGER) AS hour,
+            u.app_name,
+            SUM(u.duration_seconds) AS total_seconds
+        FROM usage u
+        \(join)
+        WHERE \(filter.whereClause)
+        GROUP BY day, hour, u.app_name
+        ORDER BY day, hour, total_seconds DESC
+        """
+
+        var result: [Date: [HourlyAppUsage]] = [:]
+        let rows: [(Date, HourlyAppUsage)] = try SQLiteRunner.query(db: db, sql: sql, parameters: filter.parameters) { statement in
+            let dayText = SQLiteRunner.columnText(statement, index: 0) ?? ""
+            let day = parseDay(dayText) ?? .distantPast
+            let usage = HourlyAppUsage(
+                hour: Int(SQLiteRunner.columnInt(statement, index: 1)),
+                appName: SQLiteRunner.columnText(statement, index: 2) ?? "Unknown",
+                totalSeconds: SQLiteRunner.columnDouble(statement, index: 3)
+            )
+            return (day, usage)
+        }
+        for (day, usage) in rows where day != .distantPast {
+            result[day, default: []].append(usage)
+        }
+        return result
+    }
+
     static func fetchHourlyAppUsageNormalized(
         db: OpaquePointer,
         filters: FilterSnapshot,
@@ -1453,28 +1634,7 @@ private extension SQLiteScreenTimeDataService {
     }
 
     static func fetchHourlyAppUsageFromRollups(db: OpaquePointer, filters: FilterSnapshot) throws -> [HourlyAppUsage] {
-        let range = normalizedDateRange(filters: filters)
-        let dayStart = String(range.startISO.prefix(10))
-        let dayEndExclusive = String(range.endExclusiveISO.prefix(10))
-        let scope = try usageRollupScope(db: db, range: range)
-
-        var conditions = [
-            "rollup_scope = ?",
-            "day >= ?",
-            "day < ?",
-            "stream_type IN ('app_usage', 'web_usage', 'media_usage')"
-        ]
-        var parameters: [SQLiteBinding] = [
-            .text(scope),
-            .text(dayStart),
-            .text(dayEndExclusive)
-        ]
-
-        if !filters.selectedApps.isEmpty {
-            let sortedApps = filters.selectedApps.sorted()
-            conditions.append("app_name IN (\(placeholders(count: sortedApps.count)))")
-            parameters.append(contentsOf: sortedApps.map { .text($0) })
-        }
+        let (conditions, parameters) = try usageRollupConditions(db: db, filters: filters)
 
         let sql = """
         SELECT hour, app_name, SUM(total_seconds) AS total_seconds
@@ -1491,6 +1651,64 @@ private extension SQLiteScreenTimeDataService {
                 totalSeconds: SQLiteRunner.columnDouble(statement, index: 2)
             )
         }
+    }
+
+    static func fetchHourlyAppUsageByDayFromRollups(db: OpaquePointer, filters: FilterSnapshot) throws -> [Date: [HourlyAppUsage]] {
+        let (conditions, parameters) = try usageRollupConditions(db: db, filters: filters)
+
+        let sql = """
+        SELECT day, hour, app_name, SUM(total_seconds) AS total_seconds
+        FROM usage_hourly_app_rollups
+        WHERE \(conditions.joined(separator: " AND "))
+        GROUP BY day, hour, app_name
+        ORDER BY day, hour, total_seconds DESC
+        """
+
+        var result: [Date: [HourlyAppUsage]] = [:]
+        let rows: [(Date, HourlyAppUsage)] = try SQLiteRunner.query(db: db, sql: sql, parameters: parameters) { statement in
+            let dayText = SQLiteRunner.columnText(statement, index: 0) ?? ""
+            let day = parseDay(dayText) ?? .distantPast
+            let usage = HourlyAppUsage(
+                hour: Int(SQLiteRunner.columnInt(statement, index: 1)),
+                appName: SQLiteRunner.columnText(statement, index: 2) ?? "Unknown",
+                totalSeconds: SQLiteRunner.columnDouble(statement, index: 3)
+            )
+            return (day, usage)
+        }
+        for (day, usage) in rows where day != .distantPast {
+            result[day, default: []].append(usage)
+        }
+        return result
+    }
+
+    static func usageRollupConditions(db: OpaquePointer, filters: FilterSnapshot, includeWebUsage: Bool = true) throws -> ([String], [SQLiteBinding]) {
+        let range = normalizedDateRange(filters: filters)
+        let dayStart = String(range.startISO.prefix(10))
+        let dayEndExclusive = String(range.endExclusiveISO.prefix(10))
+        let scope = try usageRollupScope(db: db, range: range)
+
+        var conditions = [
+            "rollup_scope = ?",
+            "day >= ?",
+            "day < ?"
+        ]
+        var parameters: [SQLiteBinding] = [
+            .text(scope),
+            .text(dayStart),
+            .text(dayEndExclusive)
+        ]
+
+        conditions.append(includeWebUsage
+            ? "stream_type IN ('app_usage', 'web_usage', 'media_usage')"
+            : "stream_type != 'web_usage'")
+
+        if !filters.selectedApps.isEmpty {
+            let sortedApps = filters.selectedApps.sorted()
+            conditions.append("app_name IN (\(placeholders(count: sortedApps.count)))")
+            parameters.append(contentsOf: sortedApps.map { .text($0) })
+        }
+
+        return (conditions, parameters)
     }
 
     static func hasDirectObservations(
@@ -1723,6 +1941,10 @@ private extension SQLiteScreenTimeDataService {
     }
 
     static func fetchDailyTotalsNormalized(db: OpaquePointer, filters: FilterSnapshot, hasCategoryMap: Bool) throws -> [DailyTotalRow] {
+        if canUseUsageHourlyRollups(filters: filters, db: db) {
+            return try fetchDailyTotalsFromRollups(db: db, filters: filters)
+        }
+
         let filter = try normalizedFilter(filters: filters, alias: "u", hasCategoryMap: hasCategoryMap, includeCategorySelection: true, db: db)
         let join = filter.needsCategoryJoin ? " LEFT JOIN app_category_map m ON m.app_name = u.app_name " : " "
 
@@ -1738,6 +1960,20 @@ private extension SQLiteScreenTimeDataService {
         """
 
         return try dailyTotalsFromQuery(db: db, sql: sql, parameters: filter.parameters)
+    }
+
+    static func fetchDailyTotalsFromRollups(db: OpaquePointer, filters: FilterSnapshot) throws -> [DailyTotalRow] {
+        let (conditions, parameters) = try usageRollupConditions(db: db, filters: filters)
+
+        let sql = """
+        SELECT day, SUM(total_seconds) AS total_seconds
+        FROM usage_hourly_app_rollups
+        WHERE \(conditions.joined(separator: " AND "))
+        GROUP BY day
+        ORDER BY day
+        """
+
+        return try dailyTotalsFromQuery(db: db, sql: sql, parameters: parameters)
     }
 
     // MARK: - Daily per-app breakdown queries
@@ -1825,6 +2061,28 @@ private extension SQLiteScreenTimeDataService {
         try fetchUsageStatsNormalized(db: db, filters: filters, hasCategoryMap: hasCategoryMap).totalSeconds
     }
 
+    static func fetchUsageStatsFromRollups(db: OpaquePointer, filters: FilterSnapshot, includeWebUsage: Bool) throws -> UsageStats {
+        let (conditions, parameters) = try usageRollupConditions(db: db, filters: filters, includeWebUsage: includeWebUsage)
+
+        let sql = """
+        SELECT
+            COALESCE(SUM(total_seconds), 0) AS total_seconds,
+            COALESCE(SUM(session_count), 0) AS session_count,
+            COUNT(DISTINCT app_name) AS unique_app_count
+        FROM usage_hourly_app_rollups
+        WHERE \(conditions.joined(separator: " AND "))
+        """
+
+        let rows: [UsageStats] = try SQLiteRunner.query(db: db, sql: sql, parameters: parameters) { statement in
+            UsageStats(
+                totalSeconds: SQLiteRunner.columnDouble(statement, index: 0),
+                sessionCount: Int(SQLiteRunner.columnInt(statement, index: 1)),
+                uniqueAppCount: Int(SQLiteRunner.columnInt(statement, index: 2))
+            )
+        }
+        return rows.first ?? UsageStats(totalSeconds: 0, sessionCount: 0, uniqueAppCount: 0)
+    }
+
     static func fetchDistinctAppCountNormalized(db: OpaquePointer, filters: FilterSnapshot, hasCategoryMap: Bool) throws -> Int {
         try fetchUsageStatsNormalized(db: db, filters: filters, hasCategoryMap: hasCategoryMap).uniqueAppCount
     }
@@ -1835,6 +2093,10 @@ private extension SQLiteScreenTimeDataService {
         hasCategoryMap: Bool,
         includeWebUsage: Bool = true
     ) throws -> UsageStats {
+        if canUseUsageHourlyRollups(filters: filters, db: db) {
+            return try fetchUsageStatsFromRollups(db: db, filters: filters, includeWebUsage: includeWebUsage)
+        }
+
         let filter = try normalizedFilter(filters: filters, alias: "u", hasCategoryMap: hasCategoryMap, includeCategorySelection: true, db: db)
         let join = filter.needsCategoryJoin ? " LEFT JOIN app_category_map m ON m.app_name = u.app_name " : " "
         let webUsagePredicate = includeWebUsage ? "" : " AND u.stream_type != 'web_usage'"
@@ -1982,7 +2244,8 @@ private extension SQLiteScreenTimeDataService {
         db: OpaquePointer,
         filters: FilterSnapshot,
         hasCategoryMap: Bool,
-        currentApps: [AppUsageSummary]? = nil
+        currentApps: [AppUsageSummary]? = nil,
+        heatmap providedHeatmap: [HeatmapCell]? = nil
     ) throws -> PeriodSummary {
         let apps = try currentApps ?? fetchTopAppsNormalized(
             db: db,
@@ -2003,7 +2266,12 @@ private extension SQLiteScreenTimeDataService {
             hasCategoryMap: hasCategoryMap,
             includeWebUsage: false
         )
-        let heatmap = try fetchHeatmapNormalized(db: db, filters: filters, hasCategoryMap: hasCategoryMap)
+        let heatmap: [HeatmapCell]
+        if let providedHeatmap {
+            heatmap = providedHeatmap
+        } else {
+            heatmap = try fetchHeatmapNormalized(db: db, filters: filters, hasCategoryMap: hasCategoryMap)
+        }
         let hourTotals = Dictionary(grouping: heatmap, by: { $0.hour })
             .mapValues { cells in cells.reduce(0.0) { $0 + $1.totalSeconds } }
         let peak = hourTotals.max(by: { $0.value < $1.value })
@@ -2603,6 +2871,7 @@ nonisolated private enum SQLiteRunner {
 
         try bind(parameters, to: statement, db: db)
 
+        let queryStart = CFAbsoluteTimeGetCurrent()
         var results: [T] = []
         while true {
             let step = sqlite3_step(statement)
@@ -2618,7 +2887,18 @@ nonisolated private enum SQLiteRunner {
             throw ScreenTimeDataError.sqlite(path: sqlitePath(db: db), message: String(cString: sqlite3_errmsg(db)))
         }
 
+        logSlowQueryIfNeeded(sql: sql, rowCount: results.count, startedAt: queryStart)
         return results
+    }
+
+    private static func logSlowQueryIfNeeded(sql: String, rowCount: Int, startedAt start: CFAbsoluteTime) {
+        guard PerformanceTrace.isEnabled else { return }
+        let elapsedMS = (CFAbsoluteTimeGetCurrent() - start) * 1_000
+        guard elapsedMS >= 100 else { return }
+        let compactSQL = sql
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: " ")
+        PerformanceTrace.event(String(format: "SLOW SQLite %.1fms rows=%d sql=%@", elapsedMS, rowCount, String(compactSQL.prefix(500))))
     }
 
     static func scalarDouble(db: OpaquePointer, sql: String, parameters: [SQLiteBinding]) throws -> Double? {

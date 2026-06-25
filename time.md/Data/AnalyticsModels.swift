@@ -223,6 +223,16 @@ struct ReportScreenData: Sendable {
     let weekdayAverages: [WeekdayAverage]
 }
 
+/// Review screen payload, fetched through one DB connection.
+struct ReviewScreenData: Sendable {
+    let topApps: [AppUsageSummary]
+    let topCategories: [CategoryUsageSummary]
+    let trendPoints: [TrendPoint]
+    let heatmapCells: [HeatmapCell]
+    let periodSummary: PeriodSummary
+    let dailyBreakdown: [DailyAppBreakdown]
+}
+
 /// Trends screen payload, fetched through one DB connection.
 struct TrendScreenData: Sendable {
     let trend: [TrendPoint]
@@ -242,6 +252,12 @@ struct CalendarWeekData: Sendable {
     let rawSessionsByDay: [Date: [RawSession]]
 }
 
+/// Day timeline payload, fetched through one DB connection.
+struct CalendarDayData: Sendable {
+    let hourlyData: [HourlyAppUsage]
+    let sessions: [RawSession]
+}
+
 /// Paginated details payload plus aggregate stats for the whole filtered range.
 struct DetailsScreenData: Sendable {
     let sessions: [RawSession]
@@ -249,6 +265,10 @@ struct DetailsScreenData: Sendable {
     let totalSeconds: Double
     let uniqueAppCount: Int
     let appFilterOptions: [AppUsageSummary]
+}
+
+/// Heavy Details sidebar analytics fetched after the main timeline is visible.
+struct DetailsAnalyticsData: Sendable {
     let contextSwitches: [ContextSwitchPoint]
     let transitions: [AppTransition]
 }

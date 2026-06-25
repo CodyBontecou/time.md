@@ -574,26 +574,15 @@ struct CalendarDayTimelineView: View {
             loadError = nil
             let dayStart = cal.startOfDay(for: date)
             
-            // Fetch both hourly data (for stats/totals) and raw sessions (for exact times)
-            let data = try await appEnvironment.dataService.fetchHourlyAppUsage(for: date)
-            hourlyData = data
-            
-            // Fetch raw sessions to get actual timestamps
-            let sessionFilters = FilterSnapshot(
-                startDate: dayStart,
-                endDate: dayStart,
-                granularity: .day,
-                selectedApps: [],
-                selectedCategories: [],
-                selectedHeatmapCells: []
-            )
-            let sessions = try await appEnvironment.dataService.fetchRawSessions(filters: sessionFilters)
+            // Fetch hourly totals and exact sessions through one SQLite connection.
+            let dayData = try await appEnvironment.dataService.fetchCalendarDayData(date: dayStart)
+            hourlyData = dayData.hourlyData
             
             // Build colors from hourly data (authoritative source for totals)
-            appColors = CalendarBlockBuilder.assignColors(for: data)
+            appColors = CalendarBlockBuilder.assignColors(for: dayData.hourlyData)
             
             // Build blocks using hourly data for totals, sessions for actual times
-            blocks = CalendarBlockBuilder.buildBlocksWithActualTimes(hourlyData: data, sessions: sessions, colors: appColors)
+            blocks = CalendarBlockBuilder.buildBlocksWithActualTimes(hourlyData: dayData.hourlyData, sessions: dayData.sessions, colors: appColors)
         } catch {
             loadError = error
             hourlyData = []

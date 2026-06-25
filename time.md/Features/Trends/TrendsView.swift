@@ -83,12 +83,9 @@ struct TrendsView: View {
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Trends")
-                            .font(.system(size: 26, weight: .bold))
-                            .foregroundColor(BrutalTheme.textPrimary)
-                        Text(filters.rangeLabel.uppercased())
-                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                            .foregroundColor(BrutalTheme.textTertiary)
-                            .tracking(0.8)
+                            .geistPageTitle()
+                        Text(filters.rangeLabel)
+                            .geistMetadata()
                     }
                     Spacer()
                 }
@@ -298,13 +295,8 @@ struct TrendsView: View {
                         withAnimation(.easeInOut(duration: 0.2)) { chartMode = mode }
                     } label: {
                         Text(mode.displayName)
-                            .font(.system(size: 12, weight: isActive ? .bold : .medium, design: .monospaced))
-                            .foregroundColor(isActive ? BrutalTheme.activeButtonText : BrutalTheme.textTertiary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
                     }
-                    .buttonStyle(.bordered)
-                    .tint(isActive ? BrutalTheme.accent : .clear)
+                    .buttonStyle(GeistSegmentedButtonStyle(isSelected: isActive))
                 }
             }
 

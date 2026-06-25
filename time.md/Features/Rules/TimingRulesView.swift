@@ -80,11 +80,10 @@ struct TimingRulesView: View {
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Rules")
-                .font(.system(size: 26, weight: .bold, design: .default))
-                .foregroundColor(BrutalTheme.textPrimary)
+                .geistPageTitle()
 
             Text("Assign apps to categories for organized time tracking")
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .font(BrutalTheme.copyFont)
                 .foregroundColor(BrutalTheme.textTertiary)
         }
     }

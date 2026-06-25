@@ -119,7 +119,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
     private static let cacheLock = NSLock()
     private static var databaseCache: [String: CachedDatabase] = [:]
     private static let cacheValidityDuration: TimeInterval = 60  // 60 seconds
-    private static let archiveSyncVisitLimit = 200_000
+    private static let archiveSyncVisitLimit = 50_000
 
     /// Clean up expired cached databases
     private static func cleanupExpiredCache() {
@@ -326,18 +326,14 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         limit: Int
     ) async throws -> [BrowsingVisit] {
         if WebHistoryArchiveStore.isEnabled {
-            let syncError = await archiveSyncError(browser: browser, startDate: startDate, endDate: endDate, limit: limit)
-            let archived = try await fetchArchivedVisits(
+            scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate, limit: limit)
+            return try await fetchArchivedVisits(
                 browser: browser,
                 startDate: startDate,
                 endDate: endDate,
                 searchText: searchText,
                 limit: limit
             )
-            if archived.isEmpty, let syncError {
-                throw syncError
-            }
-            return archived
         }
 
         var allVisits: [BrowsingVisit] = []
@@ -369,17 +365,13 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         limit: Int
     ) async throws -> [DomainSummary] {
         if WebHistoryArchiveStore.isEnabled {
-            let syncError = await archiveSyncError(browser: browser, startDate: startDate, endDate: endDate)
-            let archived = try await fetchArchivedTopDomains(
+            scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
+            return try await fetchArchivedTopDomains(
                 browser: browser,
                 startDate: startDate,
                 endDate: endDate,
                 limit: limit
             )
-            if archived.isEmpty, let syncError {
-                throw syncError
-            }
-            return archived
         }
 
         var merged: [String: (count: Int, duration: Double?, lastVisit: Date)] = [:]
@@ -427,16 +419,12 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         endDate: Date
     ) async throws -> [DailyVisitCount] {
         if WebHistoryArchiveStore.isEnabled {
-            let syncError = await archiveSyncError(browser: browser, startDate: startDate, endDate: endDate)
-            let archived = try await fetchArchivedDailyVisitCounts(
+            scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
+            return try await fetchArchivedDailyVisitCounts(
                 browser: browser,
                 startDate: startDate,
                 endDate: endDate
             )
-            if archived.isEmpty, let syncError {
-                throw syncError
-            }
-            return archived
         }
 
         var merged: [String: Int] = [:]
@@ -466,17 +454,12 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         endDate: Date
     ) async throws -> [HourlyVisitCount] {
         if WebHistoryArchiveStore.isEnabled {
-            let syncError = await archiveSyncError(browser: browser, startDate: startDate, endDate: endDate)
-            let archived = try await fetchArchivedHourlyVisitCounts(
+            scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
+            return try await fetchArchivedHourlyVisitCounts(
                 browser: browser,
                 startDate: startDate,
                 endDate: endDate
             )
-            let hasVisits = archived.contains { $0.visitCount > 0 }
-            if !hasVisits, let syncError {
-                throw syncError
-            }
-            return archived
         }
 
         var merged: [Int: Int] = [:]
@@ -504,18 +487,14 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         limit: Int
     ) async throws -> [PageSummary] {
         if WebHistoryArchiveStore.isEnabled {
-            let syncError = await archiveSyncError(browser: browser, startDate: startDate, endDate: endDate)
-            let archived = try await fetchArchivedPagesForDomain(
+            scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
+            return try await fetchArchivedPagesForDomain(
                 domain: domain,
                 browser: browser,
                 startDate: startDate,
                 endDate: endDate,
                 limit: limit
             )
-            if archived.isEmpty, let syncError {
-                throw syncError
-            }
-            return archived
         }
 
         var allPageVisits: [PageVisit] = []
@@ -560,17 +539,18 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
 
     // MARK: - Helpers
 
-    private func archiveSyncError(
+    private func scheduleArchiveSyncIfNeeded(
         browser: BrowserSource,
         startDate: Date,
         endDate: Date,
         limit: Int? = nil
-    ) async -> Error? {
-        do {
-            try await syncArchiveIfNeeded(browser: browser, startDate: startDate, endDate: endDate, limit: limit)
-            return nil
-        } catch {
-            return error
+    ) {
+        Task.detached(priority: .utility) { [self] in
+            do {
+                try await syncArchiveIfNeeded(browser: browser, startDate: startDate, endDate: endDate, limit: limit)
+            } catch {
+                PerformanceTrace.event("WebHistoryArchiveSync background failed: \(error.localizedDescription)")
+            }
         }
     }
 

@@ -73,13 +73,10 @@ struct TimingReportsView: View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Reports")
-                    .font(.system(size: 26, weight: .bold, design: .default))
-                    .foregroundColor(BrutalTheme.textPrimary)
+                    .geistPageTitle()
 
-                Text(filters.rangeLabel.uppercased())
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .foregroundColor(BrutalTheme.textTertiary)
-                    .tracking(0.8)
+                Text(filters.rangeLabel)
+                    .geistMetadata()
             }
 
             Spacer()
@@ -94,11 +91,8 @@ struct TimingReportsView: View {
                     Text("Export")
                         .font(.system(size: 12, weight: .semibold))
                 }
-                .foregroundColor(.white)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(GeistPrimaryButtonStyle())
             .disabled(isExporting)
         }
     }
@@ -186,10 +180,8 @@ struct TimingReportsView: View {
     private var reportChart: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text("TIME DISTRIBUTION")
-                    .font(BrutalTheme.headingFont)
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .tracking(1)
+                Text(BrutalTheme.sectionLabel(1, "Time Distribution"))
+                    .geistSectionTitle()
 
                 if trendPoints.isEmpty {
                     Text("No trend data available.")
@@ -228,10 +220,8 @@ struct TimingReportsView: View {
     private var reportWeekdayChart: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text("WEEKDAY AVERAGES")
-                    .font(BrutalTheme.headingFont)
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .tracking(1)
+                Text(BrutalTheme.sectionLabel(2, "Weekday Averages"))
+                    .geistSectionTitle()
 
                 if weekdayAverages.isEmpty {
                     Text("Not enough data for weekday averages.")
@@ -277,10 +267,8 @@ struct TimingReportsView: View {
     private var reportTable: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text("REPORT DATA")
-                    .font(BrutalTheme.headingFont)
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .tracking(1)
+                Text(BrutalTheme.sectionLabel(3, "Report Data"))
+                    .geistSectionTitle()
 
                 Group {
                     switch reportGrouping {

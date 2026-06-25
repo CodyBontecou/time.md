@@ -44,6 +44,7 @@ struct WebHistoryView: View {
     @State private var isLoading = true  // Start true so skeleton shows immediately
     @State private var hasLoadedOnce = false
     @State private var availableBrowsers: [BrowserSource] = [.all]
+    @State private var hasResolvedBrowserAvailability = false
     @State private var expandedDomains: Set<String> = []
     @State private var domainPages: [String: [PageSummary]] = [:]
     @State private var loadingDomains: Set<String> = []
@@ -54,6 +55,10 @@ struct WebHistoryView: View {
     /// Show skeleton only on initial load, not on subsequent filter changes
     private var showSkeleton: Bool {
         isLoading && !hasLoadedOnce
+    }
+
+    private var reloadKey: String {
+        "\(hasResolvedBrowserAvailability)|\(filters.startDate.timeIntervalSince1970)|\(filters.endDate.timeIntervalSince1970)|\(browserFilter.rawValue)"
     }
 
     // MARK: Body
@@ -86,7 +91,9 @@ struct WebHistoryView: View {
         .scrollClipDisabled()
         .scrollIndicators(.never)
         .task {
-            // Move file system checks off main thread to avoid blocking navigation
+            // Move file system checks off main thread to avoid blocking navigation.
+            // Data loading is handled by the keyed task below so changing the
+            // browser filter here does not double-fire the expensive history queries.
             let (installed, enabled) = await Task.detached(priority: .userInitiated) { [service, browserSettings] in
                 let installed = service.availableBrowsers()
                 let enabled = browserSettings.enabledBrowsers(from: installed)
@@ -98,22 +105,13 @@ struct WebHistoryView: View {
             if !availableBrowsers.contains(browserFilter) {
                 browserFilter = availableBrowsers.first ?? .all
             }
+            hasResolvedBrowserAvailability = true
+        }
+        .task(id: reloadKey) {
+            guard hasResolvedBrowserAvailability else { return }
+            domainPages.removeAll()
+            expandedDomains.removeAll()
             await loadAll()
-        }
-        .onChange(of: filters.startDate) { _, _ in 
-            domainPages.removeAll()
-            expandedDomains.removeAll()
-            Task { await loadAll() } 
-        }
-        .onChange(of: filters.endDate) { _, _ in 
-            domainPages.removeAll()
-            expandedDomains.removeAll()
-            Task { await loadAll() } 
-        }
-        .onChange(of: browserFilter) { _, _ in 
-            domainPages.removeAll()
-            expandedDomains.removeAll()
-            Task { await loadAll() } 
         }
     }
 
@@ -123,13 +121,10 @@ struct WebHistoryView: View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Web History")
-                    .font(.system(size: 26, weight: .bold, design: .default))
-                    .foregroundColor(BrutalTheme.textPrimary)
+                    .geistPageTitle()
 
-                Text(filters.rangeLabel.uppercased())
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .foregroundColor(BrutalTheme.textTertiary)
-                    .tracking(0.8)
+                Text(filters.rangeLabel)
+                    .geistMetadata()
             }
 
             Spacer(minLength: 20)
@@ -153,14 +148,9 @@ struct WebHistoryView: View {
                         Image(systemName: source.systemImage)
                             .font(.system(size: 11, weight: .semibold))
                         Text(source.displayName)
-                            .font(.system(size: 12, weight: isActive ? .bold : .medium, design: .monospaced))
                     }
-                    .foregroundColor(isActive ? BrutalTheme.activeButtonText : BrutalTheme.textSecondary)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 7)
                 }
-                .buttonStyle(.bordered)
-                .tint(isActive ? BrutalTheme.accent : .clear)
+                .buttonStyle(GeistSegmentedButtonStyle(isSelected: isActive))
             }
         }
     }
@@ -237,7 +227,7 @@ struct WebHistoryView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        
+        .geistInsetSurface()
     }
 
     // MARK: - Error card
@@ -331,14 +321,9 @@ struct WebHistoryView: View {
                             Image(systemName: t.systemImage)
                                 .font(.system(size: 11, weight: .semibold))
                             Text(t.displayName)
-                                .font(.system(size: 12, weight: .semibold, design: .monospaced))
                         }
-                        .foregroundColor(isActive ? BrutalTheme.activeButtonText : BrutalTheme.textTertiary)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
                     }
-                    .buttonStyle(.bordered)
-                    .tint(isActive ? BrutalTheme.accent : .clear)
+                    .buttonStyle(GeistSegmentedButtonStyle(isSelected: isActive))
                 }
                 Spacer()
             }

@@ -81,17 +81,14 @@ struct TimingReviewView: View {
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Review")
-                .font(.system(size: 26, weight: .bold, design: .default))
-                .foregroundColor(BrutalTheme.textPrimary)
+                .geistPageTitle()
 
             HStack(spacing: 8) {
-                Text(filters.rangeLabel.uppercased())
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .foregroundColor(BrutalTheme.textTertiary)
-                    .tracking(0.8)
+                Text(filters.rangeLabel)
+                    .geistMetadata()
 
                 if totalSeconds > 0 {
-                    Text("--")
+                    Text("—")
                         .foregroundColor(BrutalTheme.textTertiary)
                     Text(DurationFormatter.short(totalSeconds))
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
@@ -132,10 +129,8 @@ struct TimingReviewView: View {
     private var chartSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text(chartMode == .trend ? "TIME TREND" : "\(groupBy.rawValue.uppercased()) BREAKDOWN")
-                    .font(BrutalTheme.headingFont)
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .tracking(1)
+                Text(chartMode == .trend ? BrutalTheme.sectionLabel(1, "Time Trend") : BrutalTheme.sectionLabel(1, "\(groupBy.rawValue) Breakdown"))
+                    .geistSectionTitle()
 
                 Group {
                     switch chartMode {
@@ -346,10 +341,8 @@ struct TimingReviewView: View {
     private var heatmapSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text("ACTIVITY HEATMAP")
-                    .font(BrutalTheme.headingFont)
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .tracking(1)
+                Text(BrutalTheme.sectionLabel(2, "Activity Heatmap"))
+                    .geistSectionTitle()
 
                 let maxSeconds = heatmapCells.map(\.totalSeconds).max() ?? 1
                 let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
@@ -402,10 +395,8 @@ struct TimingReviewView: View {
     private var detailTable: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text("DETAILED BREAKDOWN")
-                    .font(BrutalTheme.headingFont)
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .tracking(1)
+                Text(BrutalTheme.sectionLabel(3, "Detailed Breakdown"))
+                    .geistSectionTitle()
 
                 if groupBy == .app {
                     appDetailTable
@@ -592,19 +583,19 @@ struct TimingReviewView: View {
             loadError = nil
             let snapshot = filters.snapshot
 
-            async let fetchedApps = appEnvironment.dataService.fetchTopApps(filters: snapshot, limit: 30)
-            async let fetchedCategories = appEnvironment.dataService.fetchTopCategories(filters: snapshot, limit: 20)
-            async let fetchedTrend = appEnvironment.dataService.fetchTrend(filters: snapshot)
-            async let fetchedHeatmap = appEnvironment.dataService.fetchHeatmap(filters: snapshot)
-            async let fetchedPeriod = appEnvironment.dataService.fetchPeriodSummary(filters: snapshot)
-            async let fetchedDaily = appEnvironment.dataService.fetchDailyAppBreakdown(filters: snapshot, topN: 5)
+            let review = try await appEnvironment.dataService.fetchReviewData(
+                filters: snapshot,
+                topAppsLimit: 30,
+                topCategoriesLimit: 20,
+                dailyTopN: 5
+            )
 
-            topApps = try await fetchedApps
-            topCategories = try await fetchedCategories
-            trendPoints = try await fetchedTrend
-            heatmapCells = try await fetchedHeatmap
-            periodSummary = try await fetchedPeriod
-            dailyBreakdown = try await fetchedDaily
+            topApps = review.topApps
+            topCategories = review.topCategories
+            trendPoints = review.trendPoints
+            heatmapCells = review.heatmapCells
+            periodSummary = review.periodSummary
+            dailyBreakdown = review.dailyBreakdown
 
             #if os(macOS)
             AppIconProvider.shared.preload(bundleIDs: topApps.map(\.appName), size: 16, limit: 30)

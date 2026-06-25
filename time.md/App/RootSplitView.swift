@@ -63,8 +63,10 @@ struct RootSplitView: View {
                             tracedDestination(.settings) { SettingsScaffoldView(filters: filters) }
                         }
                     }
-                    .padding(20)
+                    .padding(.horizontal, BrutalTheme.space8)
+                    .padding(.vertical, BrutalTheme.space6)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(BrutalTheme.background.ignoresSafeArea())
                 }
                 .onChange(of: filters.granularity) { _, newValue in
                     PerformanceTrace.event("RootSplitView granularity changed: \(newValue.rawValue)")
@@ -75,6 +77,7 @@ struct RootSplitView: View {
                 }
             }
             .toolbar(removing: .sidebarToggle)
+            .tint(BrutalTheme.accent)
             .toolbar {
                 ToolbarItem(placement: .navigation) {
                     Button {
@@ -253,8 +256,7 @@ private struct SettingsScaffoldView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: BrutalTheme.sectionSpacing) {
                 Text("Settings")
-                    .font(.system(size: 26, weight: .bold, design: .default))
-                    .foregroundColor(BrutalTheme.textPrimary)
+                    .geistPageTitle()
 
                 // ─── App Name Display ───
                 GlassCard {

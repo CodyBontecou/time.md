@@ -45,8 +45,7 @@ struct AppsCategoriesView: View {
             VStack(alignment: .leading, spacing: BrutalTheme.sectionSpacing) {
                 // ─── Title ───
                 Text("Apps & Categories")
-                    .font(.system(size: 26, weight: .bold, design: .default))
-                    .foregroundColor(BrutalTheme.textPrimary)
+                    .geistPageTitle()
 
                 if showSkeleton {
                     // Skeleton loader during initial load
@@ -62,13 +61,8 @@ struct AppsCategoriesView: View {
                                 }
                             } label: {
                                 Text(m.title)
-                                    .font(.system(size: 12, weight: isActive ? .bold : .medium, design: .monospaced))
-                                    .foregroundColor(isActive ? BrutalTheme.activeButtonText : BrutalTheme.textTertiary)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 6)
                             }
-                            .buttonStyle(.bordered)
-                            .tint(isActive ? BrutalTheme.accent : .clear)
+                            .buttonStyle(GeistSegmentedButtonStyle(isSelected: isActive))
                         }
                     }
 
@@ -109,10 +103,8 @@ struct AppsCategoriesView: View {
 
         return GlassCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text(BrutalTheme.sectionLabel(1, "APP BREAKDOWN"))
-                    .font(BrutalTheme.headingFont)
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .tracking(1)
+                Text(BrutalTheme.sectionLabel(1, "App Breakdown"))
+                    .geistSectionTitle()
 
                 Chart(apps) { app in
                     let displayName = AppNameDisplay.displayName(for: app.appName, mode: appNameDisplayMode)
@@ -171,10 +163,8 @@ struct AppsCategoriesView: View {
 
         return GlassCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text(BrutalTheme.sectionLabel(1, "CATEGORY BREAKDOWN"))
-                    .font(BrutalTheme.headingFont)
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .tracking(1)
+                Text(BrutalTheme.sectionLabel(1, "Category Breakdown"))
+                    .geistSectionTitle()
 
                 Chart(categories) { category in
                     BarMark(
@@ -232,10 +222,8 @@ struct AppsCategoriesView: View {
     private var quickFilterPanel: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text(BrutalTheme.sectionLabel(2, "CROSS-FILTER"))
-                    .font(BrutalTheme.headingFont)
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .tracking(1)
+                Text(BrutalTheme.sectionLabel(2, "Cross-Filter"))
+                    .geistSectionTitle()
 
                 switch mode {
                 case .apps:
@@ -255,18 +243,9 @@ struct AppsCategoriesView: View {
                         Button {
                             filters.selectedApps.removeAll()
                         } label: {
-                            Text("CLEAR")
-                                .font(BrutalTheme.captionMono)
-                                .tracking(0.5)
-                                .foregroundColor(filters.selectedApps.isEmpty ? BrutalTheme.textTertiary : BrutalTheme.accent)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 4)
-                                .overlay(
-                                    Rectangle()
-                                        .strokeBorder(BrutalTheme.border, lineWidth: 1)
-                                )
+                            Text("Clear")
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(GeistSecondaryButtonStyle())
                         .disabled(filters.selectedApps.isEmpty)
 
                         Text(filters.selectedApps.isEmpty ? "ALL APPS" : "\(filters.selectedApps.count) SELECTED")
@@ -292,18 +271,9 @@ struct AppsCategoriesView: View {
                         Button {
                             filters.selectedCategories.removeAll()
                         } label: {
-                            Text("CLEAR")
-                                .font(BrutalTheme.captionMono)
-                                .tracking(0.5)
-                                .foregroundColor(filters.selectedCategories.isEmpty ? BrutalTheme.textTertiary : BrutalTheme.accent)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 4)
-                                .overlay(
-                                    Rectangle()
-                                        .strokeBorder(BrutalTheme.border, lineWidth: 1)
-                                )
+                            Text("Clear")
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(GeistSecondaryButtonStyle())
                         .disabled(filters.selectedCategories.isEmpty)
 
                         Text(filters.selectedCategories.isEmpty ? "ALL CATEGORIES" : "\(filters.selectedCategories.count) SELECTED")
@@ -321,10 +291,8 @@ struct AppsCategoriesView: View {
     private var mappingEditor: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text(BrutalTheme.sectionLabel(3, "CATEGORY MAPPING"))
-                    .font(BrutalTheme.headingFont)
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .tracking(1)
+                Text(BrutalTheme.sectionLabel(3, "Category Mapping"))
+                    .geistSectionTitle()
 
                 Text("MAP APPS TO CATEGORIES LOCALLY. LEAVE BLANK FOR UNCATEGORIZED.")
                     .font(BrutalTheme.captionMono)

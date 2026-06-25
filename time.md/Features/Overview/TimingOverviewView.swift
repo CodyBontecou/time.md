@@ -58,8 +58,7 @@ struct TimingOverviewView: View {
     private var headerSection: some View {
         HStack(alignment: .firstTextBaseline) {
             Text("Overview")
-                .font(.system(size: 32, weight: .bold, design: .default))
-                .foregroundColor(BrutalTheme.textPrimary)
+                .geistPageTitle()
 
             if let delta = periodDelta, delta.previousTotalSeconds > 0 {
                 let pct = delta.percentChange
@@ -122,10 +121,8 @@ struct TimingOverviewView: View {
 
     private var timelineSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("TIMELINE")
-                .font(.system(size: 13, weight: .bold, design: .monospaced))
-                .foregroundColor(BrutalTheme.textSecondary)
-                .tracking(1.5)
+            Text(BrutalTheme.sectionLabel(1, "Timeline"))
+                .geistSectionTitle()
 
             if hourlyUsage.isEmpty {
                 Text("No activity recorded for this period.")
@@ -144,11 +141,8 @@ struct TimingOverviewView: View {
                 timelineLegend
             }
         }
-        .padding(24)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(BrutalTheme.surface.opacity(0.3))
-        )
+        .padding(BrutalTheme.cardPadding)
+        .geistInsetSurface(cornerRadius: BrutalTheme.cardCornerRadius)
         .contentShape(Rectangle())
         .onTapGesture {
             withAnimation(.easeInOut(duration: 0.2)) {
@@ -264,10 +258,8 @@ struct TimingOverviewView: View {
 
     private var topAppsSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("TOP APPS")
-                .font(.system(size: 13, weight: .bold, design: .monospaced))
-                .foregroundColor(BrutalTheme.textSecondary)
-                .tracking(1.5)
+            Text(BrutalTheme.sectionLabel(2, "Top Apps"))
+                .geistSectionTitle()
 
             if topApps.isEmpty {
                 Text("No app data for this period.")
@@ -287,11 +279,8 @@ struct TimingOverviewView: View {
                 }
             }
         }
-        .padding(24)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(BrutalTheme.surface.opacity(0.3))
-        )
+        .padding(BrutalTheme.cardPadding)
+        .geistInsetSurface(cornerRadius: BrutalTheme.cardCornerRadius)
     }
 
     private func appRow(app: AppUsageSummary, index: Int) -> some View {
@@ -389,27 +378,22 @@ private struct TimingStatCard: View {
     let color: Color
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundColor(color)
+        GlassCard {
+            VStack(alignment: .leading, spacing: BrutalTheme.space3) {
+                Image(systemName: icon)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundColor(color)
 
-            Text(verbatim: value)
-                .font(.system(size: 32, weight: .bold, design: .default))
-                .foregroundColor(BrutalTheme.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                Text(verbatim: value)
+                    .font(BrutalTheme.displayFont)
+                    .foregroundColor(BrutalTheme.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
 
-            Text(title)
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                .foregroundColor(BrutalTheme.textTertiary)
-                .tracking(1)
+                Text(title)
+                    .font(BrutalTheme.captionMono)
+                    .foregroundColor(BrutalTheme.textTertiary)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(20)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(BrutalTheme.surface.opacity(0.3))
-        )
     }
 }

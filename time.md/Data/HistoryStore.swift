@@ -102,6 +102,8 @@ enum HistoryStore {
         CREATE INDEX IF NOT EXISTS idx_usage_metadata_start_time ON usage(metadata_hash, start_time);
         CREATE INDEX IF NOT EXISTS idx_usage_app_start_time ON usage(app_name, start_time);
         CREATE INDEX IF NOT EXISTS idx_usage_duration_start_time ON usage(duration_seconds DESC, start_time);
+        CREATE INDEX IF NOT EXISTS idx_usage_metadata_stream_start ON usage(metadata_hash, stream_type, start_time);
+        CREATE INDEX IF NOT EXISTS idx_usage_metadata_start_app ON usage(metadata_hash, start_time, app_name);
         """
         guard sqlite3_exec(db, indexSQL, nil, nil, nil) == SQLITE_OK else {
             throw ScreenTimeDataError.sqlite(path: url.path, message: String(cString: sqlite3_errmsg(db)))
@@ -332,6 +334,8 @@ enum HistoryStore {
         );
         CREATE INDEX IF NOT EXISTS idx_mev_ts ON mouse_events(ts);
         CREATE INDEX IF NOT EXISTS idx_mev_screen_ts ON mouse_events(screen_id, ts);
+        CREATE INDEX IF NOT EXISTS idx_mev_bundle_ts ON mouse_events(bundle_id, ts);
+        CREATE INDEX IF NOT EXISTS idx_mev_kind_ts ON mouse_events(kind, ts);
 
         CREATE TABLE IF NOT EXISTS typed_words (
             word TEXT NOT NULL,
@@ -341,6 +345,7 @@ enum HistoryStore {
             PRIMARY KEY (word, bundle_id, hour_bucket)
         );
         CREATE INDEX IF NOT EXISTS idx_words_hour ON typed_words(hour_bucket);
+        CREATE INDEX IF NOT EXISTS idx_words_bundle_hour ON typed_words(bundle_id, hour_bucket);
         CREATE INDEX IF NOT EXISTS idx_words_count ON typed_words(count);
 
         CREATE TABLE IF NOT EXISTS cursor_heatmap_bins (
@@ -353,6 +358,8 @@ enum HistoryStore {
             PRIMARY KEY (hour_bucket, bundle_id, screen_id, bin_x, bin_y)
         );
         CREATE INDEX IF NOT EXISTS idx_heatmap_hour ON cursor_heatmap_bins(hour_bucket);
+        CREATE INDEX IF NOT EXISTS idx_heatmap_bundle_hour ON cursor_heatmap_bins(bundle_id, hour_bucket);
+        CREATE INDEX IF NOT EXISTS idx_heatmap_screen_hour ON cursor_heatmap_bins(screen_id, hour_bucket);
 
         CREATE TABLE IF NOT EXISTS input_tracking_meta (
             key TEXT PRIMARY KEY,

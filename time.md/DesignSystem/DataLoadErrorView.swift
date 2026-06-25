@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Error banner with Liquid Glass styling.
+/// Error banner with Geist styling.
 struct DataLoadErrorView: View {
     let error: Error
 
@@ -31,10 +31,8 @@ struct DataLoadErrorView: View {
                     .foregroundStyle(BrutalTheme.warning)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("FULL DISK ACCESS REQUIRED")
-                        .font(BrutalTheme.headingFont)
-                        .foregroundColor(BrutalTheme.textPrimary)
-                        .tracking(1)
+                    Text("Full Disk Access Required")
+                        .geistSectionTitle()
                     Text("Click to open System Settings and grant access.")
                         .font(BrutalTheme.captionMono)
                         .foregroundColor(BrutalTheme.textSecondary)
@@ -46,10 +44,10 @@ struct DataLoadErrorView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(BrutalTheme.textSecondary)
             }
-            .padding(12)
+            .padding(BrutalTheme.space4)
+            .geistInsetSurface(cornerRadius: BrutalTheme.cardCornerRadius)
         }
-        .buttonStyle(.bordered)
-        .tint(BrutalTheme.warning)
+        .buttonStyle(.plain)
     }
 
     private var genericBanner: some View {
@@ -68,8 +66,15 @@ struct DataLoadErrorView: View {
 
             Spacer()
         }
-        .padding(12)
-        
+        .padding(BrutalTheme.space4)
+        .background(
+            RoundedRectangle(cornerRadius: BrutalTheme.cardCornerRadius, style: .continuous)
+                .fill(BrutalTheme.dangerMuted)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: BrutalTheme.cardCornerRadius, style: .continuous)
+                .stroke(BrutalTheme.danger.opacity(0.35), lineWidth: BrutalTheme.borderWidth)
+        )
     }
 
     private func openFullDiskAccessSettings() {

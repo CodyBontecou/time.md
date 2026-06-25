@@ -30,8 +30,7 @@ struct InputTrackingView: View {
         VStack(alignment: .leading, spacing: BrutalTheme.sectionSpacing) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Input Tracking")
-                    .font(.system(size: 26, weight: .bold))
-                    .foregroundColor(BrutalTheme.textPrimary)
+                    .geistPageTitle()
 
                 Spacer()
 

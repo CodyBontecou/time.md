@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Card container with padding only — no background to blend seamlessly with the window.
+/// Geist-style card container: neutral surface, hairline border, restrained radius, and subtle depth.
 struct GlassCard<Content: View>: View {
     private let content: Content
 
@@ -11,10 +11,20 @@ struct GlassCard<Content: View>: View {
     var body: some View {
         content
             .padding(BrutalTheme.cardPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: BrutalTheme.cardCornerRadius, style: .continuous)
+                    .fill(BrutalTheme.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: BrutalTheme.cardCornerRadius, style: .continuous)
+                    .stroke(BrutalTheme.border, lineWidth: BrutalTheme.borderWidth)
+            )
+            .shadow(color: Color.black.opacity(0.04), radius: 2, x: 0, y: 2)
     }
 }
 
-/// A tinted card variant — just padding, no background.
+/// Accent-tinted card for alerts, active states, and callouts.
 struct TintedGlassCard<Content: View>: View {
     private let tint: Color
     private let content: Content
@@ -27,5 +37,14 @@ struct TintedGlassCard<Content: View>: View {
     var body: some View {
         content
             .padding(BrutalTheme.cardPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: BrutalTheme.cardCornerRadius, style: .continuous)
+                    .fill(tint.opacity(0.10))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: BrutalTheme.cardCornerRadius, style: .continuous)
+                    .stroke(tint.opacity(0.35), lineWidth: BrutalTheme.borderWidth)
+            )
     }
 }

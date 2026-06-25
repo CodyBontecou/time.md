@@ -16,6 +16,8 @@ struct TimingDetailsView: View {
     @State private var appFilterOptions: [AppUsageSummary] = []
     @State private var contextSwitches: [ContextSwitchPoint] = []
     @State private var transitions: [AppTransition] = []
+    @State private var analyticsLoadKey: String?
+    @State private var isLoadingAnalytics = false
     @State private var isLoading = true
     @State private var loadError: Error?
     @State private var selectedApp: String?
@@ -66,16 +68,13 @@ struct TimingDetailsView: View {
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Details")
-                .font(.system(size: 26, weight: .bold, design: .default))
-                .foregroundColor(BrutalTheme.textPrimary)
+                .geistPageTitle()
 
             HStack(spacing: 8) {
-                Text(filters.rangeLabel.uppercased())
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .foregroundColor(BrutalTheme.textTertiary)
-                    .tracking(0.8)
+                Text(filters.rangeLabel)
+                    .geistMetadata()
 
-                Text("--")
+                Text("—")
                     .foregroundColor(BrutalTheme.textTertiary)
 
                 Text("\(totalSessionCount) sessions")
@@ -95,16 +94,8 @@ struct TimingDetailsView: View {
                 sessionLimit = pageSize
             } label: {
                 Text("All Apps")
-                    .font(.system(size: 11, weight: selectedApp == nil ? .bold : .medium))
-                    .foregroundColor(selectedApp == nil ? .white : BrutalTheme.textSecondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(selectedApp == nil ? BrutalTheme.accent : Color.clear)
-                    )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(GeistSegmentedButtonStyle(isSelected: selectedApp == nil))
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
@@ -118,17 +109,9 @@ struct TimingDetailsView: View {
                                     .fill(BrutalTheme.color(for: appName))
                                     .frame(width: 6, height: 6)
                                 AppNameText(appName)
-                                    .font(.system(size: 11, weight: selectedApp == appName ? .bold : .medium))
-                                    .foregroundColor(selectedApp == appName ? .white : BrutalTheme.textSecondary)
                             }
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 5)
-                            .background(
-                                RoundedRectangle(cornerRadius: 6)
-                                    .fill(selectedApp == appName ? BrutalTheme.color(for: appName) : Color.clear)
-                            )
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(GeistSegmentedButtonStyle(isSelected: selectedApp == appName, tint: BrutalTheme.color(for: appName)))
                     }
                 }
             }
@@ -142,10 +125,8 @@ struct TimingDetailsView: View {
     private var timelineSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 0) {
-                Text("TIMELINE")
-                    .font(BrutalTheme.headingFont)
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .tracking(1)
+                Text(BrutalTheme.sectionLabel(1, "Timeline"))
+                    .geistSectionTitle()
                     .padding(.bottom, 12)
 
                 if rawSessions.isEmpty {
@@ -271,6 +252,18 @@ struct TimingDetailsView: View {
                 }
             }
 
+            if isLoadingAnalytics {
+                GlassCard {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text("Loading analytics…")
+                            .font(BrutalTheme.captionMono)
+                            .foregroundColor(BrutalTheme.textTertiary)
+                    }
+                }
+            }
+
             // Top transitions
             if !transitions.isEmpty {
                 GlassCard {
@@ -369,8 +362,14 @@ struct TimingDetailsView: View {
             totalSessionSeconds = details.totalSeconds
             uniqueAppCount = details.uniqueAppCount
             appFilterOptions = details.appFilterOptions
-            contextSwitches = details.contextSwitches
-            transitions = details.transitions
+            contextSwitches = []
+            transitions = []
+
+            let analyticsKey = "\(snapshot.startDate.timeIntervalSince1970)|\(snapshot.endDate.timeIntervalSince1970)|\(snapshot.granularity.rawValue)|\(snapshot.selectedApps.sorted().joined(separator: ","))|\(snapshot.selectedCategories.sorted().joined(separator: ","))|\(snapshot.selectedHeatmapCells.count)|\(snapshot.timeOfDayRanges.count)|\(snapshot.weekdayFilter.sorted().map(String.init).joined(separator: ","))|\(snapshot.minDurationSeconds ?? -1)|\(snapshot.maxDurationSeconds ?? -1)"
+            analyticsLoadKey = analyticsKey
+            Task {
+                await loadAnalytics(filters: snapshot, key: analyticsKey)
+            }
 
             if let selectedApp, !details.appFilterOptions.contains(where: { $0.appName == selectedApp }) {
                 self.selectedApp = nil
@@ -386,6 +385,26 @@ struct TimingDetailsView: View {
             #endif
         } catch {
             loadError = error
+        }
+    }
+
+    private func loadAnalytics(filters snapshot: FilterSnapshot, key: String) async {
+        isLoadingAnalytics = true
+        defer {
+            if analyticsLoadKey == key {
+                isLoadingAnalytics = false
+            }
+        }
+
+        do {
+            let analytics = try await appEnvironment.dataService.fetchDetailsAnalytics(filters: snapshot)
+            guard analyticsLoadKey == key else { return }
+            contextSwitches = analytics.contextSwitches
+            transitions = analytics.transitions
+        } catch {
+            guard analyticsLoadKey == key else { return }
+            contextSwitches = []
+            transitions = []
         }
     }
 

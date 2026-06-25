@@ -81,13 +81,10 @@ struct TimingProjectsView: View {
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Projects")
-                .font(.system(size: 26, weight: .bold, design: .default))
-                .foregroundColor(BrutalTheme.textPrimary)
+                .geistPageTitle()
 
-            Text(filters.rangeLabel.uppercased())
-                .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                .foregroundColor(BrutalTheme.textTertiary)
-                .tracking(0.8)
+            Text(filters.rangeLabel)
+                .geistMetadata()
         }
     }
 

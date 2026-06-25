@@ -31,6 +31,15 @@ protocol BrowsingHistoryServing: Sendable {
         endDate: Date
     ) async throws -> [HourlyVisitCount]
 
+    func fetchCompositeHistory(
+        browser: BrowserSource,
+        startDate: Date,
+        endDate: Date,
+        searchText: String,
+        visitsLimit: Int,
+        topDomainsLimit: Int
+    ) async throws -> BrowsingHistoryComposite
+
     func fetchPagesForDomain(
         domain: String,
         browser: BrowserSource,
@@ -40,6 +49,31 @@ protocol BrowsingHistoryServing: Sendable {
     ) async throws -> [PageSummary]
 
     func availableBrowsers() -> [BrowserSource]
+}
+
+extension BrowsingHistoryServing {
+    func fetchCompositeHistory(
+        browser: BrowserSource,
+        startDate: Date,
+        endDate: Date,
+        searchText: String,
+        visitsLimit: Int,
+        topDomainsLimit: Int
+    ) async throws -> BrowsingHistoryComposite {
+        async let visits = visitsLimit > 0
+            ? fetchVisits(browser: browser, startDate: startDate, endDate: endDate, searchText: searchText, limit: visitsLimit)
+            : []
+        async let domains = fetchTopDomains(browser: browser, startDate: startDate, endDate: endDate, limit: topDomainsLimit)
+        async let daily = fetchDailyVisitCounts(browser: browser, startDate: startDate, endDate: endDate)
+        async let hourly = fetchHourlyVisitCounts(browser: browser, startDate: startDate, endDate: endDate)
+
+        return try await BrowsingHistoryComposite(
+            visits: visits,
+            topDomains: domains,
+            dailyCounts: daily,
+            hourlyCounts: hourly
+        )
+    }
 }
 
 // MARK: - Errors
@@ -484,6 +518,136 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         return (0..<24).map { hour in
             HourlyVisitCount(hour: hour, visitCount: merged[hour] ?? 0)
         }
+    }
+
+    // MARK: - Fetch composite history
+
+    func fetchCompositeHistory(
+        browser: BrowserSource,
+        startDate: Date,
+        endDate: Date,
+        searchText: String,
+        visitsLimit: Int,
+        topDomainsLimit: Int
+    ) async throws -> BrowsingHistoryComposite {
+        if WebHistoryArchiveStore.isEnabled {
+            scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
+
+            async let domains = fetchArchivedTopDomains(
+                browser: browser,
+                startDate: startDate,
+                endDate: endDate,
+                limit: max(topDomainsLimit, 0)
+            )
+            async let daily = fetchArchivedDailyVisitCounts(
+                browser: browser,
+                startDate: startDate,
+                endDate: endDate
+            )
+            async let hourly = fetchArchivedHourlyVisitCounts(
+                browser: browser,
+                startDate: startDate,
+                endDate: endDate
+            )
+
+            let visits: [BrowsingVisit]
+            if visitsLimit > 0 {
+                visits = try await fetchArchivedVisits(
+                    browser: browser,
+                    startDate: startDate,
+                    endDate: endDate,
+                    searchText: searchText,
+                    limit: visitsLimit
+                )
+            } else {
+                visits = []
+            }
+
+            return try await BrowsingHistoryComposite(
+                visits: visits,
+                topDomains: domains,
+                dailyCounts: daily,
+                hourlyCounts: hourly
+            )
+        }
+
+        var allVisits: [BrowsingVisit] = []
+        var mergedDomains: [String: (count: Int, duration: Double?, lastVisit: Date)] = [:]
+        var mergedDaily: [String: Int] = [:]
+        var mergedHourly: [Int: Int] = [:]
+        let formatter = Self.dayFormatter()
+
+        for source in resolveBrowsers(browser) {
+            let data = try await fetchCompositeFromBrowser(
+                source,
+                startDate: startDate,
+                endDate: endDate,
+                searchText: searchText,
+                visitsLimit: visitsLimit,
+                topDomainsLimit: 500
+            )
+
+            allVisits.append(contentsOf: data.visits)
+
+            for domain in data.topDomains {
+                if var existing = mergedDomains[domain.domain] {
+                    existing.count += domain.visitCount
+                    if let duration = domain.totalDurationSeconds {
+                        existing.duration = (existing.duration ?? 0) + duration
+                    }
+                    if domain.lastVisitTime > existing.lastVisit {
+                        existing.lastVisit = domain.lastVisitTime
+                    }
+                    mergedDomains[domain.domain] = existing
+                } else {
+                    mergedDomains[domain.domain] = (domain.visitCount, domain.totalDurationSeconds, domain.lastVisitTime)
+                }
+            }
+
+            for count in data.dailyCounts {
+                let key = formatter.string(from: count.date)
+                mergedDaily[key, default: 0] += count.visitCount
+            }
+
+            for count in data.hourlyCounts {
+                mergedHourly[count.hour, default: 0] += count.visitCount
+            }
+        }
+
+        allVisits.sort { $0.visitTime > $1.visitTime }
+        if visitsLimit >= 0, allVisits.count > visitsLimit {
+            allVisits = Array(allVisits.prefix(visitsLimit))
+        }
+
+        let domains = mergedDomains.map { domain, values in
+            DomainSummary(
+                domain: domain,
+                visitCount: values.count,
+                totalDurationSeconds: values.duration,
+                lastVisitTime: values.lastVisit
+            )
+        }
+        .sorted { $0.visitCount > $1.visitCount }
+        .prefix(max(topDomainsLimit, 0))
+        .map { $0 }
+
+        let daily = mergedDaily.compactMap { entry -> DailyVisitCount? in
+            let (key, count) = entry
+            guard let date = formatter.date(from: key) else { return nil }
+            return DailyVisitCount(date: date, visitCount: count)
+        }
+        .sorted { $0.date < $1.date }
+
+        let hourly = (0..<24).map { hour in
+            HourlyVisitCount(hour: hour, visitCount: mergedHourly[hour] ?? 0)
+        }
+
+        return BrowsingHistoryComposite(
+            visits: visitsLimit > 0 ? allVisits : [],
+            topDomains: domains,
+            dailyCounts: daily,
+            hourlyCounts: hourly
+        )
     }
 
     // MARK: - Fetch pages for domain
@@ -1747,6 +1911,64 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
     }
 
     // MARK: - Dispatcher methods (run on background thread to avoid blocking UI)
+
+    private func fetchCompositeFromBrowser(
+        _ browser: BrowserSource,
+        startDate: Date,
+        endDate: Date,
+        searchText: String,
+        visitsLimit: Int,
+        topDomainsLimit: Int
+    ) async throws -> BrowsingHistoryComposite {
+        try await Task.detached(priority: .userInitiated) { [self] in
+            let visits: [BrowsingVisit]
+            if visitsLimit > 0 {
+                switch browser {
+                case .safari:
+                    visits = try fetchVisitsFromSafari(startDate: startDate, endDate: endDate, searchText: searchText, limit: visitsLimit)
+                case .firefox:
+                    visits = try fetchVisitsFromFirefox(startDate: startDate, endDate: endDate, searchText: searchText, limit: visitsLimit)
+                case .chrome, .arc, .brave, .edge:
+                    visits = try fetchVisitsFromChromium(browser: browser, startDate: startDate, endDate: endDate, searchText: searchText, limit: visitsLimit)
+                case .all:
+                    visits = []
+                }
+            } else {
+                visits = []
+            }
+
+            let topDomains: [DomainSummary]
+            let dailyCounts: [DailyVisitCount]
+            let hourlyCounts: [HourlyVisitCount]
+
+            let domainLimit = max(topDomainsLimit, 0)
+            switch browser {
+            case .safari:
+                topDomains = try fetchTopDomainsFromSafari(startDate: startDate, endDate: endDate, limit: domainLimit)
+                dailyCounts = try fetchDailyCountsFromSafari(startDate: startDate, endDate: endDate)
+                hourlyCounts = try fetchHourlyCountsFromSafari(startDate: startDate, endDate: endDate)
+            case .firefox:
+                topDomains = try fetchTopDomainsFromFirefox(startDate: startDate, endDate: endDate, limit: domainLimit)
+                dailyCounts = try fetchDailyCountsFromFirefox(startDate: startDate, endDate: endDate)
+                hourlyCounts = try fetchHourlyCountsFromFirefox(startDate: startDate, endDate: endDate)
+            case .chrome, .arc, .brave, .edge:
+                topDomains = try fetchTopDomainsFromChromium(browser: browser, startDate: startDate, endDate: endDate, limit: domainLimit)
+                dailyCounts = try fetchDailyCountsFromChromium(browser: browser, startDate: startDate, endDate: endDate)
+                hourlyCounts = try fetchHourlyCountsFromChromium(browser: browser, startDate: startDate, endDate: endDate)
+            case .all:
+                topDomains = []
+                dailyCounts = []
+                hourlyCounts = []
+            }
+
+            return BrowsingHistoryComposite(
+                visits: visits,
+                topDomains: topDomains,
+                dailyCounts: dailyCounts,
+                hourlyCounts: hourlyCounts
+            )
+        }.value
+    }
 
     private func fetchVisitsFromBrowser(
         _ browser: BrowserSource, startDate: Date, endDate: Date,

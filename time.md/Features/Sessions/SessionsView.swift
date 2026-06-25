@@ -30,12 +30,22 @@ struct SessionsView: View {
     @Environment(\.appNameDisplayMode) private var appNameDisplayMode
     @State private var buckets: [SessionBucket] = []
     @State private var hourlyUsage: [HourlyAppUsage] = []
+    @State private var hourlyTotals: [(hour: Int, totalSeconds: Double)] = []
+    @State private var top5HourlyApps: [String] = []
+    @State private var hourlyUsageForTopApps: [HourlyAppUsage] = []
     @State private var contextSwitches: [ContextSwitchPoint] = []
+    @State private var hourlyContextSwitches: [(hour: Int, avgSwitches: Double)] = []
     @State private var appTransitions: [AppTransition] = []
     @State private var loadError: Error?
     @State private var hoveredBucketLabel: String?
     @State private var selectedBucketLabel: String?
     @State private var chartMode: SessionChartMode = .typicalDay
+
+    private static let hourFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "ha"
+        return formatter
+    }()
     
     // Loading state
     @State private var isLoading = true
@@ -44,24 +54,6 @@ struct SessionsView: View {
     /// Show skeleton only on initial load, not on subsequent filter changes
     private var showSkeleton: Bool {
         isLoading && !hasLoadedOnce
-    }
-
-    // Aggregated hourly totals for "typical day"
-    private var hourlyTotals: [(hour: Int, totalSeconds: Double)] {
-        var dict: [Int: Double] = [:]
-        for entry in hourlyUsage {
-            dict[entry.hour, default: 0] += entry.totalSeconds
-        }
-        return (0...23).map { (hour: $0, totalSeconds: dict[$0] ?? 0) }
-    }
-
-    // Top 5 apps per hour for stacked view
-    private var top5HourlyApps: [String] {
-        var totals: [String: Double] = [:]
-        for entry in hourlyUsage {
-            totals[entry.appName, default: 0] += entry.totalSeconds
-        }
-        return totals.sorted { $0.value > $1.value }.prefix(5).map(\.key)
     }
 
     // Use deterministic colors from BrutalTheme
@@ -299,9 +291,7 @@ struct SessionsView: View {
                             .font(.system(size: 11, weight: .medium))
                             .foregroundColor(BrutalTheme.textTertiary)
 
-                        let filtered = hourlyUsage.filter { top5HourlyApps.contains($0.appName) }
-
-                        Chart(filtered) { entry in
+                        Chart(hourlyUsageForTopApps) { entry in
                             BarMark(
                                 x: .value("Hour", hourLabel(entry.hour)),
                                 y: .value("Seconds", entry.totalSeconds)
@@ -360,19 +350,6 @@ struct SessionsView: View {
     }
 
     // MARK: - Context Switching
-
-    /// Aggregate context switches: total per hour across all days
-    private var hourlyContextSwitches: [(hour: Int, avgSwitches: Double)] {
-        var hourTotals: [Int: [Int]] = [:]
-        for point in contextSwitches {
-            hourTotals[point.hour, default: []].append(point.switchCount)
-        }
-        return (0...23).map { hour in
-            let values = hourTotals[hour] ?? []
-            let avg = values.isEmpty ? 0 : Double(values.reduce(0, +)) / Double(values.count)
-            return (hour: hour, avgSwitches: avg)
-        }
-    }
 
     private var contextSwitchingSection: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -579,12 +556,41 @@ struct SessionsView: View {
     }
 
     private func hourLabel(_ hour: Int) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "ha"
         var components = DateComponents()
         components.hour = hour
         let date = Calendar.current.date(from: components) ?? .now
-        return formatter.string(from: date).lowercased()
+        return Self.hourFormatter.string(from: date).lowercased()
+    }
+
+    private func refreshHourlyUsageDerivedData() {
+        var hourly: [Int: Double] = [:]
+        var appTotals: [String: Double] = [:]
+        for entry in hourlyUsage {
+            hourly[entry.hour, default: 0] += entry.totalSeconds
+            appTotals[entry.appName, default: 0] += entry.totalSeconds
+        }
+
+        let topApps = appTotals.sorted { $0.value > $1.value }.prefix(5).map(\.key)
+        hourlyTotals = (0...23).map { (hour: $0, totalSeconds: hourly[$0] ?? 0) }
+        top5HourlyApps = topApps
+        hourlyUsageForTopApps = hourlyUsage.filter { topApps.contains($0.appName) }
+    }
+
+    private func refreshContextSwitchDerivedData() {
+        var hourTotals: [Int: [Int]] = [:]
+        for point in contextSwitches {
+            hourTotals[point.hour, default: []].append(point.switchCount)
+        }
+        hourlyContextSwitches = (0...23).map { hour in
+            let values = hourTotals[hour] ?? []
+            let avg = values.isEmpty ? 0 : Double(values.reduce(0, +)) / Double(values.count)
+            return (hour: hour, avgSwitches: avg)
+        }
+    }
+
+    private func refreshDerivedData() {
+        refreshHourlyUsageDerivedData()
+        refreshContextSwitchDerivedData()
     }
 
     private func load() async {
@@ -609,6 +615,7 @@ struct SessionsView: View {
             hourlyUsage = try await hourlyFetch
             contextSwitches = try await switchesFetch
             appTransitions = try await transitionsFetch
+            refreshDerivedData()
 
             #if os(macOS)
             let appIDs = Array(Set(hourlyUsage.map(\.appName) + appTransitions.flatMap { [$0.fromApp, $0.toApp] }))
@@ -620,6 +627,7 @@ struct SessionsView: View {
             hourlyUsage = []
             contextSwitches = []
             appTransitions = []
+            refreshDerivedData()
         }
     }
 }

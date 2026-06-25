@@ -147,6 +147,35 @@ enum BlockRuleStore {
         try fetchRules().first { $0.id == id }
     }
 
+    static func hasEnabledDomainNetworkRules() throws -> Bool {
+        let database = try openDatabase(readOnly: true)
+        defer { sqlite3_close(database.handle) }
+
+        let sql = """
+        SELECT 1
+        FROM block_rules
+        WHERE enabled = 1
+          AND target_type = ?
+          AND enforcement_mode = ?
+        LIMIT 1
+        """
+
+        var statementPointer: OpaquePointer?
+        guard sqlite3_prepare_v2(database.handle, sql, -1, &statementPointer, nil) == SQLITE_OK,
+              let statement = statementPointer else {
+            throw ScreenTimeDataError.sqlite(path: database.path, message: sqliteMessage(db: database.handle))
+        }
+        defer { sqlite3_finalize(statement) }
+
+        bindText(statement, 1, BlockTargetType.domain.rawValue)
+        bindText(statement, 2, BlockEnforcementMode.domainNetwork.rawValue)
+
+        let step = sqlite3_step(statement)
+        if step == SQLITE_ROW { return true }
+        if step == SQLITE_DONE { return false }
+        throw ScreenTimeDataError.sqlite(path: database.path, message: sqliteMessage(db: database.handle))
+    }
+
     // MARK: - State
 
     static func fetchStates() throws -> [BlockState] {
@@ -416,6 +445,7 @@ private extension BlockRuleStore {
 
         CREATE INDEX IF NOT EXISTS idx_block_rules_target ON block_rules(target_type, target_value);
         CREATE INDEX IF NOT EXISTS idx_block_rules_enabled ON block_rules(enabled);
+        CREATE INDEX IF NOT EXISTS idx_block_rules_enabled_domain_enforcement ON block_rules(enabled, target_type, enforcement_mode);
         CREATE INDEX IF NOT EXISTS idx_block_states_blocked_until ON block_states(blocked_until);
         CREATE INDEX IF NOT EXISTS idx_block_audit_timestamp ON block_audit_events(timestamp);
         """

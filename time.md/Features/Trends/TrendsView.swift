@@ -25,11 +25,37 @@ struct TrendsView: View {
     @State private var trend: [TrendPoint] = []
     @State private var dailyBreakdown: [DailyAppBreakdown] = []
     @State private var hourlyAppData: [HourlyAppUsage] = []
+    @State private var top5Apps: [String] = []
+    @State private var appsForSelectedHour: [HourlyAppUsage] = []
     @State private var loadError: Error?
     @State private var hoveredDate: Date?
     @State private var selectedDate: Date?
     @State private var brushedRange: ClosedRange<Date>?
     @State private var chartMode: TrendChartMode = .total
+
+    private static let hourlySelectionFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "h:mm a"
+        return formatter
+    }()
+
+    private static let mediumDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        return formatter
+    }()
+
+    private static let hourlyAxisFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "ha"
+        return formatter
+    }()
+
+    private static let dayAxisFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMM d"
+        return formatter
+    }()
     
     // Loading state
     @State private var isLoading = true
@@ -52,25 +78,6 @@ struct TrendsView: View {
         return Calendar.current.component(.hour, from: date)
     }
     
-    /// Apps used during the selected hour, sorted by duration
-    private var appsForSelectedHour: [HourlyAppUsage] {
-        guard let hour = selectedHour else { return [] }
-        return hourlyAppData
-            .filter { $0.hour == hour }
-            .sorted { $0.totalSeconds > $1.totalSeconds }
-    }
-
-    // Computed: top 5 app names for stacked chart
-    private var top5Apps: [String] {
-        var totals: [String: Double] = [:]
-        for entry in dailyBreakdown {
-            totals[entry.appName, default: 0] += entry.totalSeconds
-        }
-        return totals.sorted { $0.value > $1.value }
-            .prefix(5)
-            .map(\.key)
-    }
-
     /// Deterministic color for an app name — consistent across all charts.
     private func colorForApp(_ app: String) -> Color {
         BrutalTheme.color(for: app, in: top5Apps)
@@ -280,6 +287,9 @@ struct TrendsView: View {
         .scrollIndicators(.never)
         .task(id: reloadKey) {
             await loadTrend()
+        }
+        .onChange(of: selectedHour) { _, _ in
+            refreshAppsForSelectedHour()
         }
     }
 
@@ -550,37 +560,52 @@ struct TrendsView: View {
     }
 
     private func label(for date: Date) -> String {
-        let formatter = DateFormatter()
         if isHourlyMode {
             // Show exact time with minutes for precise selection
-            formatter.dateFormat = "h:mm a"
+            return Self.hourlySelectionFormatter.string(from: date)
         } else {
-            formatter.dateStyle = .medium
+            return Self.mediumDateFormatter.string(from: date)
         }
-        return formatter.string(from: date)
     }
     
     /// Label showing the hour range for the breakdown (e.g., "7:00 AM - 8:00 AM")
     private func hourRangeLabel(for date: Date) -> String {
         let calendar = Calendar.current
         let hour = calendar.component(.hour, from: date)
-        let formatter = DateFormatter()
-        formatter.dateFormat = "h:mm a"
         
         let hourStart = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: date) ?? date
         let hourEnd = calendar.date(bySettingHour: hour, minute: 59, second: 59, of: date) ?? date
         
-        return "\(formatter.string(from: hourStart)) – \(formatter.string(from: hourEnd))"
+        return "\(Self.hourlySelectionFormatter.string(from: hourStart)) – \(Self.hourlySelectionFormatter.string(from: hourEnd))"
     }
 
     private func shortAxisLabel(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        if isHourlyMode {
-            formatter.dateFormat = "ha"
-        } else {
-            formatter.dateFormat = "MMM d"
+        (isHourlyMode ? Self.hourlyAxisFormatter : Self.dayAxisFormatter).string(from: date)
+    }
+
+    private func refreshTopApps() {
+        var totals: [String: Double] = [:]
+        for entry in dailyBreakdown {
+            totals[entry.appName, default: 0] += entry.totalSeconds
         }
-        return formatter.string(from: date)
+        top5Apps = totals.sorted { $0.value > $1.value }
+            .prefix(5)
+            .map(\.key)
+    }
+
+    private func refreshAppsForSelectedHour() {
+        guard let hour = selectedHour else {
+            appsForSelectedHour = []
+            return
+        }
+        appsForSelectedHour = hourlyAppData
+            .filter { $0.hour == hour }
+            .sorted { $0.totalSeconds > $1.totalSeconds }
+    }
+
+    private func refreshDerivedData() {
+        refreshTopApps()
+        refreshAppsForSelectedHour()
     }
 
     private func loadTrend() async {
@@ -597,11 +622,13 @@ struct TrendsView: View {
             // Clear selection when data changes
             selectedDate = nil
             hoveredDate = nil
+            appsForSelectedHour = []
 
             let trendData = try await appEnvironment.dataService.fetchTrendData(filters: snapshot, topN: 5)
             trend = trendData.trend
             dailyBreakdown = trendData.dailyBreakdown
             hourlyAppData = trendData.hourlyAppData
+            refreshDerivedData()
 
             #if os(macOS)
             AppIconProvider.shared.preload(
@@ -615,6 +642,7 @@ struct TrendsView: View {
             trend = []
             dailyBreakdown = []
             hourlyAppData = []
+            refreshDerivedData()
         }
     }
 }

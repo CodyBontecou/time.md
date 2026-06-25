@@ -86,6 +86,7 @@ struct CalendarWeekTimelineView: View {
     @State private var weekAppColors: [String: Color] = [:]
     @State private var loadError: Error?
     @State private var selectedBlockKey: BlockSelectionKey?
+    @State private var selectedDetail: (block: ScreenTimeBlock, color: Color, date: Date, hourly: [Int: Double], weekly: [Date: Double])?
     
     // Loading state - start true so skeleton shows immediately
     @State private var isLoading = true
@@ -100,6 +101,12 @@ struct CalendarWeekTimelineView: View {
     private let timeColWidth: CGFloat = 56
     private let sidebarWidth: CGFloat = 260
 
+    private static let weekdayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "EEE"
+        return formatter
+    }()
+
     // MARK: Computed
 
     private var weekStart: Date {
@@ -111,18 +118,6 @@ struct CalendarWeekTimelineView: View {
 
     private var weekDays: [Date] {
         (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: weekStart) }
-    }
-
-    /// Resolved detail info for the currently selected block.
-    private var selectedDetail: (block: ScreenTimeBlock, color: Color, date: Date, hourly: [Int: Double], weekly: [Date: Double])? {
-        guard let key = selectedBlockKey else { return nil }
-        for (day, blocks) in weekBlocks {
-            if let block = blocks.first(where: { key.matches($0, on: day) }) {
-                let color = weekAppColors[block.appName] ?? block.color
-                return (block, color, day, hourlyBreakdownForApp(block.appName, on: day), weeklyTotalsForApp(block.appName))
-            }
-        }
-        return nil
     }
 
     // MARK: Body
@@ -165,6 +160,9 @@ struct CalendarWeekTimelineView: View {
         .task(id: weekStart) {
             await loadWeekData()
         }
+        .onChange(of: selectedBlockKey) { _, _ in
+            refreshSelectedDetail()
+        }
     }
 
     // MARK: Day Headers
@@ -188,9 +186,7 @@ struct CalendarWeekTimelineView: View {
     private func dayHeaderCell(for day: Date) -> some View {
         let isToday = cal.isDateInToday(day)
         let dayNum = cal.component(.day, from: day)
-        let f = DateFormatter()
-        f.dateFormat = "EEE"
-        let weekday = f.string(from: day).uppercased()
+        let weekday = Self.weekdayFormatter.string(from: day).uppercased()
         let dayData = weeklyData[cal.startOfDay(for: day)] ?? []
         let totalSeconds = dayData.reduce(0) { $0 + $1.totalSeconds }
 
@@ -340,6 +336,23 @@ struct CalendarWeekTimelineView: View {
             .offset(y: y)
     }
 
+    // MARK: Derived Data
+
+    private func refreshSelectedDetail() {
+        guard let key = selectedBlockKey else {
+            selectedDetail = nil
+            return
+        }
+        for (day, blocks) in weekBlocks {
+            if let block = blocks.first(where: { key.matches($0, on: day) }) {
+                let color = weekAppColors[block.appName] ?? block.color
+                selectedDetail = (block, color, day, hourlyBreakdownForApp(block.appName, on: day), weeklyTotalsForApp(block.appName))
+                return
+            }
+        }
+        selectedDetail = nil
+    }
+
     // MARK: Data Helpers
 
     private func hourlyBreakdownForApp(_ appName: String, on day: Date) -> [Int: Double] {
@@ -390,6 +403,7 @@ struct CalendarWeekTimelineView: View {
             weeklyData = [:]
             weekBlocks = [:]
             weekAppColors = [:]
+            refreshSelectedDetail()
             return
         }
 
@@ -409,6 +423,7 @@ struct CalendarWeekTimelineView: View {
             blocks[day] = CalendarBlockBuilder.buildBlocksWithActualTimes(hourlyData: hourlyData, sessions: sessions, colors: weekAppColors)
         }
         weekBlocks = blocks
+        refreshSelectedDetail()
 
         #if os(macOS)
         AppIconProvider.shared.preload(bundleIDs: Array(weekAppColors.keys), size: 20, limit: 40)

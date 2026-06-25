@@ -9,6 +9,7 @@ struct CalendarMonthGridView: View {
     @Environment(\.appEnvironment) private var appEnvironment
     @State private var dailyTotals: [Date: Double] = [:]
     @State private var dailyApps: [Date: [DailyAppBreakdown]] = [:]
+    @State private var orderedAppNames: [String] = []
     @State private var loadError: Error?
     
     // Loading state - start true so skeleton shows immediately
@@ -46,19 +47,6 @@ struct CalendarMonthGridView: View {
 
     private var weekCount: Int {
         calendarDays.count / 7
-    }
-
-    /// Top app names (by total usage this month) for consistent color assignment.
-    /// Uses alphabetical tiebreaker so colors are stable when usage values are equal.
-    private var orderedAppNames: [String] {
-        var totals: [String: Double] = [:]
-        for apps in dailyApps.values {
-            for app in apps { totals[app.appName, default: 0] += app.totalSeconds }
-        }
-        return totals.sorted {
-            if $0.value != $1.value { return $0.value > $1.value }
-            return $0.key < $1.key
-        }.map(\.key)
     }
 
     // MARK: Body
@@ -237,6 +225,19 @@ struct CalendarMonthGridView: View {
         return "month-\(c.year ?? 0)-\(c.month ?? 0)"
     }
 
+    // MARK: Derived Data
+
+    private func refreshOrderedAppNames() {
+        var totals: [String: Double] = [:]
+        for apps in dailyApps.values {
+            for app in apps { totals[app.appName, default: 0] += app.totalSeconds }
+        }
+        orderedAppNames = totals.sorted {
+            if $0.value != $1.value { return $0.value > $1.value }
+            return $0.key < $1.key
+        }.map(\.key)
+    }
+
     // MARK: Data Loading
 
     private func loadMonthData() async {
@@ -264,6 +265,7 @@ struct CalendarMonthGridView: View {
             let monthData = try await appEnvironment.dataService.fetchCalendarMonthData(filters: snapshot, topN: 10)
             dailyTotals = monthData.dailyTotals
             dailyApps = monthData.dailyApps
+            refreshOrderedAppNames()
 
             #if os(macOS)
             AppIconProvider.shared.preload(
@@ -276,6 +278,7 @@ struct CalendarMonthGridView: View {
             loadError = error
             dailyTotals = [:]
             dailyApps = [:]
+            refreshOrderedAppNames()
         }
     }
 }

@@ -54,9 +54,16 @@ final class InputEventTracker: @unchecked Sendable {
     private var flushTimer: DispatchSourceTimer?
     private var hotkeyMonitor: Any?
 
+    private static let maxKeystrokeBufferEvents = 5_000
+    private static let maxMouseBufferEvents = 10_000
+    private static let mouseMoveSampleInterval: TimeInterval = 0.05 // ~20 Hz max
+    private static let mouseMoveMinimumDistanceSquared: Double = 16 // 4 px
+
     private var bufferLock = os_unfair_lock_s()
     private var keystrokeBuffer: [PendingKeystroke] = []
     private var mouseBuffer: [PendingMouseEvent] = []
+    private var lastMouseMoveSampleTimestamp: Double?
+    private var lastMouseMoveSamplePoint: CGPoint?
 
     /// Set on the tap-installation thread, read on the flush thread.
     /// Guarded by `bufferLock`.
@@ -258,7 +265,9 @@ final class InputEventTracker: @unchecked Sendable {
                 char: storedChar
             )
             os_unfair_lock_lock(&bufferLock)
-            keystrokeBuffer.append(pending)
+            if keystrokeBuffer.count < Self.maxKeystrokeBufferEvents {
+                keystrokeBuffer.append(pending)
+            }
             os_unfair_lock_unlock(&bufferLock)
 
         case .mouseMoved, .leftMouseDragged, .rightMouseDragged,
@@ -311,12 +320,49 @@ final class InputEventTracker: @unchecked Sendable {
                 scrollDY: dy
             )
             os_unfair_lock_lock(&bufferLock)
-            mouseBuffer.append(pending)
+            if type == .mouseMoved,
+               !shouldCaptureMouseMoveLocked(now: now, location: location) {
+                os_unfair_lock_unlock(&bufferLock)
+                return
+            }
+            appendMouseEventLocked(pending, prioritizingNonMove: type != .mouseMoved)
             os_unfair_lock_unlock(&bufferLock)
 
         default:
             break
         }
+    }
+
+    private func shouldCaptureMouseMoveLocked(now: Double, location: CGPoint) -> Bool {
+        guard let lastTimestamp = lastMouseMoveSampleTimestamp,
+              let lastPoint = lastMouseMoveSamplePoint else {
+            lastMouseMoveSampleTimestamp = now
+            lastMouseMoveSamplePoint = location
+            return true
+        }
+
+        guard now - lastTimestamp >= Self.mouseMoveSampleInterval else { return false }
+
+        let dx = Double(location.x - lastPoint.x)
+        let dy = Double(location.y - lastPoint.y)
+        guard dx * dx + dy * dy >= Self.mouseMoveMinimumDistanceSquared else { return false }
+
+        lastMouseMoveSampleTimestamp = now
+        lastMouseMoveSamplePoint = location
+        return true
+    }
+
+    private func appendMouseEventLocked(_ event: PendingMouseEvent, prioritizingNonMove: Bool) {
+        if mouseBuffer.count < Self.maxMouseBufferEvents {
+            mouseBuffer.append(event)
+            return
+        }
+
+        // Preserve clicks/scrolls/drags over sampled move points when the cap is hit.
+        guard prioritizingNonMove,
+              let moveIndex = mouseBuffer.firstIndex(where: { $0.kind == 0 }) else { return }
+        mouseBuffer.remove(at: moveIndex)
+        mouseBuffer.append(event)
     }
 
     // MARK: - Flush

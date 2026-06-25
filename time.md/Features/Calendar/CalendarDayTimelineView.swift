@@ -150,8 +150,12 @@ struct CalendarDayTimelineView: View {
     @State private var dailyTotals: [Date: Double] = [:]
     @State private var loadError: Error?
     @State private var selectedBlockKey: BlockSelectionKey?
+    @State private var selectedDetail: (block: ScreenTimeBlock, color: Color)?
     @State private var hoveredBlockID: String?
     @State private var filteredApps: Set<String> = []  // Empty means show all
+    @State private var topApps: [(name: String, seconds: Double)] = []
+    @State private var totalDaySeconds: Double = 0
+    @State private var displayedBlocks: [ScreenTimeBlock] = []
     
     // Loading state - start true so skeleton shows immediately
     @State private var isLoading = true
@@ -166,21 +170,17 @@ struct CalendarDayTimelineView: View {
     private let timeColWidth: CGFloat = 56
     private let sidebarWidth: CGFloat = 240
 
-    private var totalDaySeconds: Double {
-        hourlyData.reduce(0) { $0 + $1.totalSeconds }
-    }
+    private static let dayNameFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "EEEE"
+        return formatter
+    }()
 
-    private var topApps: [(name: String, seconds: Double)] {
-        var byApp: [String: Double] = [:]
-        for entry in hourlyData { byApp[entry.appName, default: 0] += entry.totalSeconds }
-        return byApp.sorted { $0.value > $1.value }.map { ($0.key, $0.value) }
-    }
-
-    /// Blocks filtered by selected apps (empty = show all)
-    private var displayedBlocks: [ScreenTimeBlock] {
-        if filteredApps.isEmpty { return blocks }
-        return blocks.filter { filteredApps.contains($0.appName) }
-    }
+    private static let monthYearFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMMM yyyy"
+        return formatter
+    }()
 
     private var daysWithData: Set<Int> {
         Set(dailyTotals.compactMap { (date, secs) -> Int? in
@@ -191,26 +191,16 @@ struct CalendarDayTimelineView: View {
         })
     }
 
-    /// Resolved detail for selected block.
-    private var selectedDetail: (block: ScreenTimeBlock, color: Color)? {
-        guard let key = selectedBlockKey else { return nil }
-        if let block = blocks.first(where: { key.matches($0, on: date) }) {
-            let color = appColors[block.appName] ?? block.color
-            return (block, color)
-        }
-        return nil
-    }
-
     // MARK: Date display
 
     private var dayNumber: String { "\(cal.component(.day, from: date))" }
 
     private var dayName: String {
-        let f = DateFormatter(); f.dateFormat = "EEEE"; return f.string(from: date)
+        Self.dayNameFormatter.string(from: date)
     }
 
     private var monthYear: String {
-        let f = DateFormatter(); f.dateFormat = "MMMM yyyy"; return f.string(from: date)
+        Self.monthYearFormatter.string(from: date)
     }
 
     // MARK: Body
@@ -249,6 +239,14 @@ struct CalendarDayTimelineView: View {
             // Clear selection and filter when navigating days
             selectedBlockKey = nil
             filteredApps = []
+            refreshDisplayedBlocks()
+            refreshSelectedDetail()
+        }
+        .onChange(of: filteredApps) { _, _ in
+            refreshDisplayedBlocks()
+        }
+        .onChange(of: selectedBlockKey) { _, _ in
+            refreshSelectedDetail()
         }
     }
 
@@ -539,6 +537,46 @@ struct CalendarDayTimelineView: View {
         return (yOffset, height)
     }
 
+    // MARK: Derived Data
+
+    private func refreshTopApps() {
+        var byApp: [String: Double] = [:]
+        var total: Double = 0
+        for entry in hourlyData {
+            byApp[entry.appName, default: 0] += entry.totalSeconds
+            total += entry.totalSeconds
+        }
+        topApps = byApp.sorted { $0.value > $1.value }.map { ($0.key, $0.value) }
+        totalDaySeconds = total
+    }
+
+    private func refreshDisplayedBlocks() {
+        if filteredApps.isEmpty {
+            displayedBlocks = blocks
+        } else {
+            displayedBlocks = blocks.filter { filteredApps.contains($0.appName) }
+        }
+    }
+
+    private func refreshSelectedDetail() {
+        guard let key = selectedBlockKey else {
+            selectedDetail = nil
+            return
+        }
+        if let block = blocks.first(where: { key.matches($0, on: date) }) {
+            let color = appColors[block.appName] ?? block.color
+            selectedDetail = (block, color)
+        } else {
+            selectedDetail = nil
+        }
+    }
+
+    private func refreshDerivedData() {
+        refreshTopApps()
+        refreshDisplayedBlocks()
+        refreshSelectedDetail()
+    }
+
     // MARK: Data Helpers
 
     private func hourlyBreakdownForApp(_ appName: String) -> [Int: Double] {
@@ -583,11 +621,13 @@ struct CalendarDayTimelineView: View {
             
             // Build blocks using hourly data for totals, sessions for actual times
             blocks = CalendarBlockBuilder.buildBlocksWithActualTimes(hourlyData: dayData.hourlyData, sessions: dayData.sessions, colors: appColors)
+            refreshDerivedData()
         } catch {
             loadError = error
             hourlyData = []
             blocks = []
             appColors = [:]
+            refreshDerivedData()
         }
     }
 

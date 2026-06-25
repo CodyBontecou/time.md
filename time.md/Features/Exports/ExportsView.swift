@@ -50,6 +50,7 @@ struct ExportsView: View {
     @State private var scheduleMinute: Int = 0
     @State private var scheduleRange: RelativeDateRange = .yesterday
     @State private var isRunningScheduleNow = false
+    @State private var hydratedAutomationState: ExportAutomationFormState?
 
     var body: some View {
         ScrollView {
@@ -96,36 +97,57 @@ struct ExportsView: View {
         }
         .task {
             hydrateScheduleStateFromStore()
-            persistAutoSaveSettings()
             await loadAvailableData()
         }
-        .onChange(of: selectedFormat) { _, _ in persistAutoSaveSettings() }
-        .onChange(of: sectionSelection) { _, _ in persistAutoSaveSettings() }
-        .onChange(of: scheduleRange) { _, _ in persistAutoSaveSettings() }
+        .onChange(of: selectedFormat) { _, _ in persistAutoSaveSettingsIfUserConfigured() }
+        .onChange(of: sectionSelection) { _, _ in persistAutoSaveSettingsIfUserConfigured() }
+        .onChange(of: scheduleRange) { _, _ in persistAutoSaveSettingsIfUserConfigured() }
     }
 
     private func hydrateScheduleStateFromStore() {
+        let state: ExportAutomationFormState
         if let schedule = scheduleStore.schedule {
-            applyAutomationFormState(ExportAutomationFormState(schedule: schedule))
-            return
+            state = ExportAutomationFormState(schedule: schedule)
+        } else {
+            let settings = ExportSettings.load()
+            state = ExportAutomationFormState(
+                selectedFormat: settings.resolvedAutoSaveExportFormat,
+                sectionSelection: settings.resolvedAutoSaveExportSections,
+                scheduleRange: settings.resolvedAutoSaveRelativeDateRange
+            )
         }
 
-        let settings = ExportSettings.load()
-        let state = ExportAutomationFormState(
-            selectedFormat: settings.resolvedAutoSaveExportFormat,
-            sectionSelection: settings.resolvedAutoSaveExportSections,
-            scheduleRange: settings.resolvedAutoSaveRelativeDateRange
-        )
         applyAutomationFormState(state)
+        hydratedAutomationState = state
     }
 
-    private func persistAutoSaveSettings() {
+    private var currentAutomationFormState: ExportAutomationFormState {
+        ExportAutomationFormState(
+            selectedFormat: selectedFormat,
+            sectionSelection: sectionSelection,
+            exportMode: exportMode,
+            scheduleHour: scheduleHour,
+            scheduleMinute: scheduleMinute,
+            scheduleRange: scheduleRange
+        )
+    }
+
+    private func persistAutoSaveSettingsIfUserConfigured() {
+        persistAutoSaveSettings(forceEnableFormattedAutoSave: false)
+    }
+
+    private func persistAutoSaveSettings(forceEnableFormattedAutoSave: Bool = false) {
+        let state = currentAutomationFormState
+        guard forceEnableFormattedAutoSave || hydratedAutomationState != state else { return }
+
         var settings = ExportSettings.load()
         settings.setAutoSaveExport(
             format: selectedFormat,
             sections: sectionSelection,
-            relativeDateRange: scheduleRange
+            relativeDateRange: scheduleRange,
+            enableFormattedExport: true
         )
+        hydratedAutomationState = state
         ScreenTimeAutoSaveWriter.shared.requestWrite(delay: 1)
     }
 
@@ -873,8 +895,8 @@ struct ExportsView: View {
                 }
 
                 Text(scheduleStore.schedule == nil
-                     ? "These settings also maintain a live auto-save file named screen-time-auto.\(selectedFormat.fileExtension). Add a schedule if you want timestamped exports too."
-                     : "A live auto-save file and scheduled exports both use the current sections, format, date range, and destination above.")
+                     ? "Snapshot JSON is maintained automatically. Change these export settings or add a schedule to opt in to a live formatted file named screen-time-auto.\(selectedFormat.fileExtension)."
+                     : "Scheduled exports use the current sections, format, date range, and destination above. Updating this schedule also opts in to the live formatted auto-save file.")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(BrutalTheme.textTertiary)
 
@@ -1045,7 +1067,7 @@ struct ExportsView: View {
             isEnabled: true
         )
         scheduleStore.save(schedule)
-        persistAutoSaveSettings()
+        persistAutoSaveSettings(forceEnableFormattedAutoSave: true)
     }
 
     // MARK: - Export Button

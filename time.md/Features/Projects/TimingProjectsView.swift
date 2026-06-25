@@ -13,6 +13,8 @@ struct TimingProjectsView: View {
     @State private var topApps: [AppUsageSummary] = []
     @State private var topCategories: [CategoryUsageSummary] = []
     @State private var categoryMappings: [AppCategoryMapping] = []
+    @State private var appsByCategory: [(category: String, apps: [AppUsageSummary], totalSeconds: Double)] = []
+    @State private var filteredCategories: [(category: String, apps: [AppUsageSummary], totalSeconds: Double)] = []
     @State private var isLoading = true
     @State private var loadError: Error?
     @State private var expandedCategories: Set<String> = []
@@ -23,28 +25,6 @@ struct TimingProjectsView: View {
 
     private var totalSeconds: Double {
         topApps.reduce(0) { $0 + $1.totalSeconds }
-    }
-
-    /// Apps grouped by category
-    private var appsByCategory: [(category: String, apps: [AppUsageSummary], totalSeconds: Double)] {
-        let mappingDict = Dictionary(uniqueKeysWithValues: categoryMappings.map { ($0.appName, $0.category) })
-
-        var grouped: [String: [AppUsageSummary]] = [:]
-        for app in topApps {
-            let category = mappingDict[app.appName] ?? "Uncategorized"
-            grouped[category, default: []].append(app)
-        }
-
-        return grouped.map { (category: $0.key, apps: $0.value.sorted { $0.totalSeconds > $1.totalSeconds }, totalSeconds: $0.value.reduce(0) { $0 + $1.totalSeconds }) }
-            .sorted { $0.totalSeconds > $1.totalSeconds }
-    }
-
-    private var filteredCategories: [(category: String, apps: [AppUsageSummary], totalSeconds: Double)] {
-        if searchText.isEmpty { return appsByCategory }
-        return appsByCategory.filter { group in
-            group.category.localizedCaseInsensitiveContains(searchText) ||
-            group.apps.contains { $0.appName.localizedCaseInsensitiveContains(searchText) }
-        }
     }
 
     var body: some View {
@@ -73,6 +53,9 @@ struct TimingProjectsView: View {
         .scrollClipDisabled()
         .task(id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)") {
             await loadData()
+        }
+        .onChange(of: searchText) { _, _ in
+            refreshFilteredCategories()
         }
     }
 
@@ -425,6 +408,36 @@ struct TimingProjectsView: View {
         }
     }
 
+    // MARK: - Derived Data
+
+    private func refreshProjectDerivedData() {
+        let mappingDict = Dictionary(uniqueKeysWithValues: categoryMappings.map { ($0.appName, $0.category) })
+
+        var grouped: [String: [AppUsageSummary]] = [:]
+        for app in topApps {
+            let category = mappingDict[app.appName] ?? "Uncategorized"
+            grouped[category, default: []].append(app)
+        }
+
+        let groupedCategories = grouped
+            .map { (category: $0.key, apps: $0.value.sorted { $0.totalSeconds > $1.totalSeconds }, totalSeconds: $0.value.reduce(0) { $0 + $1.totalSeconds }) }
+            .sorted { $0.totalSeconds > $1.totalSeconds }
+        appsByCategory = groupedCategories
+        refreshFilteredCategories(from: groupedCategories)
+    }
+
+    private func refreshFilteredCategories(from source: [(category: String, apps: [AppUsageSummary], totalSeconds: Double)]? = nil) {
+        let categories = source ?? appsByCategory
+        if searchText.isEmpty {
+            filteredCategories = categories
+        } else {
+            filteredCategories = categories.filter { group in
+                group.category.localizedCaseInsensitiveContains(searchText) ||
+                group.apps.contains { $0.appName.localizedCaseInsensitiveContains(searchText) }
+            }
+        }
+    }
+
     // MARK: - Data Loading
 
     private func loadData() async {
@@ -446,12 +459,17 @@ struct TimingProjectsView: View {
             topApps = try await fetchedApps
             topCategories = try await fetchedCategories
             categoryMappings = try await fetchedMappings
+            refreshProjectDerivedData()
 
             #if os(macOS)
             AppIconProvider.shared.preload(bundleIDs: topApps.map(\.appName), size: 16, limit: 60)
             #endif
         } catch {
             loadError = error
+            topApps = []
+            topCategories = []
+            categoryMappings = []
+            refreshProjectDerivedData()
         }
     }
 }

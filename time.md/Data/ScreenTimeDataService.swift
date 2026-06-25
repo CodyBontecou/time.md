@@ -1048,84 +1048,13 @@ struct SQLiteScreenTimeDataService: ScreenTimeDataServing {
         let longest = try await longestFetch
         let weekdayAvgs = try await weekdayAvgFetch
 
-        var insights: [Insight] = []
-
-        // 1. Total screen time
-        let totalHours = summary.totalSeconds / 3600
-        insights.append(Insight(
-            icon: "clock.fill",
-            text: String(format: "Total screen time: %.1fh across the selected period", totalHours),
-            sentiment: .neutral
-        ))
-
-        // 2. Daily average
-        let avgHours = summary.averageDailySeconds / 3600
-        let sentiment: InsightSentiment = avgHours < 4 ? .positive : avgHours > 6 ? .negative : .neutral
-        insights.append(Insight(
-            icon: "chart.line.downtrend.xyaxis",
-            text: String(format: "Your daily average is %.1fh", avgHours),
-            sentiment: sentiment
-        ))
-
-        // 3. Top app
-        if let top = topApps.first {
-            let pct = summary.totalSeconds > 0 ? (top.totalSeconds / summary.totalSeconds) * 100 : 0
-            insights.append(Insight(
-                icon: "star.fill",
-                text: String(format: "%@ accounts for %.0f%% of your screen time", top.appName, pct),
-                sentiment: .neutral
-            ))
-        }
-
-        // 4. Apps used count
-        insights.append(Insight(
-            icon: "square.grid.3x3.fill",
-            text: "You used \(topApps.count > 4 ? "5+" : "\(topApps.count)") different apps",
-            sentiment: .neutral
-        ))
-
-        // 5. Longest session
-        if let longest {
-            insights.append(Insight(
-                icon: "timer",
-                text: String(format: "Longest session: %@ in %@", DurationFormatter.short(longest.durationSeconds), longest.appName),
-                sentiment: longest.durationSeconds > 7200 ? .negative : .neutral
-            ))
-        }
-
-        // 6. Most common session length
-        if let peakBucket = buckets.max(by: { $0.sessionCount < $1.sessionCount }) {
-            insights.append(Insight(
-                icon: "chart.bar.fill",
-                text: "Most sessions are \(peakBucket.label) long (\(peakBucket.sessionCount) sessions)",
-                sentiment: .neutral
-            ))
-        }
-
-        // 7. Busiest weekday
-        if let busiest = weekdayAvgs.max(by: { $0.averageSeconds < $1.averageSeconds }) {
-            let dayNames = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"]
-            let dayName = busiest.weekday < dayNames.count ? dayNames[busiest.weekday] : "Day \(busiest.weekday)"
-            insights.append(Insight(
-                icon: "calendar",
-                text: String(format: "%@ are your busiest — %.1fh avg, mostly %@", dayName, busiest.averageSeconds / 3600, busiest.topApp),
-                sentiment: .neutral
-            ))
-        }
-
-        // 9. Quietest weekday
-        if let quietest = weekdayAvgs.min(by: { $0.averageSeconds < $1.averageSeconds }),
-           weekdayAvgs.count > 1 {
-            let dayNames = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"]
-            let dayName = quietest.weekday < dayNames.count ? dayNames[quietest.weekday] : "Day \(quietest.weekday)"
-            insights.append(Insight(
-                icon: "moon.fill",
-                text: String(format: "%@ are your lightest — %.1fh avg", dayName, quietest.averageSeconds / 3600),
-                sentiment: .positive
-            ))
-        }
-
-        return insights
+        return Self.buildInsights(
+            summary: summary,
+            topApps: topApps,
+            buckets: buckets,
+            longest: longest,
+            weekdayAvgs: weekdayAvgs
+        )
     }
 
     // MARK: - Auto-save snapshot rollups
@@ -2434,7 +2363,7 @@ private extension SQLiteScreenTimeDataService {
             let pct = summary.totalSeconds > 0 ? (top.totalSeconds / summary.totalSeconds) * 100 : 0
             insights.append(Insight(
                 icon: "star.fill",
-                text: String(format: "%@ accounts for %.0f%% of your screen time", top.appName, pct),
+                text: String(format: "%@ accounts for %.0f%% of your screen time", AppNameDisplay.resolvedName(for: top.appName), pct),
                 sentiment: .neutral
             ))
         }
@@ -2448,7 +2377,7 @@ private extension SQLiteScreenTimeDataService {
         if let longest {
             insights.append(Insight(
                 icon: "timer",
-                text: String(format: "Longest session: %@ in %@", DurationFormatter.short(longest.durationSeconds), longest.appName),
+                text: String(format: "Longest session: %@ in %@", DurationFormatter.short(longest.durationSeconds), AppNameDisplay.resolvedName(for: longest.appName)),
                 sentiment: longest.durationSeconds > 7200 ? .negative : .neutral
             ))
         }
@@ -2466,7 +2395,7 @@ private extension SQLiteScreenTimeDataService {
             let dayName = busiest.weekday < dayNames.count ? dayNames[busiest.weekday] : "Day \(busiest.weekday)"
             insights.append(Insight(
                 icon: "calendar",
-                text: String(format: "%@ are your busiest — %.1fh avg, mostly %@", dayName, busiest.averageSeconds / 3600, busiest.topApp),
+                text: String(format: "%@ are your busiest — %.1fh avg, mostly %@", dayName, busiest.averageSeconds / 3600, AppNameDisplay.resolvedName(for: busiest.topApp)),
                 sentiment: .neutral
             ))
         }

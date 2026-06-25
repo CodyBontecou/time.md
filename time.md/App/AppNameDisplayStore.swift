@@ -94,18 +94,30 @@ private final class ExportAppNameCache: @unchecked Sendable {
     }
 
     private func resolve(_ bundleID: String) -> String {
-        if let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID),
-           let bundle = Bundle(url: appURL) {
-            if let displayName = bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String,
-               !displayName.isEmpty {
-                return displayName
-            }
-            if let bundleName = bundle.object(forInfoDictionaryKey: "CFBundleName") as? String,
-               !bundleName.isEmpty {
-                return bundleName
-            }
+        if bundleID == Bundle.main.bundleIdentifier,
+           let mainBundleName = displayName(from: Bundle.main) {
+            return mainBundleName
         }
+
+        if let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID),
+           let bundle = Bundle(url: appURL),
+           let appBundleName = displayName(from: bundle) {
+            return appBundleName
+        }
+
         return bundleID.split(separator: ".").last.map(String.init) ?? bundleID
+    }
+
+    private func displayName(from bundle: Bundle) -> String? {
+        if let displayName = bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String,
+           !displayName.isEmpty {
+            return displayName
+        }
+        if let bundleName = bundle.object(forInfoDictionaryKey: "CFBundleName") as? String,
+           !bundleName.isEmpty {
+            return bundleName
+        }
+        return nil
     }
 }
 #endif

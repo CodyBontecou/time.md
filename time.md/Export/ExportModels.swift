@@ -902,6 +902,9 @@ struct ExportSettings: Codable {
     var autoSaveExportSections: ExportSectionSelection?
     var autoSaveRelativeDateRange: RelativeDateRange?
     var autoSaveFilenameTemplate: String?
+    /// Explicit opt-in for the background formatted auto-export. Nil/false keeps
+    /// legacy settings readable without turning on the expensive writer by default.
+    var autoSaveFormattedExportEnabled: Bool?
 
     // Legacy UserDefaults key retained so existing users keep their export preferences.
     private static let key = "com.timeprint.exportSettings"
@@ -941,15 +944,31 @@ struct ExportSettings: Codable {
         return Self.defaultAutoSaveFilenameTemplate
     }
 
+    var isFormattedAutoSaveExplicitlyEnabled: Bool {
+        autoSaveFormattedExportEnabled == true
+    }
+
+    var hasMeaningfulFormattedAutoSaveConfiguration: Bool {
+        guard isFormattedAutoSaveExplicitlyEnabled,
+              autoSaveExportFormat != nil,
+              let autoSaveExportSections, !autoSaveExportSections.isEmpty,
+              autoSaveRelativeDateRange != nil else {
+            return false
+        }
+        return true
+    }
+
     mutating func setAutoSaveExport(
         format: ExportFormat,
         sections: ExportSectionSelection,
-        relativeDateRange: RelativeDateRange
+        relativeDateRange: RelativeDateRange,
+        enableFormattedExport: Bool = true
     ) {
         autoSaveExportFormat = format
         autoSaveExportSections = sections
         autoSaveRelativeDateRange = relativeDateRange
         autoSaveFilenameTemplate = Self.defaultAutoSaveFilenameTemplate
+        autoSaveFormattedExportEnabled = enableFormattedExport
         save()
     }
 

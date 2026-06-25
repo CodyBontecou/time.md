@@ -175,6 +175,7 @@ final class WebsiteAccessEventSource: @unchecked Sendable {
     private let resolver: WebsiteAccessEventResolver
     private let engineFactory: @Sendable () -> BlockPolicyEngine
     private let domainReconcilerFactory: (@Sendable () -> (any WebsiteDomainBlockReconciling)?)?
+    private let shouldPollDomainHistory: @Sendable () throws -> Bool
     private let deduplicator: WebsiteAccessDeduplicator
     private let now: @Sendable () -> Date
     private let lookbackInterval: TimeInterval
@@ -193,6 +194,9 @@ final class WebsiteAccessEventSource: @unchecked Sendable {
         domainReconcilerFactory: (@Sendable () -> (any WebsiteDomainBlockReconciling)?)? = {
             DomainBlockEnforcer(helper: PrivilegedDomainBlockHelperClient.shared)
         },
+        shouldPollDomainHistory: @escaping @Sendable () throws -> Bool = {
+            try BlockRuleStore.hasEnabledDomainNetworkRules()
+        },
         deduplicator: WebsiteAccessDeduplicator = WebsiteAccessDeduplicator(),
         now: @escaping @Sendable () -> Date = { Date() },
         lookbackInterval: TimeInterval = 5 * 60,
@@ -204,6 +208,7 @@ final class WebsiteAccessEventSource: @unchecked Sendable {
         self.resolver = resolver
         self.engineFactory = engineFactory
         self.domainReconcilerFactory = domainReconcilerFactory
+        self.shouldPollDomainHistory = shouldPollDomainHistory
         self.deduplicator = deduplicator
         self.now = now
         self.lookbackInterval = lookbackInterval
@@ -243,6 +248,7 @@ final class WebsiteAccessEventSource: @unchecked Sendable {
     @discardableResult
     func pollOnce(browser: BrowserSource = .all) async -> [BlockPolicyDecision] {
         guard Self.isEnabled else { return [] }
+        guard shouldPollBrowserHistory() else { return [] }
         if !beginPolling() { return [] }
         defer { endPolling() }
 
@@ -325,6 +331,16 @@ final class WebsiteAccessEventSource: @unchecked Sendable {
             _ = try await reconciler.reconcileActiveDomainBlocks(now: now)
         } catch {
             NSLog("[WebsiteAccessEventSource] Failed to reconcile domain blocks: \(error.localizedDescription)")
+        }
+    }
+
+    private func shouldPollBrowserHistory() -> Bool {
+        do {
+            return try shouldPollDomainHistory()
+        } catch {
+            // Preserve enforcement on rule-store errors rather than silently missing blocks.
+            NSLog("[WebsiteAccessEventSource] Failed to inspect domain blocking rules: \(error.localizedDescription)")
+            return true
         }
     }
 

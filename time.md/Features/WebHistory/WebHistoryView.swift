@@ -1024,24 +1024,19 @@ struct WebHistoryView: View {
             let end = filters.endDate
             let browser = browserFilter
 
-            async let v = service.fetchVisits(
-                browser: browser, startDate: start, endDate: end,
-                searchText: searchText, limit: 500
-            )
-            async let d = service.fetchTopDomains(
-                browser: browser, startDate: start, endDate: end, limit: 50
-            )
-            async let dc = service.fetchDailyVisitCounts(
-                browser: browser, startDate: start, endDate: end
-            )
-            async let hc = service.fetchHourlyVisitCounts(
-                browser: browser, startDate: start, endDate: end
+            let data = try await service.fetchCompositeHistory(
+                browser: browser,
+                startDate: start,
+                endDate: end,
+                searchText: searchText,
+                visitsLimit: 500,
+                topDomainsLimit: 50
             )
 
-            visits = try await v
-            topDomains = try await d
-            dailyCounts = try await dc
-            hourlyCounts = try await hc
+            visits = data.visits
+            topDomains = data.topDomains
+            dailyCounts = data.dailyCounts
+            hourlyCounts = data.hourlyCounts
         } catch {
             loadError = error
         }

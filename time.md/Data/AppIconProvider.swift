@@ -67,7 +67,11 @@ final class AppIconProvider {
 
             warmed += 1
             guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
-                nameCache[bundleID] = nameCache[bundleID] ?? fallbackName(for: bundleID)
+                if bundleID == Bundle.main.bundleIdentifier {
+                    nameCache[bundleID] = nameCache[bundleID] ?? resolveName(bundleID, bundle: Bundle.main)
+                } else {
+                    nameCache[bundleID] = nameCache[bundleID] ?? fallbackName(for: bundleID)
+                }
                 missingIconCache.insert(bundleID)
                 continue
             }
@@ -97,6 +101,11 @@ final class AppIconProvider {
         // Not a bundle ID — return as-is
         guard bundleID.contains(".") else { return bundleID }
 
+        // The running app may not be indexed by LaunchServices during development builds.
+        if bundleID == Bundle.main.bundleIdentifier {
+            return resolveName(bundleID, bundle: Bundle.main)
+        }
+
         // Try to find the app on disk and read its display name
         if let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
             return resolveName(bundleID, appURL: appURL)
@@ -107,16 +116,19 @@ final class AppIconProvider {
     }
 
     private func resolveName(_ bundleID: String, appURL: URL) -> String {
-        if let bundle = Bundle(url: appURL) {
-            // Prefer CFBundleDisplayName (user-facing), fall back to CFBundleName
-            if let displayName = bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String,
-               !displayName.isEmpty {
-                return displayName
-            }
-            if let bundleName = bundle.object(forInfoDictionaryKey: "CFBundleName") as? String,
-               !bundleName.isEmpty {
-                return bundleName
-            }
+        guard let bundle = Bundle(url: appURL) else { return fallbackName(for: bundleID) }
+        return resolveName(bundleID, bundle: bundle)
+    }
+
+    private func resolveName(_ bundleID: String, bundle: Bundle) -> String {
+        // Prefer CFBundleDisplayName (user-facing), fall back to CFBundleName
+        if let displayName = bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String,
+           !displayName.isEmpty {
+            return displayName
+        }
+        if let bundleName = bundle.object(forInfoDictionaryKey: "CFBundleName") as? String,
+           !bundleName.isEmpty {
+            return bundleName
         }
         return fallbackName(for: bundleID)
     }

@@ -102,6 +102,11 @@ final class ScreenTimeAutoSaveWriter {
     func requestWrite(delay: TimeInterval? = nil) {
         guard dataService != nil else { return }
 
+        if isWriting {
+            needsWriteAfterCurrent = true
+            PerformanceTrace.event("ScreenTimeAutoSaveWriter.requestWrite coalesced: write already active")
+        }
+
         pendingTask?.cancel()
         var delay = delay ?? debounceInterval
         let secondsSinceLaunch = Date().timeIntervalSince(launchDate)
@@ -125,6 +130,7 @@ final class ScreenTimeAutoSaveWriter {
 
         if isWriting {
             needsWriteAfterCurrent = true
+            PerformanceTrace.event("ScreenTimeAutoSaveWriter.writeNow deferred: write already active")
             return
         }
 
@@ -161,6 +167,13 @@ final class ScreenTimeAutoSaveWriter {
             }
         }.value
 
+        if needsWriteAfterCurrent {
+            PerformanceTrace.event("ScreenTimeAutoSaveWriter.formattedAutoExport deferred: newer write requested")
+            return
+        }
+
+        guard Self.shouldWriteFormattedAutoExport() else { return }
+
         await Task.detached(priority: .background) {
             do {
                 let exportTrace = PerformanceTrace.begin("ScreenTimeAutoSaveWriter.formattedAutoExport")
@@ -185,6 +198,19 @@ final class ScreenTimeAutoSaveWriter {
         let data = try encoder.encode(snapshot)
         try data.write(to: url, options: [.atomic])
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+    }
+
+    private static func shouldWriteFormattedAutoExport() -> Bool {
+        let settings = ExportSettings.load()
+        guard settings.isFormattedAutoSaveExplicitlyEnabled else {
+            PerformanceTrace.event("ScreenTimeAutoSaveWriter.formattedAutoExport skipped: not explicitly enabled")
+            return false
+        }
+        guard settings.hasMeaningfulFormattedAutoSaveConfiguration else {
+            PerformanceTrace.event("ScreenTimeAutoSaveWriter.formattedAutoExport skipped: missing meaningful settings")
+            return false
+        }
+        return true
     }
 
     nonisolated private static func writeFormattedAutoExport(

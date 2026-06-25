@@ -24,6 +24,7 @@ struct TimingOverviewView: View {
     @State private var webTopDomains: [DomainSummary] = []
     @State private var webHourlyCounts: [HourlyVisitCount] = []
     @State private var webHistoryError: Error?
+    @State private var webHistoryLoadID = UUID()
     @State private var isLoading = true
     @State private var hasLoadedOnce = false
     @State private var loadError: Error?
@@ -47,6 +48,11 @@ struct TimingOverviewView: View {
 
     private var trendTitle: String {
         filters.granularity == .day ? "Hourly Trend" : "Time Trend"
+    }
+
+    private var trendYScaleUpperBound: Double {
+        let maxHours = trendPoints.map { $0.totalSeconds / 3600 }.max() ?? 0
+        return max(maxHours * 1.15, 1)
     }
 
     private var webVisitCount: Int {
@@ -341,6 +347,7 @@ struct TimingOverviewView: View {
                         .symbolSize(42)
                     }
                 }
+                .chartYScale(domain: 0...trendYScaleUpperBound)
                 .chartYAxis {
                     AxisMarks(position: .leading) { value in
                         AxisGridLine()
@@ -944,9 +951,17 @@ struct TimingOverviewView: View {
             PerformanceTrace.end("TimingOverviewView.loadData", startedAt: trace)
         }
 
+        let webRequestID = UUID()
+        webHistoryLoadID = webRequestID
+        webTopDomains = []
+        webHourlyCounts = []
+        webHistoryError = nil
+
         do {
             loadError = nil
             let snapshot = filters.snapshot
+            let webStartDate = filters.startDate
+            let webEndDate = filters.endDate
             let data = try await appEnvironment.dataService.fetchDashboardComposite(filters: snapshot, topAppsLimit: 30)
 
             summary = data.summary
@@ -960,7 +975,13 @@ struct TimingOverviewView: View {
             longestSession = data.longestSession
             insights = data.insights
 
-            await loadWebHistoryOverview()
+            Task {
+                await loadWebHistoryOverview(
+                    startDate: webStartDate,
+                    endDate: webEndDate,
+                    requestID: webRequestID
+                )
+            }
 
             #if os(macOS)
             AppIconProvider.shared.preload(bundleIDs: topApps.map(\.appName), size: 16, limit: 30)
@@ -983,24 +1004,23 @@ struct TimingOverviewView: View {
         }
     }
 
-    private func loadWebHistoryOverview() async {
+    private func loadWebHistoryOverview(startDate: Date, endDate: Date, requestID: UUID) async {
         do {
-            webHistoryError = nil
-            async let domains = webHistoryService.fetchTopDomains(
+            let data = try await webHistoryService.fetchCompositeHistory(
                 browser: .all,
-                startDate: filters.startDate,
-                endDate: filters.endDate,
-                limit: 8
-            )
-            async let hourly = webHistoryService.fetchHourlyVisitCounts(
-                browser: .all,
-                startDate: filters.startDate,
-                endDate: filters.endDate
+                startDate: startDate,
+                endDate: endDate,
+                searchText: "",
+                visitsLimit: 0,
+                topDomainsLimit: 8
             )
 
-            webTopDomains = try await domains
-            webHourlyCounts = try await hourly
+            guard webHistoryLoadID == requestID else { return }
+            webHistoryError = nil
+            webTopDomains = data.topDomains
+            webHourlyCounts = data.hourlyCounts
         } catch {
+            guard webHistoryLoadID == requestID else { return }
             webTopDomains = []
             webHourlyCounts = []
             webHistoryError = error

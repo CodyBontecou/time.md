@@ -14,7 +14,28 @@ struct CalendarAnalysisView: View {
 
     // Day detail state
     @State private var dayHourlyData: [HourlyAppUsage] = []
+    @State private var dayHourlyTotals: [PanelHourTotal] = []
+    @State private var dayTopApps: [PanelAppSummary] = []
+    @State private var dayTotalSeconds: Double = 0
     @State private var dayLoadError: Error?
+
+    private static let monthTitleFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMMM yyyy"
+        return formatter
+    }()
+
+    private static let peakDayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMM d"
+        return formatter
+    }()
+
+    private static let dayDetailFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "EEEE, MMM d"
+        return formatter
+    }()
 
     private let calendar = Calendar.current
     private let weekdaySymbols = Calendar.current.shortWeekdaySymbols
@@ -22,9 +43,7 @@ struct CalendarAnalysisView: View {
     // MARK: - Computed (Month)
 
     private var monthTitle: String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "MMMM yyyy"
-        return formatter.string(from: displayedMonth).uppercased()
+        Self.monthTitleFormatter.string(from: displayedMonth).uppercased()
     }
 
     private var monthInterval: DateInterval? {
@@ -56,35 +75,6 @@ struct CalendarAnalysisView: View {
 
     private var maxDailySeconds: Double {
         dailyTotals.values.max() ?? 1
-    }
-
-    // MARK: - Computed (Day Detail)
-
-    private var dayHourlyTotals: [PanelHourTotal] {
-        var byHour: [Int: Double] = [:]
-        for entry in dayHourlyData {
-            byHour[entry.hour, default: 0] += entry.totalSeconds
-        }
-        return (0..<24).map { hour in
-            PanelHourTotal(hour: hour, totalSeconds: byHour[hour] ?? 0)
-        }
-    }
-
-    private var dayTopApps: [PanelAppSummary] {
-        var byApp: [String: Double] = [:]
-        for entry in dayHourlyData {
-            byApp[entry.appName, default: 0] += entry.totalSeconds
-        }
-        return byApp
-            .map { PanelAppSummary(appName: $0.key, totalSeconds: $0.value) }
-            .sorted {
-                if $0.totalSeconds != $1.totalSeconds { return $0.totalSeconds > $1.totalSeconds }
-                return $0.appName < $1.appName
-            }
-    }
-
-    private var dayTotalSeconds: Double {
-        dayHourlyData.reduce(0) { $0 + $1.totalSeconds }
     }
 
     // MARK: - Body
@@ -424,14 +414,9 @@ struct CalendarAnalysisView: View {
                     panelMetric(label: "ACTIVE DAYS", value: "\(activeDays) OF \(calendarDays.compactMap({ $0 }).count)")
 
                     if let peakDay {
-                        let formatter: DateFormatter = {
-                            let f = DateFormatter()
-                            f.dateFormat = "MMM d"
-                            return f
-                        }()
                         panelMetric(
                             label: "PEAK DAY",
-                            value: "\(formatter.string(from: peakDay.key).uppercased()) — \(DurationFormatter.short(peakDay.value))"
+                            value: "\(Self.peakDayFormatter.string(from: peakDay.key).uppercased()) — \(DurationFormatter.short(peakDay.value))"
                         )
                     }
                 }
@@ -473,16 +458,10 @@ struct CalendarAnalysisView: View {
     // MARK: Day Detail Content
 
     private func dayDetailContent(for date: Date) -> some View {
-        let dateFormatter: DateFormatter = {
-            let f = DateFormatter()
-            f.dateFormat = "EEEE, MMM d"
-            return f
-        }()
-
-        return VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             // Header
             VStack(alignment: .leading, spacing: 3) {
-                Text(dateFormatter.string(from: date).uppercased())
+                Text(Self.dayDetailFormatter.string(from: date).uppercased())
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundColor(BrutalTheme.textPrimary)
                     .tracking(0.5)
@@ -663,6 +642,29 @@ struct CalendarAnalysisView: View {
     // MARK: - Helpers
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+    private func refreshDayDerivedData() {
+        var byHour: [Int: Double] = [:]
+        var byApp: [String: Double] = [:]
+        var total: Double = 0
+
+        for entry in dayHourlyData {
+            byHour[entry.hour, default: 0] += entry.totalSeconds
+            byApp[entry.appName, default: 0] += entry.totalSeconds
+            total += entry.totalSeconds
+        }
+
+        dayHourlyTotals = (0..<24).map { hour in
+            PanelHourTotal(hour: hour, totalSeconds: byHour[hour] ?? 0)
+        }
+        dayTopApps = byApp
+            .map { PanelAppSummary(appName: $0.key, totalSeconds: $0.value) }
+            .sorted {
+                if $0.totalSeconds != $1.totalSeconds { return $0.totalSeconds > $1.totalSeconds }
+                return $0.appName < $1.appName
+            }
+        dayTotalSeconds = total
+    }
+
     private func navigateMonth(by value: Int) {
         withAnimation(.easeInOut(duration: 0.2)) {
             if let newMonth = calendar.date(byAdding: .month, value: value, to: displayedMonth) {
@@ -728,15 +730,18 @@ struct CalendarAnalysisView: View {
     private func loadDayDetail() async {
         guard let day = selectedDay else {
             dayHourlyData = []
+            refreshDayDerivedData()
             return
         }
 
         do {
             dayLoadError = nil
             dayHourlyData = try await appEnvironment.dataService.fetchHourlyAppUsage(for: day)
+            refreshDayDerivedData()
         } catch {
             dayLoadError = error
             dayHourlyData = []
+            refreshDayDerivedData()
         }
     }
 }

@@ -84,6 +84,15 @@ struct HourlyVisitCount: Identifiable, Sendable {
     let visitCount: Int
 }
 
+// MARK: - Composite history payload
+
+struct BrowsingHistoryComposite: Sendable {
+    let visits: [BrowsingVisit]
+    let topDomains: [DomainSummary]
+    let dailyCounts: [DailyVisitCount]
+    let hourlyCounts: [HourlyVisitCount]
+}
+
 // MARK: - Page visit within a domain (for drill-down view)
 
 struct PageVisit: Identifiable, Sendable {

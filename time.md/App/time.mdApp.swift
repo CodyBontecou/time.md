@@ -10,6 +10,8 @@ struct TimeMdApp: App {
     @State private var navigation = NavigationCoordinator()
     @State private var activationStore = LicenseActivationStore.shared
     @State private var appServicesStarted = false
+    @State private var pendingDataRefreshWhileInactive = false
+    @State private var dataRefreshTask: Task<Void, Never>?
     private let updaterController = SPUStandardUpdaterController(
         startingUpdater: true,
         updaterDelegate: nil,
@@ -74,13 +76,17 @@ struct TimeMdApp: App {
                 stopAppServicesIfNeeded()
             }
             .onReceive(NotificationCenter.default.publisher(for: ActiveAppTracker.didRecordSessionNotification)) { _ in
-                filters.triggerRefresh()
+                handleRecordedSessionRefresh()
             }
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
                 filters.syncToCurrentPeriodIfFollowing()
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 filters.syncToCurrentPeriodIfFollowing()
+                if pendingDataRefreshWhileInactive {
+                    pendingDataRefreshWhileInactive = false
+                    scheduleDataRefresh(after: .seconds(2))
+                }
             }
         }
         .windowResizability(.contentSize)
@@ -116,6 +122,35 @@ struct TimeMdApp: App {
             .environment(activationStore)
         }
         .menuBarExtraStyle(.window)
+    }
+
+    /// Session writes can happen while the app is hidden (the tracker observes
+    /// global app switches). Avoid making hidden SwiftUI charts reload on every
+    /// switch, and don't start an expensive dashboard refresh immediately on
+    /// activation while the user is trying to move the mouse around.
+    private func handleRecordedSessionRefresh() {
+        guard NSApplication.shared.isActive else {
+            pendingDataRefreshWhileInactive = true
+            return
+        }
+
+        scheduleDataRefresh(after: .milliseconds(1500))
+    }
+
+    private func scheduleDataRefresh(after delay: Duration) {
+        dataRefreshTask?.cancel()
+        dataRefreshTask = Task { [filters] in
+            do {
+                try await Task.sleep(for: delay)
+            } catch {
+                return
+            }
+
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                filters.triggerRefresh()
+            }
+        }
     }
 
     /// Starts local-only data collectors after trial/license activation has

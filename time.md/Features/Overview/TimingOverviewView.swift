@@ -17,7 +17,7 @@ struct TimingOverviewView: View {
     @State private var periodDelta: PeriodDelta?
     @State private var sparklinePoints: [SparklinePoint] = []
     @State private var hourlyTrendPoints: [SparklinePoint] = []
-    @State private var heatmapCells: [HeatmapCell] = []
+    @State private var heatmapCellLookup: [String: HeatmapCell] = [:]
     @State private var heatmapMax: Double = 0
     @State private var longestSession: LongestSession?
     @State private var insights: [Insight] = []
@@ -57,6 +57,11 @@ struct TimingOverviewView: View {
 
     private var webVisitCount: Int {
         webTopDomains.reduce(0) { $0 + $1.visitCount }
+    }
+
+    private var webHourlyYScaleUpperBound: Double {
+        let maxVisits = webHourlyCounts.map(\.visitCount).max() ?? 0
+        return max(Double(maxVisits) * 1.15, 1)
     }
 
     var body: some View {
@@ -371,12 +376,12 @@ struct TimingOverviewView: View {
                                     let plotFrame = geometry[proxy.plotAreaFrame]
                                     guard plotFrame.contains(location),
                                           let date: Date = proxy.value(atX: location.x - plotFrame.origin.x) else {
-                                        hoveredTrendPoint = nil
+                                        updateHoveredTrendPoint(nil)
                                         return
                                     }
-                                    hoveredTrendPoint = nearestTrendPoint(to: date)
+                                    updateHoveredTrendPoint(nearestTrendPoint(to: date))
                                 case .ended:
-                                    hoveredTrendPoint = nil
+                                    updateHoveredTrendPoint(nil)
                                 }
                             }
                             #endif
@@ -516,12 +521,12 @@ struct TimingOverviewView: View {
                                     let plotFrame = geometry[proxy.plotAreaFrame]
                                     guard plotFrame.contains(location),
                                           let name: String = proxy.value(atY: location.y - plotFrame.origin.y) else {
-                                        hoveredTopAppName = nil
+                                        updateHoveredTopAppName(nil)
                                         return
                                     }
-                                    hoveredTopAppName = name
+                                    updateHoveredTopAppName(name)
                                 case .ended:
-                                    hoveredTopAppName = nil
+                                    updateHoveredTopAppName(nil)
                                 }
                             }
                             #endif
@@ -560,7 +565,7 @@ struct TimingOverviewView: View {
                         .frame(width: 32, alignment: .trailing)
 
                     ForEach(0..<24, id: \.self) { hour in
-                        let cell = heatmapCells.first { $0.weekday == weekday && $0.hour == hour }
+                        let cell = heatmapCell(weekday: weekday, hour: hour)
                         let intensity = (cell?.totalSeconds ?? 0) / maxSeconds
 
                         RoundedRectangle(cornerRadius: 2)
@@ -768,6 +773,8 @@ struct TimingOverviewView: View {
                     }
             }
         }
+        .chartXScale(domain: -0.5...23.5)
+        .chartYScale(domain: 0...webHourlyYScaleUpperBound)
         .chartXAxis {
             AxisMarks(values: [0, 6, 12, 18]) { value in
                 AxisValueLabel {
@@ -791,12 +798,12 @@ struct TimingOverviewView: View {
                             let plotFrame = geometry[proxy.plotAreaFrame]
                             guard plotFrame.contains(location),
                                   let hour: Int = proxy.value(atX: location.x - plotFrame.origin.x) else {
-                                hoveredWebHour = nil
+                                updateHoveredWebHour(nil)
                                 return
                             }
-                            hoveredWebHour = webHourlyCounts.min { abs($0.hour - hour) < abs($1.hour - hour) }
+                            updateHoveredWebHour(webHourlyCounts.min { abs($0.hour - hour) < abs($1.hour - hour) })
                         case .ended:
-                            hoveredWebHour = nil
+                            updateHoveredWebHour(nil)
                         }
                     }
                     #endif
@@ -970,7 +977,7 @@ struct TimingOverviewView: View {
             periodDelta = data.periodDelta
             sparklinePoints = data.sparklinePoints
             hourlyTrendPoints = data.hourlyTrendPoints
-            heatmapCells = data.heatmapCells
+            heatmapCellLookup = Dictionary(data.heatmapCells.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
             heatmapMax = data.heatmapMax
             longestSession = data.longestSession
             insights = data.insights
@@ -994,7 +1001,7 @@ struct TimingOverviewView: View {
             periodDelta = nil
             sparklinePoints = []
             hourlyTrendPoints = []
-            heatmapCells = []
+            heatmapCellLookup = [:]
             heatmapMax = 0
             longestSession = nil
             insights = []
@@ -1036,6 +1043,39 @@ struct TimingOverviewView: View {
     private func nearestTrendPoint(to date: Date) -> SparklinePoint? {
         trendPoints.min {
             abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date))
+        }
+    }
+
+    private func heatmapCell(weekday: Int, hour: Int) -> HeatmapCell? {
+        heatmapCellLookup["\(weekday)-\(hour)"]
+    }
+
+    private func updateHoveredTrendPoint(_ point: SparklinePoint?) {
+        guard hoveredTrendPoint?.id != point?.id else { return }
+        withoutHoverAnimation {
+            hoveredTrendPoint = point
+        }
+    }
+
+    private func updateHoveredTopAppName(_ name: String?) {
+        guard hoveredTopAppName != name else { return }
+        withoutHoverAnimation {
+            hoveredTopAppName = name
+        }
+    }
+
+    private func updateHoveredWebHour(_ hour: HourlyVisitCount?) {
+        guard hoveredWebHour?.id != hour?.id else { return }
+        withoutHoverAnimation {
+            hoveredWebHour = hour
+        }
+    }
+
+    private func withoutHoverAnimation(_ update: () -> Void) {
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            update()
         }
     }
 

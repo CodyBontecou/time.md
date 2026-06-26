@@ -43,7 +43,7 @@ final class AppIconProvider {
         if let cached = iconCache[bundleID] { return cached }
         if missingIconCache.contains(bundleID) { return nil }
 
-        guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
+        guard let appURL = applicationURL(for: bundleID) else {
             missingIconCache.insert(bundleID)
             return nil
         }
@@ -66,7 +66,7 @@ final class AppIconProvider {
             guard nameCache[bundleID] == nil || (iconCache[bundleID] == nil && !missingIconCache.contains(bundleID)) else { continue }
 
             warmed += 1
-            guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
+            guard let appURL = applicationURL(for: bundleID) else {
                 if bundleID == Bundle.main.bundleIdentifier {
                     nameCache[bundleID] = nameCache[bundleID] ?? resolveName(bundleID, bundle: Bundle.main)
                 } else {
@@ -107,7 +107,7 @@ final class AppIconProvider {
         }
 
         // Try to find the app on disk and read its display name
-        if let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
+        if let appURL = applicationURL(for: bundleID) {
             return resolveName(bundleID, appURL: appURL)
         }
 
@@ -118,6 +118,13 @@ final class AppIconProvider {
     private func resolveName(_ bundleID: String, appURL: URL) -> String {
         guard let bundle = Bundle(url: appURL) else { return fallbackName(for: bundleID) }
         return resolveName(bundleID, bundle: bundle)
+    }
+
+    private func applicationURL(for bundleID: String) -> URL? {
+        if bundleID == Bundle.main.bundleIdentifier {
+            return Bundle.main.bundleURL
+        }
+        return NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
     }
 
     private func resolveName(_ bundleID: String, bundle: Bundle) -> String {

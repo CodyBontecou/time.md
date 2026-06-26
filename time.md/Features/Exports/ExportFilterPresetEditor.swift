@@ -1,5 +1,15 @@
 import SwiftUI
 
+@MainActor
+private func appDisplayName(_ app: String) -> String {
+    AppNameDisplay.displayName(for: app, mode: .short)
+}
+
+@MainActor
+private func compareAppNames(_ lhs: String, _ rhs: String) -> Bool {
+    appDisplayName(lhs).localizedStandardCompare(appDisplayName(rhs)) == .orderedAscending
+}
+
 // MARK: - Preset Editor Wrapper
 
 /// Wrapper view that bridges .sheet(item:) with the binding-based ExportFilterPresetEditor
@@ -183,7 +193,7 @@ struct ExportFilterPresetEditor: View {
                 VStack(alignment: .leading, spacing: 8) {
                     // Show selected apps as chips
                     FlowLayout(spacing: 6) {
-                        ForEach(Array(preset.selectedApps).sorted(), id: \.self) { app in
+                        ForEach(Array(preset.selectedApps).sorted(by: compareAppNames), id: \.self) { app in
                             appChip(app)
                         }
                     }
@@ -215,8 +225,10 @@ struct ExportFilterPresetEditor: View {
     }
     
     private func appChip(_ app: String) -> some View {
-        HStack(spacing: 4) {
-            Text(verbatim: app)
+        HStack(spacing: 5) {
+            AppIconView(bundleID: app, size: 12)
+
+            Text(verbatim: appDisplayName(app))
                 .font(.system(size: 11, weight: .medium))
                 .lineLimit(1)
             
@@ -567,11 +579,17 @@ struct AppPickerSheet: View {
     @State private var searchText = ""
     @Environment(\.dismiss) private var dismiss
     
+    @MainActor
     var filteredApps: [String] {
-        if searchText.isEmpty {
-            return availableApps.sorted()
-        }
-        return availableApps.filter { $0.localizedCaseInsensitiveContains(searchText) }.sorted()
+        let trimmedSearch = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let apps = trimmedSearch.isEmpty
+            ? availableApps
+            : availableApps.filter { app in
+                appDisplayName(app).localizedCaseInsensitiveContains(trimmedSearch)
+                    || app.localizedCaseInsensitiveContains(trimmedSearch)
+            }
+
+        return apps.sorted(by: compareAppNames)
     }
     
     var body: some View {
@@ -636,6 +654,9 @@ struct AppPickerSheet: View {
             .padding()
         }
         .frame(width: 400, height: 500)
+        .onAppear {
+            AppIconProvider.shared.preload(bundleIDs: availableApps, size: 20, limit: availableApps.count)
+        }
     }
     
     private func appRow(_ app: String) -> some View {
@@ -652,10 +673,13 @@ struct AppPickerSheet: View {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 16))
                     .foregroundColor(isSelected ? BrutalTheme.accent : BrutalTheme.textTertiary)
-                
-                Text(verbatim: app)
-                    .font(.system(size: 13))
+
+                AppIconView(bundleID: app, size: 20)
+
+                Text(verbatim: appDisplayName(app))
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundColor(BrutalTheme.textPrimary)
+                    .lineLimit(1)
                 
                 Spacer()
             }

@@ -1,6 +1,16 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+@MainActor
+private func appDisplayName(_ app: String) -> String {
+    AppNameDisplay.displayName(for: app, mode: .short)
+}
+
+@MainActor
+private func compareAppNames(_ lhs: String, _ rhs: String) -> Bool {
+    appDisplayName(lhs).localizedStandardCompare(appDisplayName(rhs)) == .orderedAscending
+}
+
 struct ExportsView: View {
     let filters: GlobalFilterStore
 
@@ -704,8 +714,8 @@ struct ExportsView: View {
                 .foregroundColor(BrutalTheme.accent)
 
             if !selectedApps.isEmpty {
-                Text(selectedApps.prefix(3).joined(separator: ", ") + (selectedApps.count > 3 ? " +\(selectedApps.count - 3) more" : ""))
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                Text(selectedAppSummary)
+                    .font(.system(size: 10, weight: .medium))
                     .foregroundColor(BrutalTheme.textSecondary)
                     .lineLimit(1)
             }
@@ -1223,6 +1233,15 @@ struct ExportsView: View {
 
     // MARK: - App Picker Sheet
 
+    private var selectedAppSummary: String {
+        let names = Array(selectedApps).sorted(by: compareAppNames).prefix(3).map(appDisplayName)
+        return names.joined(separator: ", ") + (selectedApps.count > 3 ? " +\(selectedApps.count - 3) more" : "")
+    }
+
+    private var sortedAvailableApps: [String] {
+        availableApps.sorted(by: compareAppNames)
+    }
+
     private var appPickerSheet: some View {
         VStack(spacing: 0) {
             HStack {
@@ -1265,7 +1284,7 @@ struct ExportsView: View {
             Divider()
 
             List {
-                ForEach(availableApps, id: \.self) { app in
+                ForEach(sortedAvailableApps, id: \.self) { app in
                     let isSelected = selectedApps.contains(app)
                     Button {
                         if isSelected {
@@ -1274,13 +1293,16 @@ struct ExportsView: View {
                             selectedApps.insert(app)
                         }
                     } label: {
-                        HStack {
+                        HStack(spacing: 10) {
                             Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                                 .foregroundColor(isSelected ? BrutalTheme.accent : BrutalTheme.textTertiary)
 
-                            Text(verbatim: app)
+                            AppIconView(bundleID: app, size: 20)
+
+                            Text(verbatim: appDisplayName(app))
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundColor(BrutalTheme.textPrimary)
+                                .lineLimit(1)
 
                             Spacer()
                         }
@@ -1290,6 +1312,9 @@ struct ExportsView: View {
             }
         }
         .frame(width: 400, height: 500)
+        .onAppear {
+            AppIconProvider.shared.preload(bundleIDs: availableApps, size: 20, limit: availableApps.count)
+        }
     }
 
     // MARK: - Category Picker Sheet
@@ -1380,6 +1405,7 @@ struct ExportsView: View {
             await MainActor.run {
                 availableApps = apps.map(\.appName)
                 availableCategories = categories.map(\.category)
+                AppIconProvider.shared.preload(bundleIDs: availableApps, size: 20, limit: availableApps.count)
             }
         } catch {
             print("Failed to load available data: \(error)")

@@ -25,6 +25,8 @@ struct TimingOverviewView: View {
     @State private var webHourlyCounts: [HourlyVisitCount] = []
     @State private var webHistoryError: Error?
     @State private var webHistoryLoadID = UUID()
+    @State private var isWebHistoryLoading = false
+    @State private var isWebHistoryDeferred = false
     @State private var isLoading = true
     @State private var hasLoadedOnce = false
     @State private var loadError: Error?
@@ -33,7 +35,7 @@ struct TimingOverviewView: View {
     @State private var hoveredTopAppName: String?
     @State private var hoveredWebHour: HourlyVisitCount?
 
-    private let webHistoryService: any BrowsingHistoryServing = SQLiteBrowsingHistoryService()
+    private let webHistoryService = SQLiteBrowsingHistoryService()
 
     private var totalSeconds: Double {
         periodSummary?.totalSeconds ?? summary.totalSeconds
@@ -66,7 +68,7 @@ struct TimingOverviewView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            LazyVStack(alignment: .leading, spacing: 20) {
                 headerSection
 
                 if isLoading && !hasLoadedOnce {
@@ -80,6 +82,15 @@ struct TimingOverviewView: View {
 
                     overviewDashboard
                     webHistoryOverview
+                        .task(id: "\(webHistoryLoadID.uuidString)-\(isLoading)") {
+                            guard !isLoading, loadError == nil else { return }
+                            let requestID = webHistoryLoadID
+                            await loadWebHistoryOverview(
+                                startDate: filters.startDate,
+                                endDate: filters.endDate,
+                                requestID: requestID
+                            )
+                        }
                     detailDisclosure
                 }
             }
@@ -421,24 +432,15 @@ struct TimingOverviewView: View {
     }
 
     private func donutChart(items: [(String, Double)], otherSeconds: Double) -> some View {
-        Chart {
-            ForEach(items, id: \.0) { name, seconds in
-                SectorMark(
-                    angle: .value("Time", seconds),
-                    innerRadius: .ratio(0.58),
-                    angularInset: 1
-                )
-                .foregroundStyle(BrutalTheme.color(for: name))
-            }
-            if otherSeconds > 0 {
-                SectorMark(
-                    angle: .value("Time", otherSeconds),
-                    innerRadius: .ratio(0.58),
-                    angularInset: 1
-                )
-                .foregroundStyle(BrutalTheme.appColorOther)
-            }
+        let appSlices = items.compactMap { name, seconds -> DonutSlice? in
+            guard seconds.isFinite, seconds > 0 else { return nil }
+            return DonutSlice(id: name, value: seconds, color: BrutalTheme.color(for: name))
         }
+        let otherSlices = otherSeconds.isFinite && otherSeconds > 0
+            ? [DonutSlice(id: "__other", value: otherSeconds, color: BrutalTheme.appColorOther)]
+            : []
+
+        return DonutChartView(slices: appSlices + otherSlices)
     }
 
     private func appLegend(items: [(String, Double)], otherSeconds: Double) -> some View {
@@ -644,16 +646,24 @@ struct TimingOverviewView: View {
                     Spacer()
 
                     HStack(spacing: 6) {
-                        Image(systemName: "globe")
+                        Image(systemName: isWebHistoryLoading ? "clock.arrow.circlepath" : "globe")
                             .font(.system(size: 11, weight: .bold))
-                        Text("\(webVisitCount) visits")
+                        Text(isWebHistoryLoading ? "Loading…" : (isWebHistoryDeferred ? "Deferred" : "\(webVisitCount) visits"))
                             .font(BrutalTheme.captionMono)
                     }
                     .foregroundColor(BrutalTheme.accent)
                 }
 
-                if let webHistoryError {
+                if isWebHistoryLoading {
+                    webHistoryLoadingPlaceholder
+                } else if let webHistoryError {
                     Text(webHistoryError.localizedDescription)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 8)
+                } else if isWebHistoryDeferred {
+                    Text("Web history summary will appear after browser history warms in the background.")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(BrutalTheme.textTertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -686,6 +696,58 @@ struct TimingOverviewView: View {
         .contentShape(Rectangle())
         .onTapGesture { navigate(to: .webHistory) }
         .help("Open Web History for this period")
+    }
+
+    private var webHistoryLoadingPlaceholder: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 18) {
+                VStack(alignment: .leading, spacing: 10) {
+                    SkeletonLoader(width: 72, height: 30, cornerRadius: 6)
+                    SkeletonLoader(width: 120, height: 12, cornerRadius: 4)
+                    SkeletonLoader(width: 170, height: 12, cornerRadius: 4)
+                }
+                .frame(maxWidth: 260, alignment: .leading)
+
+                VStack(alignment: .leading, spacing: 9) {
+                    ForEach(0..<5, id: \.self) { index in
+                        HStack(spacing: 8) {
+                            SkeletonLoader(width: 24, height: 12, cornerRadius: 3)
+                            SkeletonLoader(width: CGFloat(140 - index * 12), height: 12, cornerRadius: 3)
+                            Spacer(minLength: 8)
+                            SkeletonLoader(width: 28, height: 12, cornerRadius: 3)
+                        }
+                        SkeletonLoader(height: 3, cornerRadius: 2)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+
+                SkeletonBarChart(barCount: 12)
+                    .frame(minWidth: 280, maxWidth: .infinity, minHeight: 120)
+            }
+
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        SkeletonLoader(width: 72, height: 30, cornerRadius: 6)
+                        SkeletonLoader(width: 150, height: 12, cornerRadius: 4)
+                    }
+                    VStack(alignment: .leading, spacing: 9) {
+                        ForEach(0..<5, id: \.self) { index in
+                            HStack(spacing: 8) {
+                                SkeletonLoader(width: 24, height: 12, cornerRadius: 3)
+                                SkeletonLoader(width: CGFloat(130 - index * 10), height: 12, cornerRadius: 3)
+                                Spacer(minLength: 8)
+                            }
+                        }
+                    }
+                }
+                SkeletonBarChart(barCount: 12)
+                    .frame(height: 120)
+            }
+        }
+        .frame(height: 136)
+        .transition(.opacity)
+        .accessibilityLabel("Loading web history")
     }
 
     private var webHistoryMetrics: some View {
@@ -963,12 +1025,12 @@ struct TimingOverviewView: View {
         webTopDomains = []
         webHourlyCounts = []
         webHistoryError = nil
+        isWebHistoryDeferred = false
+        isWebHistoryLoading = true
 
         do {
             loadError = nil
             let snapshot = filters.snapshot
-            let webStartDate = filters.startDate
-            let webEndDate = filters.endDate
             let data = try await appEnvironment.dataService.fetchDashboardComposite(filters: snapshot, topAppsLimit: 30)
 
             summary = data.summary
@@ -981,14 +1043,6 @@ struct TimingOverviewView: View {
             heatmapMax = data.heatmapMax
             longestSession = data.longestSession
             insights = data.insights
-
-            Task {
-                await loadWebHistoryOverview(
-                    startDate: webStartDate,
-                    endDate: webEndDate,
-                    requestID: webRequestID
-                )
-            }
 
             #if os(macOS)
             AppIconProvider.shared.preload(bundleIDs: topApps.map(\.appName), size: 16, limit: 30)
@@ -1008,29 +1062,53 @@ struct TimingOverviewView: View {
             webTopDomains = []
             webHourlyCounts = []
             webHistoryError = nil
+            isWebHistoryDeferred = false
+            isWebHistoryLoading = false
         }
     }
 
     private func loadWebHistoryOverview(startDate: Date, endDate: Date, requestID: UUID) async {
+        guard webHistoryLoadID == requestID else { return }
+        isWebHistoryLoading = true
+
         do {
-            let data = try await webHistoryService.fetchCompositeHistory(
-                browser: .all,
-                startDate: startDate,
-                endDate: endDate,
-                searchText: "",
-                visitsLimit: 0,
-                topDomainsLimit: 8
-            )
+            try await Task.sleep(nanoseconds: 750_000_000)
+            guard webHistoryLoadID == requestID else { return }
+
+            let service = webHistoryService
+            let data = try await Task.detached(priority: .background) { [service, startDate, endDate] in
+                try await service.fetchCompositeHistoryFromWarmCache(
+                    browser: .all,
+                    startDate: startDate,
+                    endDate: endDate,
+                    searchText: "",
+                    visitsLimit: 0,
+                    topDomainsLimit: 8
+                )
+            }.value
 
             guard webHistoryLoadID == requestID else { return }
             webHistoryError = nil
-            webTopDomains = data.topDomains
-            webHourlyCounts = data.hourlyCounts
+            if let data {
+                webTopDomains = data.topDomains
+                webHourlyCounts = data.hourlyCounts
+                isWebHistoryDeferred = false
+            } else {
+                webTopDomains = []
+                webHourlyCounts = []
+                isWebHistoryDeferred = true
+            }
+            isWebHistoryLoading = false
+        } catch is CancellationError {
+            guard webHistoryLoadID == requestID else { return }
+            isWebHistoryLoading = false
         } catch {
             guard webHistoryLoadID == requestID else { return }
             webTopDomains = []
             webHourlyCounts = []
             webHistoryError = error
+            isWebHistoryDeferred = false
+            isWebHistoryLoading = false
         }
     }
 
@@ -1178,5 +1256,75 @@ private struct TimingStatCard: View {
                 .stroke(BrutalTheme.border, lineWidth: BrutalTheme.borderWidth)
         )
         .shadow(color: Color.black.opacity(0.04), radius: 2, x: 0, y: 2)
+    }
+}
+
+private struct DonutSlice: Identifiable {
+    let id: String
+    let value: Double
+    let color: Color
+}
+
+private struct DonutChartView: View {
+    let slices: [DonutSlice]
+
+    private var finiteSlices: [DonutSlice] {
+        slices.filter { $0.value.isFinite && $0.value > 0 }
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            Canvas { context, size in
+                let safeSlices = finiteSlices
+                let total = safeSlices.reduce(0) { $0 + $1.value }
+                let side = min(size.width, size.height)
+
+                guard total.isFinite, total > 0, side.isFinite, side > 0 else { return }
+
+                let outerRadius = side / 2
+                let lineWidth = outerRadius * 0.42
+                let radius = outerRadius - (lineWidth / 2)
+                let center = CGPoint(x: size.width / 2, y: size.height / 2)
+
+                if safeSlices.count == 1, let slice = safeSlices.first {
+                    let rect = CGRect(
+                        x: center.x - radius,
+                        y: center.y - radius,
+                        width: radius * 2,
+                        height: radius * 2
+                    )
+                    context.stroke(
+                        Path(ellipseIn: rect),
+                        with: .color(slice.color),
+                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt, lineJoin: .round)
+                    )
+                    return
+                }
+
+                var startAngle = -Double.pi / 2
+                for slice in safeSlices {
+                    let sweep = (slice.value / total) * (Double.pi * 2)
+                    guard sweep.isFinite, sweep > 0 else { continue }
+                    let endAngle = startAngle + sweep
+
+                    var path = Path()
+                    path.addArc(
+                        center: center,
+                        radius: radius,
+                        startAngle: .radians(startAngle),
+                        endAngle: .radians(endAngle),
+                        clockwise: false
+                    )
+                    context.stroke(
+                        path,
+                        with: .color(slice.color),
+                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt, lineJoin: .round)
+                    )
+                    startAngle = endAngle
+                }
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityHidden(true)
     }
 }

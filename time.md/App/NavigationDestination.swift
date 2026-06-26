@@ -9,6 +9,7 @@ enum NavigationDestination: String, CaseIterable, Identifiable {
     case blocking
     case webHistory
     case input
+    case herdr
     case reports
     case export
     case settings
@@ -25,6 +26,7 @@ enum NavigationDestination: String, CaseIterable, Identifiable {
         case .blocking: String(localized: "Blocking")
         case .webHistory: String(localized: "Web History")
         case .input: String(localized: "Input")
+        case .herdr: String(localized: "Herdr")
         case .reports: String(localized: "Reports")
         case .export: String(localized: "Export")
         case .settings: String(localized: "Settings")
@@ -41,6 +43,7 @@ enum NavigationDestination: String, CaseIterable, Identifiable {
         case .blocking: "shield.lefthalf.filled.badge.checkmark"
         case .webHistory: "globe"
         case .input: "keyboard"
+        case .herdr: "dot.radiowaves.left.and.right"
         case .reports: "doc.text.fill"
         case .export: "square.and.arrow.up"
         case .settings: "gear"
@@ -58,6 +61,7 @@ enum NavigationDestination: String, CaseIterable, Identifiable {
         case .blocking: .organize
         case .webHistory: .data
         case .input: .data
+        case .herdr: .data
         case .reports: .data
         case .export: .data
         case .settings: .system
@@ -69,7 +73,7 @@ enum NavigationDestination: String, CaseIterable, Identifiable {
         switch self {
         case .overview, .review, .details, .projects, .webHistory, .input, .reports, .export:
             return true
-        case .rules, .blocking, .settings:
+        case .herdr, .rules, .blocking, .settings:
             return false
         }
     }

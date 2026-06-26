@@ -136,81 +136,245 @@ enum HistoryStore {
             value TEXT NOT NULL
         );
 
-        CREATE TRIGGER IF NOT EXISTS trg_usage_hourly_rollup_insert AFTER INSERT ON usage
+        DROP TRIGGER IF EXISTS trg_usage_hourly_rollup_insert;
+        DROP TRIGGER IF EXISTS trg_usage_hourly_rollup_delete;
+        DROP TRIGGER IF EXISTS trg_usage_hourly_rollup_update;
+
+        CREATE TRIGGER trg_usage_hourly_rollup_insert AFTER INSERT ON usage
         BEGIN
             INSERT INTO usage_hourly_app_rollups(day, hour, app_name, stream_type, rollup_scope, total_seconds, session_count)
-            VALUES (DATE(NEW.start_time), CAST(STRFTIME('%H', NEW.start_time) AS INTEGER), NEW.app_name, NEW.stream_type, 'all', NEW.duration_seconds, 1)
+            WITH RECURSIVE split(bucket_start_jd, start_bucket_jd, session_start_jd, session_end_jd) AS (
+                SELECT
+                    julianday(strftime('%Y-%m-%d %H:00:00', NEW.start_time)),
+                    julianday(strftime('%Y-%m-%d %H:00:00', NEW.start_time)),
+                    julianday(NEW.start_time),
+                    julianday(NEW.start_time) + (NEW.duration_seconds / 86400.0)
+                WHERE NEW.duration_seconds > 0
+                UNION ALL
+                SELECT bucket_start_jd + (1.0 / 24.0), start_bucket_jd, session_start_jd, session_end_jd
+                FROM split
+                WHERE bucket_start_jd + (1.0 / 24.0) < session_end_jd
+            ), portions AS (
+                SELECT
+                    date(datetime(bucket_start_jd)) AS day,
+                    CAST(strftime('%H', datetime(bucket_start_jd)) AS INTEGER) AS hour,
+                    MAX(0.0, (MIN(session_end_jd, bucket_start_jd + (1.0 / 24.0)) - MAX(session_start_jd, bucket_start_jd)) * 86400.0) AS total_seconds,
+                    CASE WHEN ABS(bucket_start_jd - start_bucket_jd) < 0.0000001 THEN 1 ELSE 0 END AS session_count
+                FROM split
+            )
+            SELECT day, hour, NEW.app_name, NEW.stream_type, 'all', SUM(total_seconds), SUM(session_count)
+            FROM portions
+            WHERE total_seconds > 0
+            GROUP BY day, hour
             ON CONFLICT(day, hour, app_name, stream_type, rollup_scope) DO UPDATE SET
-                total_seconds = total_seconds + NEW.duration_seconds,
-                session_count = session_count + 1;
+                total_seconds = total_seconds + excluded.total_seconds,
+                session_count = session_count + excluded.session_count;
 
             INSERT INTO usage_hourly_app_rollups(day, hour, app_name, stream_type, rollup_scope, total_seconds, session_count)
-            SELECT DATE(NEW.start_time), CAST(STRFTIME('%H', NEW.start_time) AS INTEGER), NEW.app_name, NEW.stream_type, 'direct', NEW.duration_seconds, 1
-            WHERE NEW.metadata_hash = 'direct_observation'
+            WITH RECURSIVE split(bucket_start_jd, start_bucket_jd, session_start_jd, session_end_jd) AS (
+                SELECT
+                    julianday(strftime('%Y-%m-%d %H:00:00', NEW.start_time)),
+                    julianday(strftime('%Y-%m-%d %H:00:00', NEW.start_time)),
+                    julianday(NEW.start_time),
+                    julianday(NEW.start_time) + (NEW.duration_seconds / 86400.0)
+                WHERE NEW.duration_seconds > 0 AND NEW.metadata_hash = 'direct_observation'
+                UNION ALL
+                SELECT bucket_start_jd + (1.0 / 24.0), start_bucket_jd, session_start_jd, session_end_jd
+                FROM split
+                WHERE bucket_start_jd + (1.0 / 24.0) < session_end_jd
+            ), portions AS (
+                SELECT
+                    date(datetime(bucket_start_jd)) AS day,
+                    CAST(strftime('%H', datetime(bucket_start_jd)) AS INTEGER) AS hour,
+                    MAX(0.0, (MIN(session_end_jd, bucket_start_jd + (1.0 / 24.0)) - MAX(session_start_jd, bucket_start_jd)) * 86400.0) AS total_seconds,
+                    CASE WHEN ABS(bucket_start_jd - start_bucket_jd) < 0.0000001 THEN 1 ELSE 0 END AS session_count
+                FROM split
+            )
+            SELECT day, hour, NEW.app_name, NEW.stream_type, 'direct', SUM(total_seconds), SUM(session_count)
+            FROM portions
+            WHERE total_seconds > 0
+            GROUP BY day, hour
             ON CONFLICT(day, hour, app_name, stream_type, rollup_scope) DO UPDATE SET
-                total_seconds = total_seconds + NEW.duration_seconds,
-                session_count = session_count + 1;
+                total_seconds = total_seconds + excluded.total_seconds,
+                session_count = session_count + excluded.session_count;
         END;
 
-        CREATE TRIGGER IF NOT EXISTS trg_usage_hourly_rollup_delete AFTER DELETE ON usage
+        CREATE TRIGGER trg_usage_hourly_rollup_delete AFTER DELETE ON usage
         BEGIN
-            UPDATE usage_hourly_app_rollups
-            SET total_seconds = MAX(total_seconds - OLD.duration_seconds, 0),
-                session_count = session_count - 1
-            WHERE day = DATE(OLD.start_time)
-              AND hour = CAST(STRFTIME('%H', OLD.start_time) AS INTEGER)
-              AND app_name = OLD.app_name
-              AND stream_type = OLD.stream_type
-              AND rollup_scope = 'all';
-            DELETE FROM usage_hourly_app_rollups WHERE session_count <= 0;
+            INSERT INTO usage_hourly_app_rollups(day, hour, app_name, stream_type, rollup_scope, total_seconds, session_count)
+            WITH RECURSIVE split(bucket_start_jd, start_bucket_jd, session_start_jd, session_end_jd) AS (
+                SELECT
+                    julianday(strftime('%Y-%m-%d %H:00:00', OLD.start_time)),
+                    julianday(strftime('%Y-%m-%d %H:00:00', OLD.start_time)),
+                    julianday(OLD.start_time),
+                    julianday(OLD.start_time) + (OLD.duration_seconds / 86400.0)
+                WHERE OLD.duration_seconds > 0
+                UNION ALL
+                SELECT bucket_start_jd + (1.0 / 24.0), start_bucket_jd, session_start_jd, session_end_jd
+                FROM split
+                WHERE bucket_start_jd + (1.0 / 24.0) < session_end_jd
+            ), portions AS (
+                SELECT
+                    date(datetime(bucket_start_jd)) AS day,
+                    CAST(strftime('%H', datetime(bucket_start_jd)) AS INTEGER) AS hour,
+                    MAX(0.0, (MIN(session_end_jd, bucket_start_jd + (1.0 / 24.0)) - MAX(session_start_jd, bucket_start_jd)) * 86400.0) AS total_seconds,
+                    CASE WHEN ABS(bucket_start_jd - start_bucket_jd) < 0.0000001 THEN 1 ELSE 0 END AS session_count
+                FROM split
+            )
+            SELECT day, hour, OLD.app_name, OLD.stream_type, 'all', -SUM(total_seconds), -SUM(session_count)
+            FROM portions
+            WHERE total_seconds > 0
+            GROUP BY day, hour
+            ON CONFLICT(day, hour, app_name, stream_type, rollup_scope) DO UPDATE SET
+                total_seconds = MAX(total_seconds + excluded.total_seconds, 0),
+                session_count = session_count + excluded.session_count;
+            DELETE FROM usage_hourly_app_rollups WHERE total_seconds <= 0.0001;
 
-            UPDATE usage_hourly_app_rollups
-            SET total_seconds = MAX(total_seconds - OLD.duration_seconds, 0),
-                session_count = session_count - 1
-            WHERE OLD.metadata_hash = 'direct_observation'
-              AND day = DATE(OLD.start_time)
-              AND hour = CAST(STRFTIME('%H', OLD.start_time) AS INTEGER)
-              AND app_name = OLD.app_name
-              AND stream_type = OLD.stream_type
-              AND rollup_scope = 'direct';
-            DELETE FROM usage_hourly_app_rollups WHERE session_count <= 0;
+            INSERT INTO usage_hourly_app_rollups(day, hour, app_name, stream_type, rollup_scope, total_seconds, session_count)
+            WITH RECURSIVE split(bucket_start_jd, start_bucket_jd, session_start_jd, session_end_jd) AS (
+                SELECT
+                    julianday(strftime('%Y-%m-%d %H:00:00', OLD.start_time)),
+                    julianday(strftime('%Y-%m-%d %H:00:00', OLD.start_time)),
+                    julianday(OLD.start_time),
+                    julianday(OLD.start_time) + (OLD.duration_seconds / 86400.0)
+                WHERE OLD.duration_seconds > 0 AND OLD.metadata_hash = 'direct_observation'
+                UNION ALL
+                SELECT bucket_start_jd + (1.0 / 24.0), start_bucket_jd, session_start_jd, session_end_jd
+                FROM split
+                WHERE bucket_start_jd + (1.0 / 24.0) < session_end_jd
+            ), portions AS (
+                SELECT
+                    date(datetime(bucket_start_jd)) AS day,
+                    CAST(strftime('%H', datetime(bucket_start_jd)) AS INTEGER) AS hour,
+                    MAX(0.0, (MIN(session_end_jd, bucket_start_jd + (1.0 / 24.0)) - MAX(session_start_jd, bucket_start_jd)) * 86400.0) AS total_seconds,
+                    CASE WHEN ABS(bucket_start_jd - start_bucket_jd) < 0.0000001 THEN 1 ELSE 0 END AS session_count
+                FROM split
+            )
+            SELECT day, hour, OLD.app_name, OLD.stream_type, 'direct', -SUM(total_seconds), -SUM(session_count)
+            FROM portions
+            WHERE total_seconds > 0
+            GROUP BY day, hour
+            ON CONFLICT(day, hour, app_name, stream_type, rollup_scope) DO UPDATE SET
+                total_seconds = MAX(total_seconds + excluded.total_seconds, 0),
+                session_count = session_count + excluded.session_count;
+            DELETE FROM usage_hourly_app_rollups WHERE total_seconds <= 0.0001;
         END;
 
-        CREATE TRIGGER IF NOT EXISTS trg_usage_hourly_rollup_update AFTER UPDATE ON usage
+        CREATE TRIGGER trg_usage_hourly_rollup_update AFTER UPDATE ON usage
         BEGIN
-            UPDATE usage_hourly_app_rollups
-            SET total_seconds = MAX(total_seconds - OLD.duration_seconds, 0),
-                session_count = session_count - 1
-            WHERE day = DATE(OLD.start_time)
-              AND hour = CAST(STRFTIME('%H', OLD.start_time) AS INTEGER)
-              AND app_name = OLD.app_name
-              AND stream_type = OLD.stream_type
-              AND rollup_scope = 'all';
-            DELETE FROM usage_hourly_app_rollups WHERE session_count <= 0;
-
-            UPDATE usage_hourly_app_rollups
-            SET total_seconds = MAX(total_seconds - OLD.duration_seconds, 0),
-                session_count = session_count - 1
-            WHERE OLD.metadata_hash = 'direct_observation'
-              AND day = DATE(OLD.start_time)
-              AND hour = CAST(STRFTIME('%H', OLD.start_time) AS INTEGER)
-              AND app_name = OLD.app_name
-              AND stream_type = OLD.stream_type
-              AND rollup_scope = 'direct';
-            DELETE FROM usage_hourly_app_rollups WHERE session_count <= 0;
+            INSERT INTO usage_hourly_app_rollups(day, hour, app_name, stream_type, rollup_scope, total_seconds, session_count)
+            WITH RECURSIVE split(bucket_start_jd, start_bucket_jd, session_start_jd, session_end_jd) AS (
+                SELECT
+                    julianday(strftime('%Y-%m-%d %H:00:00', OLD.start_time)),
+                    julianday(strftime('%Y-%m-%d %H:00:00', OLD.start_time)),
+                    julianday(OLD.start_time),
+                    julianday(OLD.start_time) + (OLD.duration_seconds / 86400.0)
+                WHERE OLD.duration_seconds > 0
+                UNION ALL
+                SELECT bucket_start_jd + (1.0 / 24.0), start_bucket_jd, session_start_jd, session_end_jd
+                FROM split
+                WHERE bucket_start_jd + (1.0 / 24.0) < session_end_jd
+            ), portions AS (
+                SELECT
+                    date(datetime(bucket_start_jd)) AS day,
+                    CAST(strftime('%H', datetime(bucket_start_jd)) AS INTEGER) AS hour,
+                    MAX(0.0, (MIN(session_end_jd, bucket_start_jd + (1.0 / 24.0)) - MAX(session_start_jd, bucket_start_jd)) * 86400.0) AS total_seconds,
+                    CASE WHEN ABS(bucket_start_jd - start_bucket_jd) < 0.0000001 THEN 1 ELSE 0 END AS session_count
+                FROM split
+            )
+            SELECT day, hour, OLD.app_name, OLD.stream_type, 'all', -SUM(total_seconds), -SUM(session_count)
+            FROM portions
+            WHERE total_seconds > 0
+            GROUP BY day, hour
+            ON CONFLICT(day, hour, app_name, stream_type, rollup_scope) DO UPDATE SET
+                total_seconds = MAX(total_seconds + excluded.total_seconds, 0),
+                session_count = session_count + excluded.session_count;
+            DELETE FROM usage_hourly_app_rollups WHERE total_seconds <= 0.0001;
 
             INSERT INTO usage_hourly_app_rollups(day, hour, app_name, stream_type, rollup_scope, total_seconds, session_count)
-            VALUES (DATE(NEW.start_time), CAST(STRFTIME('%H', NEW.start_time) AS INTEGER), NEW.app_name, NEW.stream_type, 'all', NEW.duration_seconds, 1)
+            WITH RECURSIVE split(bucket_start_jd, start_bucket_jd, session_start_jd, session_end_jd) AS (
+                SELECT
+                    julianday(strftime('%Y-%m-%d %H:00:00', OLD.start_time)),
+                    julianday(strftime('%Y-%m-%d %H:00:00', OLD.start_time)),
+                    julianday(OLD.start_time),
+                    julianday(OLD.start_time) + (OLD.duration_seconds / 86400.0)
+                WHERE OLD.duration_seconds > 0 AND OLD.metadata_hash = 'direct_observation'
+                UNION ALL
+                SELECT bucket_start_jd + (1.0 / 24.0), start_bucket_jd, session_start_jd, session_end_jd
+                FROM split
+                WHERE bucket_start_jd + (1.0 / 24.0) < session_end_jd
+            ), portions AS (
+                SELECT
+                    date(datetime(bucket_start_jd)) AS day,
+                    CAST(strftime('%H', datetime(bucket_start_jd)) AS INTEGER) AS hour,
+                    MAX(0.0, (MIN(session_end_jd, bucket_start_jd + (1.0 / 24.0)) - MAX(session_start_jd, bucket_start_jd)) * 86400.0) AS total_seconds,
+                    CASE WHEN ABS(bucket_start_jd - start_bucket_jd) < 0.0000001 THEN 1 ELSE 0 END AS session_count
+                FROM split
+            )
+            SELECT day, hour, OLD.app_name, OLD.stream_type, 'direct', -SUM(total_seconds), -SUM(session_count)
+            FROM portions
+            WHERE total_seconds > 0
+            GROUP BY day, hour
             ON CONFLICT(day, hour, app_name, stream_type, rollup_scope) DO UPDATE SET
-                total_seconds = total_seconds + NEW.duration_seconds,
-                session_count = session_count + 1;
+                total_seconds = MAX(total_seconds + excluded.total_seconds, 0),
+                session_count = session_count + excluded.session_count;
+            DELETE FROM usage_hourly_app_rollups WHERE total_seconds <= 0.0001;
 
             INSERT INTO usage_hourly_app_rollups(day, hour, app_name, stream_type, rollup_scope, total_seconds, session_count)
-            SELECT DATE(NEW.start_time), CAST(STRFTIME('%H', NEW.start_time) AS INTEGER), NEW.app_name, NEW.stream_type, 'direct', NEW.duration_seconds, 1
-            WHERE NEW.metadata_hash = 'direct_observation'
+            WITH RECURSIVE split(bucket_start_jd, start_bucket_jd, session_start_jd, session_end_jd) AS (
+                SELECT
+                    julianday(strftime('%Y-%m-%d %H:00:00', NEW.start_time)),
+                    julianday(strftime('%Y-%m-%d %H:00:00', NEW.start_time)),
+                    julianday(NEW.start_time),
+                    julianday(NEW.start_time) + (NEW.duration_seconds / 86400.0)
+                WHERE NEW.duration_seconds > 0
+                UNION ALL
+                SELECT bucket_start_jd + (1.0 / 24.0), start_bucket_jd, session_start_jd, session_end_jd
+                FROM split
+                WHERE bucket_start_jd + (1.0 / 24.0) < session_end_jd
+            ), portions AS (
+                SELECT
+                    date(datetime(bucket_start_jd)) AS day,
+                    CAST(strftime('%H', datetime(bucket_start_jd)) AS INTEGER) AS hour,
+                    MAX(0.0, (MIN(session_end_jd, bucket_start_jd + (1.0 / 24.0)) - MAX(session_start_jd, bucket_start_jd)) * 86400.0) AS total_seconds,
+                    CASE WHEN ABS(bucket_start_jd - start_bucket_jd) < 0.0000001 THEN 1 ELSE 0 END AS session_count
+                FROM split
+            )
+            SELECT day, hour, NEW.app_name, NEW.stream_type, 'all', SUM(total_seconds), SUM(session_count)
+            FROM portions
+            WHERE total_seconds > 0
+            GROUP BY day, hour
             ON CONFLICT(day, hour, app_name, stream_type, rollup_scope) DO UPDATE SET
-                total_seconds = total_seconds + NEW.duration_seconds,
-                session_count = session_count + 1;
+                total_seconds = total_seconds + excluded.total_seconds,
+                session_count = session_count + excluded.session_count;
+
+            INSERT INTO usage_hourly_app_rollups(day, hour, app_name, stream_type, rollup_scope, total_seconds, session_count)
+            WITH RECURSIVE split(bucket_start_jd, start_bucket_jd, session_start_jd, session_end_jd) AS (
+                SELECT
+                    julianday(strftime('%Y-%m-%d %H:00:00', NEW.start_time)),
+                    julianday(strftime('%Y-%m-%d %H:00:00', NEW.start_time)),
+                    julianday(NEW.start_time),
+                    julianday(NEW.start_time) + (NEW.duration_seconds / 86400.0)
+                WHERE NEW.duration_seconds > 0 AND NEW.metadata_hash = 'direct_observation'
+                UNION ALL
+                SELECT bucket_start_jd + (1.0 / 24.0), start_bucket_jd, session_start_jd, session_end_jd
+                FROM split
+                WHERE bucket_start_jd + (1.0 / 24.0) < session_end_jd
+            ), portions AS (
+                SELECT
+                    date(datetime(bucket_start_jd)) AS day,
+                    CAST(strftime('%H', datetime(bucket_start_jd)) AS INTEGER) AS hour,
+                    MAX(0.0, (MIN(session_end_jd, bucket_start_jd + (1.0 / 24.0)) - MAX(session_start_jd, bucket_start_jd)) * 86400.0) AS total_seconds,
+                    CASE WHEN ABS(bucket_start_jd - start_bucket_jd) < 0.0000001 THEN 1 ELSE 0 END AS session_count
+                FROM split
+            )
+            SELECT day, hour, NEW.app_name, NEW.stream_type, 'direct', SUM(total_seconds), SUM(session_count)
+            FROM portions
+            WHERE total_seconds > 0
+            GROUP BY day, hour
+            ON CONFLICT(day, hour, app_name, stream_type, rollup_scope) DO UPDATE SET
+                total_seconds = total_seconds + excluded.total_seconds,
+                session_count = session_count + excluded.session_count;
         END;
         """
         guard sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK else {
@@ -221,38 +385,112 @@ enum HistoryStore {
     }
 
     nonisolated private static func backfillUsageRollupsIfNeeded(db: OpaquePointer, path: String) throws {
-        guard !localMetaExists(db: db, table: "usage_rollup_meta", key: "hourly_app_backfilled_v1") else { return }
+        guard !localMetaExists(db: db, table: "usage_rollup_meta", key: "hourly_app_backfilled_v2") else { return }
 
         let sql = """
         BEGIN IMMEDIATE;
         DELETE FROM usage_hourly_app_rollups;
 
         INSERT INTO usage_hourly_app_rollups(day, hour, app_name, stream_type, rollup_scope, total_seconds, session_count)
+        WITH RECURSIVE split(row_id, bucket_start_jd, start_bucket_jd, session_start_jd, session_end_jd, app_name, stream_type, metadata_hash) AS (
+            SELECT
+                rowid,
+                julianday(strftime('%Y-%m-%d %H:00:00', start_time)),
+                julianday(strftime('%Y-%m-%d %H:00:00', start_time)),
+                julianday(start_time),
+                julianday(start_time) + (duration_seconds / 86400.0),
+                app_name,
+                stream_type,
+                metadata_hash
+            FROM usage
+            WHERE duration_seconds > 0
+            UNION ALL
+            SELECT
+                row_id,
+                bucket_start_jd + (1.0 / 24.0),
+                start_bucket_jd,
+                session_start_jd,
+                session_end_jd,
+                app_name,
+                stream_type,
+                metadata_hash
+            FROM split
+            WHERE bucket_start_jd + (1.0 / 24.0) < session_end_jd
+        ), portions AS (
+            SELECT
+                row_id,
+                date(datetime(bucket_start_jd)) AS day,
+                CAST(strftime('%H', datetime(bucket_start_jd)) AS INTEGER) AS hour,
+                app_name,
+                stream_type,
+                metadata_hash,
+                MAX(0.0, (MIN(session_end_jd, bucket_start_jd + (1.0 / 24.0)) - MAX(session_start_jd, bucket_start_jd)) * 86400.0) AS total_seconds,
+                CASE WHEN ABS(bucket_start_jd - start_bucket_jd) < 0.0000001 THEN 1 ELSE 0 END AS session_count
+            FROM split
+        )
         SELECT
-            DATE(start_time) AS day,
-            CAST(STRFTIME('%H', start_time) AS INTEGER) AS hour,
+            day,
+            hour,
             app_name,
             stream_type,
             'all' AS rollup_scope,
-            SUM(duration_seconds),
-            COUNT(*)
-        FROM usage
+            SUM(total_seconds),
+            SUM(session_count)
+        FROM portions
+        WHERE total_seconds > 0
         GROUP BY day, hour, app_name, stream_type;
 
         INSERT INTO usage_hourly_app_rollups(day, hour, app_name, stream_type, rollup_scope, total_seconds, session_count)
+        WITH RECURSIVE split(row_id, bucket_start_jd, start_bucket_jd, session_start_jd, session_end_jd, app_name, stream_type, metadata_hash) AS (
+            SELECT
+                rowid,
+                julianday(strftime('%Y-%m-%d %H:00:00', start_time)),
+                julianday(strftime('%Y-%m-%d %H:00:00', start_time)),
+                julianday(start_time),
+                julianday(start_time) + (duration_seconds / 86400.0),
+                app_name,
+                stream_type,
+                metadata_hash
+            FROM usage
+            WHERE duration_seconds > 0
+              AND metadata_hash = 'direct_observation'
+            UNION ALL
+            SELECT
+                row_id,
+                bucket_start_jd + (1.0 / 24.0),
+                start_bucket_jd,
+                session_start_jd,
+                session_end_jd,
+                app_name,
+                stream_type,
+                metadata_hash
+            FROM split
+            WHERE bucket_start_jd + (1.0 / 24.0) < session_end_jd
+        ), portions AS (
+            SELECT
+                row_id,
+                date(datetime(bucket_start_jd)) AS day,
+                CAST(strftime('%H', datetime(bucket_start_jd)) AS INTEGER) AS hour,
+                app_name,
+                stream_type,
+                metadata_hash,
+                MAX(0.0, (MIN(session_end_jd, bucket_start_jd + (1.0 / 24.0)) - MAX(session_start_jd, bucket_start_jd)) * 86400.0) AS total_seconds,
+                CASE WHEN ABS(bucket_start_jd - start_bucket_jd) < 0.0000001 THEN 1 ELSE 0 END AS session_count
+            FROM split
+        )
         SELECT
-            DATE(start_time) AS day,
-            CAST(STRFTIME('%H', start_time) AS INTEGER) AS hour,
+            day,
+            hour,
             app_name,
             stream_type,
             'direct' AS rollup_scope,
-            SUM(duration_seconds),
-            COUNT(*)
-        FROM usage
-        WHERE metadata_hash = 'direct_observation'
+            SUM(total_seconds),
+            SUM(session_count)
+        FROM portions
+        WHERE total_seconds > 0
         GROUP BY day, hour, app_name, stream_type;
 
-        INSERT OR REPLACE INTO usage_rollup_meta(key, value) VALUES ('hourly_app_backfilled_v1', '1');
+        INSERT OR REPLACE INTO usage_rollup_meta(key, value) VALUES ('hourly_app_backfilled_v2', '1');
         COMMIT;
         """
 

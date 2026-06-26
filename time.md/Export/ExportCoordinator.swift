@@ -177,7 +177,7 @@ struct ExportCoordinator: ExportCoordinating {
             let mCount = (try? await mouseCount) ?? 0
             // Aggregate row caps: words 500, keys 200, heatmap 5000, intensity 1440.
             rowCount = 500 + 200 + 5000 + 1440 + min(kCount, 100_000) + min(mCount, 500_000)
-        case .rules, .blocking, .settings, .export:
+        case .herdr, .rules, .blocking, .settings, .export:
             rowCount = 0
         }
 
@@ -1198,7 +1198,7 @@ extension ExportCoordinator {
                 filterSummary: filterSummary
             )
 
-        case .rules, .blocking, .settings, .export:
+        case .herdr, .rules, .blocking, .settings, .export:
             throw ExportError.unsupportedDestination
         }
     }

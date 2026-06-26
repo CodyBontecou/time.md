@@ -1465,21 +1465,50 @@ private extension SQLiteScreenTimeDataService {
         )
         let join = filter.needsCategoryJoin ? " LEFT JOIN app_category_map m ON m.app_name = u.app_name " : " "
 
+        let range = normalizedDateRange(filters: filters)
         let sql = """
-        SELECT
-            date(u.start_time) AS day,
-            CAST(strftime('%H', u.start_time) AS INTEGER) AS hour,
-            u.app_name,
-            SUM(u.duration_seconds) AS total_seconds
-        FROM usage u
-        \(join)
-        WHERE \(filter.whereClause)
-        GROUP BY day, hour, u.app_name
+        WITH RECURSIVE split(bucket_start_jd, start_bucket_jd, session_start_jd, session_end_jd, range_start_jd, range_end_jd, app_name) AS (
+            SELECT
+                julianday(strftime('%Y-%m-%d %H:00:00', u.start_time)),
+                julianday(strftime('%Y-%m-%d %H:00:00', u.start_time)),
+                julianday(u.start_time),
+                julianday(u.start_time) + (u.duration_seconds / 86400.0),
+                julianday(?),
+                julianday(?),
+                u.app_name
+            FROM usage u
+            \(join)
+            WHERE \(filter.whereClause) AND u.duration_seconds > 0
+            UNION ALL
+            SELECT
+                bucket_start_jd + (1.0 / 24.0),
+                start_bucket_jd,
+                session_start_jd,
+                session_end_jd,
+                range_start_jd,
+                range_end_jd,
+                app_name
+            FROM split
+            WHERE bucket_start_jd + (1.0 / 24.0) < session_end_jd
+              AND bucket_start_jd + (1.0 / 24.0) < range_end_jd
+        ), portions AS (
+            SELECT
+                date(datetime(bucket_start_jd)) AS day,
+                CAST(strftime('%H', datetime(bucket_start_jd)) AS INTEGER) AS hour,
+                app_name,
+                MAX(0.0, (MIN(session_end_jd, bucket_start_jd + (1.0 / 24.0), range_end_jd) - MAX(session_start_jd, bucket_start_jd, range_start_jd)) * 86400.0) AS total_seconds
+            FROM split
+        )
+        SELECT day, hour, app_name, SUM(total_seconds) AS total_seconds
+        FROM portions
+        WHERE total_seconds > 0
+        GROUP BY day, hour, app_name
         ORDER BY day, hour, total_seconds DESC
         """
 
         var result: [Date: [HourlyAppUsage]] = [:]
-        let rows: [(Date, HourlyAppUsage)] = try SQLiteRunner.query(db: db, sql: sql, parameters: filter.parameters) { statement in
+        let parameters: [SQLiteBinding] = [.text(range.startISO), .text(range.endExclusiveISO)] + filter.parameters
+        let rows: [(Date, HourlyAppUsage)] = try SQLiteRunner.query(db: db, sql: sql, parameters: parameters) { statement in
             let dayText = SQLiteRunner.columnText(statement, index: 0) ?? ""
             let day = parseDay(dayText) ?? .distantPast
             let usage = HourlyAppUsage(
@@ -1513,19 +1542,48 @@ private extension SQLiteScreenTimeDataService {
         )
         let join = filter.needsCategoryJoin ? " LEFT JOIN app_category_map m ON m.app_name = u.app_name " : " "
 
+        let range = normalizedDateRange(filters: filters)
         let sql = """
-        SELECT
-            CAST(strftime('%H', u.start_time) AS INTEGER) AS hour,
-            u.app_name,
-            SUM(u.duration_seconds) AS total_seconds
-        FROM usage u
-        \(join)
-        WHERE \(filter.whereClause)
-        GROUP BY hour, u.app_name
+        WITH RECURSIVE split(bucket_start_jd, start_bucket_jd, session_start_jd, session_end_jd, range_start_jd, range_end_jd, app_name) AS (
+            SELECT
+                julianday(strftime('%Y-%m-%d %H:00:00', u.start_time)),
+                julianday(strftime('%Y-%m-%d %H:00:00', u.start_time)),
+                julianday(u.start_time),
+                julianday(u.start_time) + (u.duration_seconds / 86400.0),
+                julianday(?),
+                julianday(?),
+                u.app_name
+            FROM usage u
+            \(join)
+            WHERE \(filter.whereClause) AND u.duration_seconds > 0
+            UNION ALL
+            SELECT
+                bucket_start_jd + (1.0 / 24.0),
+                start_bucket_jd,
+                session_start_jd,
+                session_end_jd,
+                range_start_jd,
+                range_end_jd,
+                app_name
+            FROM split
+            WHERE bucket_start_jd + (1.0 / 24.0) < session_end_jd
+              AND bucket_start_jd + (1.0 / 24.0) < range_end_jd
+        ), portions AS (
+            SELECT
+                CAST(strftime('%H', datetime(bucket_start_jd)) AS INTEGER) AS hour,
+                app_name,
+                MAX(0.0, (MIN(session_end_jd, bucket_start_jd + (1.0 / 24.0), range_end_jd) - MAX(session_start_jd, bucket_start_jd, range_start_jd)) * 86400.0) AS total_seconds
+            FROM split
+        )
+        SELECT hour, app_name, SUM(total_seconds) AS total_seconds
+        FROM portions
+        WHERE total_seconds > 0
+        GROUP BY hour, app_name
         ORDER BY hour, total_seconds DESC
         """
 
-        return try SQLiteRunner.query(db: db, sql: sql, parameters: filter.parameters) { statement in
+        let parameters: [SQLiteBinding] = [.text(range.startISO), .text(range.endExclusiveISO)] + filter.parameters
+        return try SQLiteRunner.query(db: db, sql: sql, parameters: parameters) { statement in
             HourlyAppUsage(
                 hour: Int(SQLiteRunner.columnInt(statement, index: 0)),
                 appName: SQLiteRunner.columnText(statement, index: 1) ?? "Unknown",
@@ -1550,7 +1608,7 @@ private extension SQLiteScreenTimeDataService {
         do {
             let rows: [Int] = try SQLiteRunner.query(
                 db: db,
-                sql: "SELECT 1 FROM usage_rollup_meta WHERE key = 'hourly_app_backfilled_v1' LIMIT 1",
+                sql: "SELECT 1 FROM usage_rollup_meta WHERE key = 'hourly_app_backfilled_v2' LIMIT 1",
                 parameters: []
             ) { _ in 1 }
             return !rows.isEmpty

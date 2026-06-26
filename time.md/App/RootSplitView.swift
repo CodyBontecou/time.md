@@ -6,12 +6,15 @@ struct RootSplitView: View {
     let filters: GlobalFilterStore
     @Bindable var navigation: NavigationCoordinator
     @AppStorage(InputEventTracker.enabledKey) private var inputTrackingEnabled: Bool = false
+    @AppStorage(HerdrTelemetryIngestor.enabledKey) private var herdrTelemetryEnabled: Bool = false
     @State private var pendingNavigationDestination: NavigationDestination?
     @State private var navigationSelectionStartedAt: CFAbsoluteTime?
 
     private var visibleDestinations: [NavigationDestination] {
         NavigationDestination.allCases.filter {
-            $0 != .review && ($0 != .input || inputTrackingEnabled)
+            $0 != .review
+                && ($0 != .input || inputTrackingEnabled)
+                && ($0 != .herdr || herdrTelemetryEnabled)
         }
     }
 
@@ -57,6 +60,8 @@ struct RootSplitView: View {
                             tracedDestination(.webHistory) { WebHistoryView(filters: filters) }
                         case .input:
                             tracedDestination(.input) { InputTrackingView(filters: filters) }
+                        case .herdr:
+                            tracedDestination(.herdr) { HerdrTelemetryView() }
                         case .reports:
                             tracedDestination(.reports) { TimingReportsView(filters: filters) }
                         case .export:
@@ -128,11 +133,13 @@ struct RootSplitView: View {
 
 private struct SettingsScaffoldView: View {
     let filters: GlobalFilterStore
+    @Environment(NavigationCoordinator.self) private var navigation
     @AppStorage("appNameDisplayMode") private var appNameDisplayModeRaw: String = AppNameDisplayMode.short.rawValue
     @AppStorage("insightTickerAutoScroll") private var insightTickerAutoScroll: Bool = true
     @AppStorage(AppVisibilityMode.storageKey) private var visibilityModeRaw: String = AppVisibilityMode.dockAndMenuBar.rawValue
     @AppStorage(MenuBarStyle.storageKey) private var menuBarStyleRaw: String = MenuBarStyle.clockAndTime.rawValue
     @AppStorage(MCPIntegrationService.serverEnabledDefaultsKey) private var mcpServerEnabled: Bool = true
+    @AppStorage(HerdrTelemetryIngestor.enabledKey) private var herdrTelemetryEnabled: Bool = false
 
     private var visibilityMode: AppVisibilityMode {
         AppVisibilityMode(rawValue: visibilityModeRaw) ?? .dockAndMenuBar
@@ -154,6 +161,12 @@ private struct SettingsScaffoldView: View {
     @State private var cliInstallStatus: CLIIntegrationService.InstallStatus = .notInstalled
     @State private var cliStatusMessage: String?
     @State private var cliPathSnippetCopied: Bool = false
+    @State private var herdrTelemetryStatus: HerdrTelemetryStatus?
+    @State private var herdrStatusMessage: String?
+    @State private var isImportingHerdrTelemetry = false
+    @State private var isSettingUpHerdrPlugin = false
+    @State private var isOpeningHerdrDaemon = false
+    @State private var didEnsureHerdrPluginConfig = false
 
     private var settingsOptionColumns: [GridItem] {
         [
@@ -319,6 +332,7 @@ private struct SettingsScaffoldView: View {
                 browserSettingsSection
 
                 cliIntegrationSection
+                herdrTelemetrySection
             }
 
             settingsColumn {
@@ -898,12 +912,310 @@ private struct SettingsScaffoldView: View {
         }
     }
 
+    // MARK: - Herdr Telemetry Section
+
+    private var herdrTelemetrySection: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(BrutalTheme.sectionLabel(10, "HERDR TELEMETRY"))
+                    .font(BrutalTheme.headingFont)
+                    .foregroundColor(BrutalTheme.textSecondary)
+                    .tracking(1.5)
+
+                Text("Track Herdr coding work in time.md. Data stays on this Mac and may include repo paths, model names, tool names, agent status, and token estimates. Raw transcript text is not imported by the default Herdr bridge config.")
+                    .font(BrutalTheme.bodyMono)
+                    .foregroundColor(BrutalTheme.textPrimary)
+                    .lineSpacing(3)
+
+                herdrTelemetryToggleRow
+                herdrTelemetryStatusBlock
+                herdrTelemetryActions
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .onAppear {
+            Task { await refreshHerdrTelemetryStatus() }
+        }
+    }
+
+    private var herdrTelemetryToggleRow: some View {
+        HStack(spacing: 12) {
+            Image(systemName: herdrTelemetryEnabled ? "dot.radiowaves.left.and.right" : "dot.radiowaves.left.and.right")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(herdrTelemetryEnabled ? .green : .orange)
+                .frame(width: 22)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Herdr work tracking")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(BrutalTheme.textPrimary)
+
+                Text(herdrTelemetryEnabled ? "On · Herdr activity is imported automatically" : "Off · time.md will not consume Herdr activity")
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundColor(herdrTelemetryEnabled ? .green : .orange)
+                    .lineLimit(2)
+            }
+
+            Spacer()
+
+            Toggle("", isOn: Binding(
+                get: { herdrTelemetryEnabled },
+                set: { newValue in
+                    Task { await setHerdrTelemetryEnabled(newValue) }
+                }
+            ))
+            .toggleStyle(.switch)
+            .tint(.green)
+            .labelsHidden()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(BrutalTheme.surface.opacity(0.5))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(herdrTelemetryEnabled ? BrutalTheme.accent.opacity(0.3) : Color.orange.opacity(0.35), lineWidth: 1)
+                )
+        )
+    }
+
+    private var herdrTelemetryStatusBlock: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("STATUS")
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .tracking(1.5)
+                .foregroundColor(BrutalTheme.textTertiary)
+
+            if let status = herdrTelemetryStatus {
+                VStack(alignment: .leading, spacing: 4) {
+                    herdrStatusLine(label: "State", value: status.isEnabled ? "Enabled" : "Disabled", color: status.isEnabled ? .green : .orange)
+                    herdrStatusLine(label: "Herdr", value: herdrCLIStatusText, color: HerdrIntegrationService.shared.isHerdrAvailable ? .green : .orange)
+                    herdrStatusLine(label: "Events", value: status.eventFileExists ? "Ready · \(byteCountString(status.eventFileSize)) available" : "Waiting for Herdr activity", color: status.eventFileExists ? .green : .orange)
+                    herdrStatusLine(label: "Imported", value: "\(status.totalImportedEvents) total events", color: BrutalTheme.textTertiary)
+                    herdrStatusLine(label: "Last sync", value: herdrLastImportText(status), color: BrutalTheme.textTertiary)
+
+                    if !status.recentRepoFocus.isEmpty {
+                        Divider().overlay(BrutalTheme.border.opacity(0.4))
+                            .padding(.vertical, 2)
+                        ForEach(status.recentRepoFocus.prefix(3)) { repo in
+                            herdrStatusLine(
+                                label: "Repo time",
+                                value: "\(shortRepoPath(repo.repoRoot)) · \(durationString(repo.totalSeconds)) across \(repo.intervalCount) intervals",
+                                color: BrutalTheme.textTertiary
+                            )
+                        }
+                    }
+                }
+            } else {
+                Text("Loading Herdr telemetry status…")
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundColor(BrutalTheme.textTertiary)
+            }
+
+            if let herdrStatusMessage {
+                Text(herdrStatusMessage)
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundColor(herdrStatusMessage.lowercased().contains("failed") || herdrStatusMessage.lowercased().contains("not found") ? .red : BrutalTheme.textTertiary)
+                    .textSelection(.enabled)
+                    .lineLimit(5)
+                    .truncationMode(.middle)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 6)
+                .fill(Color.black.opacity(0.18))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 6)
+                .stroke(BrutalTheme.border.opacity(0.3), lineWidth: 1)
+        )
+    }
+
+    private func herdrStatusLine(label: String, value: String, color: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(label.uppercased())
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .foregroundColor(BrutalTheme.textTertiary)
+                .frame(width: 72, alignment: .leading)
+            Text(value)
+                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                .foregroundColor(color)
+                .lineLimit(2)
+                .truncationMode(.middle)
+                .textSelection(.enabled)
+        }
+    }
+
+    private var herdrTelemetryActions: some View {
+        HStack(spacing: 8) {
+            if herdrTelemetryEnabled {
+                Label(isImportingHerdrTelemetry ? "Syncing…" : "Auto-syncs every 30s", systemImage: "arrow.triangle.2.circlepath")
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundColor(BrutalTheme.textTertiary)
+
+                Spacer(minLength: 0)
+
+                Button("Open Herdr dashboard") {
+                    navigation.selectedDestination = .herdr
+                }
+                .buttonStyle(.bordered)
+            }
+        }
+    }
+
+    private var herdrCLIStatusText: String {
+        if let path = HerdrIntegrationService.shared.herdrExecutablePath {
+            return "Found at \(path)"
+        }
+        return "Not found · install Herdr to enable automatic setup"
+    }
+
+    private var herdrTelemetryDaemonBlock: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("DAEMON")
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .tracking(1.5)
+                .foregroundColor(BrutalTheme.textTertiary)
+
+            Text("For continuous events, run the Herdr bridge daemon. time.md never starts a long-running Herdr pane unless you click Start daemon pane.")
+                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                .foregroundColor(BrutalTheme.textTertiary)
+                .lineSpacing(2)
+
+            Text(verbatim: HerdrIntegrationService.shared.daemonCommand)
+                .font(.system(size: 10, weight: .regular, design: .monospaced))
+                .foregroundColor(BrutalTheme.textSecondary)
+                .textSelection(.enabled)
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.25)))
+        }
+    }
+
+    @MainActor
+    private func refreshHerdrTelemetryStatus() async {
+        herdrTelemetryStatus = await HerdrTelemetryIngestor.shared.status(isEnabled: herdrTelemetryEnabled)
+    }
+
+    @MainActor
+    private func setHerdrTelemetryEnabled(_ enabled: Bool) async {
+        herdrTelemetryEnabled = enabled
+        herdrStatusMessage = enabled ? "Turning on Herdr work tracking…" : "Turning off Herdr work tracking…"
+        await refreshHerdrTelemetryStatus()
+
+        if HerdrIntegrationService.shared.isHerdrAvailable {
+            let result = await HerdrIntegrationService.shared.configureForTimeMd(enabled: enabled, startDaemon: false)
+            didEnsureHerdrPluginConfig = enabled && result.succeeded
+            herdrStatusMessage = result.succeeded ? result.output : "Herdr setup needs attention: \(result.output)"
+        } else if enabled {
+            didEnsureHerdrPluginConfig = false
+            herdrStatusMessage = "Herdr work tracking is on in time.md, but Herdr was not found for automatic setup."
+        } else {
+            didEnsureHerdrPluginConfig = false
+            herdrStatusMessage = "Herdr work tracking is off."
+        }
+
+        if enabled {
+            await importHerdrTelemetry()
+            navigation.selectedDestination = .herdr
+        } else {
+            await refreshHerdrTelemetryStatus()
+        }
+    }
+
+    @MainActor
+    private func importHerdrTelemetry() async {
+        guard herdrTelemetryEnabled else {
+            herdrStatusMessage = "Enable Herdr telemetry before importing."
+            await refreshHerdrTelemetryStatus()
+            return
+        }
+
+        isImportingHerdrTelemetry = true
+        defer { isImportingHerdrTelemetry = false }
+
+        do {
+            if HerdrIntegrationService.shared.isHerdrAvailable {
+                if !didEnsureHerdrPluginConfig {
+                    let configuration = await HerdrIntegrationService.shared.configureForTimeMd(enabled: true, startDaemon: false)
+                    guard configuration.succeeded else {
+                        herdrStatusMessage = "Herdr setup needs attention: \(configuration.output)"
+                        await refreshHerdrTelemetryStatus()
+                        return
+                    }
+                    didEnsureHerdrPluginConfig = true
+                }
+                _ = await HerdrIntegrationService.shared.emitSnapshot()
+            }
+            let result = try await HerdrTelemetryIngestor.shared.importNewEvents()
+            if result.insertedEvents > 0 {
+                herdrStatusMessage = "Auto-synced \(result.insertedEvents) new events (\(result.insertedFocusIntervals) focus intervals, \(result.insertedTraceSummaries) trace summaries)."
+            } else if result.readLines == 0 {
+                herdrStatusMessage = "Waiting for the first completed Herdr focus interval. Switch Herdr panes or keep the bridge daemon running for continuous collection."
+            } else {
+                herdrStatusMessage = "Up to date · no new Herdr focus intervals."
+            }
+        } catch {
+            herdrStatusMessage = "Import failed: \(error.localizedDescription)"
+        }
+        await refreshHerdrTelemetryStatus()
+    }
+
+    @MainActor
+    private func setupHerdrPlugin() async {
+        isSettingUpHerdrPlugin = true
+        defer { isSettingUpHerdrPlugin = false }
+
+        let result = await HerdrIntegrationService.shared.setupPlugin()
+        herdrStatusMessage = result.succeeded ? "Herdr plugin setup complete. \(result.output)" : "Herdr plugin setup failed: \(result.output)"
+        await refreshHerdrTelemetryStatus()
+    }
+
+    @MainActor
+    private func openHerdrDaemonPane() async {
+        isOpeningHerdrDaemon = true
+        defer { isOpeningHerdrDaemon = false }
+
+        let result = await HerdrIntegrationService.shared.openDaemonPane()
+        herdrStatusMessage = result.succeeded ? "Herdr daemon pane opened. \(result.output)" : "Could not open Herdr daemon pane: \(result.output)"
+        await refreshHerdrTelemetryStatus()
+    }
+
+    private func herdrLastImportText(_ status: HerdrTelemetryStatus) -> String {
+        guard let date = status.lastImportDate else { return "Never" }
+        return "\(status.lastImportCount) new events · \(date.formatted(date: .abbreviated, time: .shortened))"
+    }
+
+    private func byteCountString(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+
+    private func durationString(_ seconds: Double) -> String {
+        let total = max(0, Int(seconds.rounded()))
+        let hours = total / 3600
+        let minutes = (total % 3600) / 60
+        if hours > 0 { return "\(hours)h \(minutes)m" }
+        if minutes > 0 { return "\(minutes)m" }
+        return "\(total)s"
+    }
+
+    private func shortRepoPath(_ path: String) -> String {
+        let home = realHomeDirectory().path
+        if path.hasPrefix(home) {
+            return "~" + path.dropFirst(home.count)
+        }
+        return URL(fileURLWithPath: path).lastPathComponent.isEmpty ? path : URL(fileURLWithPath: path).lastPathComponent
+    }
+
     // MARK: - MCP Integration Section
 
     private var mcpIntegrationSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text(BrutalTheme.sectionLabel(10, "MCP INTEGRATION"))
+                Text(BrutalTheme.sectionLabel(11, "MCP INTEGRATION"))
                     .font(BrutalTheme.headingFont)
                     .foregroundColor(BrutalTheme.textSecondary)
                     .tracking(1.5)

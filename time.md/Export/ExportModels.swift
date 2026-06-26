@@ -1018,7 +1018,7 @@ struct ExportSettings: Codable {
                 + ExportField.inputIntensityFields
                 + ExportField.inputRawKeystrokeFields
                 + ExportField.inputRawMouseFields
-        case .webHistory, .rules, .blocking, .settings, .export:
+        case .webHistory, .herdr, .rules, .blocking, .settings, .export:
             return []
         }
     }

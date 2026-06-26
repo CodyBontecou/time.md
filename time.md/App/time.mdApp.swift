@@ -170,6 +170,7 @@ struct TimeMdApp: App {
         synchronizeBlockingRulesOnLaunch()
         WebsiteAccessEventSource.shared.start()
         AppBlockActivationWatcher.shared.start()
+        HerdrTelemetryAutoImporter.shared.start()
         reconcileDomainBlocksOnLaunch()
         Task.detached(priority: .utility) {
             AppCategorizer.autoPopulateCategories()
@@ -190,6 +191,7 @@ struct TimeMdApp: App {
         InputDataPruner.shared.stop()
         WebsiteAccessEventSource.shared.stop()
         AppBlockActivationWatcher.shared.stop()
+        HerdrTelemetryAutoImporter.shared.stop()
         appServicesStarted = false
     }
 
@@ -197,8 +199,13 @@ struct TimeMdApp: App {
     /// opens the app briefly and closes it without navigating anywhere.
     /// Fire-and-forget — don't block the UI waiting for sync to complete.
     private func initialSync() async {
-        // Prefetch browser history databases in background so Web History view loads instantly
-        SQLiteBrowsingHistoryService().prefetchDatabases()
+        // Warm browser history databases only after launch has had time to render.
+        // Browser history snapshots can be large, so keep them off the initial
+        // Overview navigation path.
+        Task.detached(priority: .background) {
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            SQLiteBrowsingHistoryService().prefetchDatabases()
+        }
 
         // Start periodic local snapshots for opt-in web history persistence.
         WebHistoryArchiveScheduler.shared.updateForCurrentSettings()
@@ -208,6 +215,16 @@ struct TimeMdApp: App {
         // Idempotent — gated by a UserDefaults flag inside HistoryStore.
         Task.detached(priority: .utility) {
             _ = try? HistoryStore.inputTrackingDatabaseURL()
+        }
+
+        if UserDefaults.standard.bool(forKey: HerdrTelemetryIngestor.enabledKey) {
+            Task.detached(priority: .utility) {
+                do {
+                    _ = try await HerdrTelemetryIngestor.shared.importNewEvents()
+                } catch {
+                    NSLog("[TimeMdApp] Failed to import Herdr telemetry on launch: \(error.localizedDescription)")
+                }
+            }
         }
     }
 

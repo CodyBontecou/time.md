@@ -301,7 +301,7 @@ struct TimingReviewView: View {
                 SectorMark(
                     angle: .value("Time", seconds),
                     innerRadius: .ratio(0.58),
-                    angularInset: 1
+                    angularInset: 0
                 )
                 .foregroundStyle(BrutalTheme.color(for: name))
             }
@@ -309,7 +309,7 @@ struct TimingReviewView: View {
                 SectorMark(
                     angle: .value("Time", otherSeconds),
                     innerRadius: .ratio(0.58),
-                    angularInset: 1
+                    angularInset: 0
                 )
                 .foregroundStyle(BrutalTheme.appColorOther)
             }

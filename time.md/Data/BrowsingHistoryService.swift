@@ -200,13 +200,17 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
     /// thousands of browser rows and should only run from the scheduler or the
     /// active Web History view, not while the app is trying to gain focus.
     func prefetchDatabases(includeArchiveSnapshot: Bool = false) {
-        Task.detached(priority: .utility) {
+        Task.detached(priority: .background) {
             let service = SQLiteBrowsingHistoryService()
             let browsers = service.availableBrowsers().filter { $0 != .all }
 
             for browser in browsers {
                 do {
+                    try Task.checkCancellation()
                     _ = try service.getCachedDatabases(for: browser)
+                    try await Task.sleep(nanoseconds: 150_000_000)
+                } catch is CancellationError {
+                    return
                 } catch {
                     // Silently ignore errors during prefetch
                 }
@@ -578,6 +582,140 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         let formatter = Self.dayFormatter()
 
         for source in resolveBrowsers(browser) {
+            let data = try await fetchCompositeFromBrowser(
+                source,
+                startDate: startDate,
+                endDate: endDate,
+                searchText: searchText,
+                visitsLimit: visitsLimit,
+                topDomainsLimit: 500
+            )
+
+            allVisits.append(contentsOf: data.visits)
+
+            for domain in data.topDomains {
+                if var existing = mergedDomains[domain.domain] {
+                    existing.count += domain.visitCount
+                    if let duration = domain.totalDurationSeconds {
+                        existing.duration = (existing.duration ?? 0) + duration
+                    }
+                    if domain.lastVisitTime > existing.lastVisit {
+                        existing.lastVisit = domain.lastVisitTime
+                    }
+                    mergedDomains[domain.domain] = existing
+                } else {
+                    mergedDomains[domain.domain] = (domain.visitCount, domain.totalDurationSeconds, domain.lastVisitTime)
+                }
+            }
+
+            for count in data.dailyCounts {
+                let key = formatter.string(from: count.date)
+                mergedDaily[key, default: 0] += count.visitCount
+            }
+
+            for count in data.hourlyCounts {
+                mergedHourly[count.hour, default: 0] += count.visitCount
+            }
+        }
+
+        allVisits.sort { $0.visitTime > $1.visitTime }
+        if visitsLimit >= 0, allVisits.count > visitsLimit {
+            allVisits = Array(allVisits.prefix(visitsLimit))
+        }
+
+        let domains = mergedDomains.map { domain, values in
+            DomainSummary(
+                domain: domain,
+                visitCount: values.count,
+                totalDurationSeconds: values.duration,
+                lastVisitTime: values.lastVisit
+            )
+        }
+        .sorted { $0.visitCount > $1.visitCount }
+        .prefix(max(topDomainsLimit, 0))
+        .map { $0 }
+
+        let daily = mergedDaily.compactMap { entry -> DailyVisitCount? in
+            let (key, count) = entry
+            guard let date = formatter.date(from: key) else { return nil }
+            return DailyVisitCount(date: date, visitCount: count)
+        }
+        .sorted { $0.date < $1.date }
+
+        let hourly = (0..<24).map { hour in
+            HourlyVisitCount(hour: hour, visitCount: mergedHourly[hour] ?? 0)
+        }
+
+        return BrowsingHistoryComposite(
+            visits: visitsLimit > 0 ? allVisits : [],
+            topDomains: domains,
+            dailyCounts: daily,
+            hourlyCounts: hourly
+        )
+    }
+
+    /// Best-effort summary for non-critical surfaces like Overview.
+    ///
+    /// This intentionally refuses to create fresh browser database snapshots:
+    /// copying Chrome/Safari history can be disk-heavy enough to beachball the
+    /// app even when done off-main. If the explicit local archive is enabled we
+    /// read that; otherwise we only query already-warmed cached browser copies.
+    func fetchCompositeHistoryFromWarmCache(
+        browser: BrowserSource,
+        startDate: Date,
+        endDate: Date,
+        searchText: String,
+        visitsLimit: Int,
+        topDomainsLimit: Int
+    ) async throws -> BrowsingHistoryComposite? {
+        if WebHistoryArchiveStore.isEnabled {
+            // Overview should be read-only against the local archive. Avoid the
+            // normal view-triggered freshness sync because that may copy live
+            // browser databases and cause exactly the launch-time I/O spike this
+            // path is designed to avoid.
+            async let domains = fetchArchivedTopDomains(
+                browser: browser,
+                startDate: startDate,
+                endDate: endDate,
+                limit: max(topDomainsLimit, 0)
+            )
+            async let hourly = fetchArchivedHourlyVisitCounts(
+                browser: browser,
+                startDate: startDate,
+                endDate: endDate
+            )
+
+            let visits: [BrowsingVisit]
+            if visitsLimit > 0 {
+                visits = try await fetchArchivedVisits(
+                    browser: browser,
+                    startDate: startDate,
+                    endDate: endDate,
+                    searchText: searchText,
+                    limit: visitsLimit
+                )
+            } else {
+                visits = []
+            }
+
+            return try await BrowsingHistoryComposite(
+                visits: visits,
+                topDomains: domains,
+                dailyCounts: [],
+                hourlyCounts: hourly
+            )
+        }
+
+        let warmedSources = resolveBrowsers(browser).filter { hasWarmCachedDatabases(for: $0) }
+        guard !warmedSources.isEmpty else { return nil }
+
+        var allVisits: [BrowsingVisit] = []
+        var mergedDomains: [String: (count: Int, duration: Double?, lastVisit: Date)] = [:]
+        var mergedDaily: [String: Int] = [:]
+        var mergedHourly: [Int: Int] = [:]
+        let formatter = Self.dayFormatter()
+
+        for source in warmedSources {
             let data = try await fetchCompositeFromBrowser(
                 source,
                 startDate: startDate,
@@ -1058,6 +1196,32 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         default:
             return [try getCachedDatabase(for: browser)]
         }
+    }
+
+    private func hasWarmCachedDatabases(for browser: BrowserSource) -> Bool {
+        let sourceURLs: [URL]
+        switch browser {
+        case .firefox:
+            sourceURLs = Self.firefoxHistoryURLs()
+        case .safari, .chrome, .arc, .brave, .edge:
+            guard let sourceURL = try? primaryDatabaseURL(for: browser) else { return false }
+            sourceURLs = [sourceURL]
+        case .all:
+            return false
+        }
+
+        guard !sourceURLs.isEmpty else { return false }
+        return sourceURLs.allSatisfy { Self.hasWarmCachedDatabase(for: browser, sourceURL: $0) }
+    }
+
+    private static func hasWarmCachedDatabase(for browser: BrowserSource, sourceURL: URL) -> Bool {
+        let cacheKey = databaseCacheKey(for: browser, sourceURL: sourceURL)
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+
+        guard let cached = databaseCache[cacheKey] else { return false }
+        let usableLifetime = max(cacheValidityDuration - 5, 1)
+        return Date().timeIntervalSince(cached.createdAt) < usableLifetime
     }
 
     private func getCachedDatabase(for browser: BrowserSource, sourceURL: URL) throws -> OpaquePointer {
@@ -1920,7 +2084,8 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         visitsLimit: Int,
         topDomainsLimit: Int
     ) async throws -> BrowsingHistoryComposite {
-        try await Task.detached(priority: .userInitiated) { [self] in
+        let priority = Task.currentPriority
+        return try await Task.detached(priority: priority) { [self] in
             let visits: [BrowsingVisit]
             if visitsLimit > 0 {
                 switch browser {
@@ -1974,7 +2139,8 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         _ browser: BrowserSource, startDate: Date, endDate: Date,
         searchText: String, limit: Int
     ) async throws -> [BrowsingVisit] {
-        try await Task.detached(priority: .userInitiated) { [self] in
+        let priority = Task.currentPriority
+        return try await Task.detached(priority: priority) { [self] in
             switch browser {
             case .safari:
                 return try fetchVisitsFromSafari(startDate: startDate, endDate: endDate, searchText: searchText, limit: limit)
@@ -1991,7 +2157,8 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
     private func fetchTopDomainsFromBrowser(
         _ browser: BrowserSource, startDate: Date, endDate: Date, limit: Int
     ) async throws -> [DomainSummary] {
-        try await Task.detached(priority: .userInitiated) { [self] in
+        let priority = Task.currentPriority
+        return try await Task.detached(priority: priority) { [self] in
             switch browser {
             case .safari:
                 return try fetchTopDomainsFromSafari(startDate: startDate, endDate: endDate, limit: limit)
@@ -2008,7 +2175,8 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
     private func fetchDailyCountsFromBrowser(
         _ browser: BrowserSource, startDate: Date, endDate: Date
     ) async throws -> [DailyVisitCount] {
-        try await Task.detached(priority: .userInitiated) { [self] in
+        let priority = Task.currentPriority
+        return try await Task.detached(priority: priority) { [self] in
             switch browser {
             case .safari:
                 return try fetchDailyCountsFromSafari(startDate: startDate, endDate: endDate)
@@ -2025,7 +2193,8 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
     private func fetchHourlyCountsFromBrowser(
         _ browser: BrowserSource, startDate: Date, endDate: Date
     ) async throws -> [HourlyVisitCount] {
-        try await Task.detached(priority: .userInitiated) { [self] in
+        let priority = Task.currentPriority
+        return try await Task.detached(priority: priority) { [self] in
             switch browser {
             case .safari:
                 return try fetchHourlyCountsFromSafari(startDate: startDate, endDate: endDate)
@@ -2042,7 +2211,8 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
     private func fetchPageVisitsFromBrowser(
         _ browser: BrowserSource, domain: String, startDate: Date, endDate: Date
     ) async throws -> [PageVisit] {
-        try await Task.detached(priority: .userInitiated) { [self] in
+        let priority = Task.currentPriority
+        return try await Task.detached(priority: priority) { [self] in
             switch browser {
             case .safari:
                 return try fetchPageVisitsFromSafari(domain: domain, startDate: startDate, endDate: endDate)

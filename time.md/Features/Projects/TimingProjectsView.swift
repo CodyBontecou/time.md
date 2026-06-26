@@ -346,7 +346,7 @@ struct TimingProjectsView: View {
                                 SectorMark(
                                     angle: .value("Time", group.totalSeconds),
                                     innerRadius: .ratio(0.5),
-                                    angularInset: 1
+                                    angularInset: 0
                                 )
                                 .foregroundStyle(BrutalTheme.color(for: group.category))
                             }

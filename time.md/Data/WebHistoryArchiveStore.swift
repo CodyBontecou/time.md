@@ -31,7 +31,8 @@ enum WebHistoryArchiveStore {
         searchText: String,
         limit: Int
     ) async throws -> [BrowsingVisit] {
-        try await Task.detached(priority: .userInitiated) {
+        let priority = Task.currentPriority
+        return try await Task.detached(priority: priority) {
             try Self.fetchVisitsSync(
                 browser: browser,
                 startDate: startDate,
@@ -48,7 +49,8 @@ enum WebHistoryArchiveStore {
         endDate: Date,
         limit: Int
     ) async throws -> [DomainSummary] {
-        try await Task.detached(priority: .userInitiated) {
+        let priority = Task.currentPriority
+        return try await Task.detached(priority: priority) {
             try Self.fetchTopDomainsSync(browser: browser, startDate: startDate, endDate: endDate, limit: limit)
         }.value
     }
@@ -58,7 +60,8 @@ enum WebHistoryArchiveStore {
         startDate: Date,
         endDate: Date
     ) async throws -> [DailyVisitCount] {
-        try await Task.detached(priority: .userInitiated) {
+        let priority = Task.currentPriority
+        return try await Task.detached(priority: priority) {
             try Self.fetchDailyVisitCountsSync(browser: browser, startDate: startDate, endDate: endDate)
         }.value
     }
@@ -68,7 +71,8 @@ enum WebHistoryArchiveStore {
         startDate: Date,
         endDate: Date
     ) async throws -> [HourlyVisitCount] {
-        try await Task.detached(priority: .userInitiated) {
+        let priority = Task.currentPriority
+        return try await Task.detached(priority: priority) {
             try Self.fetchHourlyVisitCountsSync(browser: browser, startDate: startDate, endDate: endDate)
         }.value
     }
@@ -80,7 +84,8 @@ enum WebHistoryArchiveStore {
         endDate: Date,
         limit: Int
     ) async throws -> [PageSummary] {
-        try await Task.detached(priority: .userInitiated) {
+        let priority = Task.currentPriority
+        return try await Task.detached(priority: priority) {
             try Self.fetchPagesForDomainSync(
                 domain: domain,
                 browser: browser,

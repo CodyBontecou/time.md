@@ -125,15 +125,15 @@
           <h2>Trial, payment, activation, and offline use</h2>
           <div class="doc-faq">
             <details>
-              <summary>Is the download free?</summary>
+              <summary>Can I download before paying?</summary>
               <div>
-                <p>Yes. You can download the macOS app for free. After onboarding, the app asks you to start a 14-day card-backed trial or paste a paid activation key before local collectors and the main app unlock.</p>
+                <p>Yes. You can download the macOS installer before purchase. After onboarding, the app asks you to start a card-backed 14-day trial or paste a paid activation key before local collectors and the main app unlock.</p>
               </div>
             </details>
             <details>
               <summary>How does the 14-day trial work?</summary>
               <div>
-                <p>The app opens Stripe Checkout in your browser. Stripe stores card details for the trial setup. When checkout finishes, the browser returns to time.md through a <code>timemd://</code> deep link. time.md verifies the checkout and stores a trial token locally in Keychain.</p>
+                <p>The app opens Stripe Checkout in your browser. Stripe stores card details for the trial setup, but the trial is not a subscription and time.md never sees your full card number. When checkout finishes, the browser returns to time.md through a <code>timemd://</code> deep link. time.md verifies the checkout and stores a trial token locally in Keychain.</p>
               </div>
             </details>
             <details>

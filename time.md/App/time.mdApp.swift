@@ -154,7 +154,7 @@ struct TimeMdApp: App {
     }
 
     /// Starts local-only data collectors after trial/license activation has
-    /// unlocked the app. Onboarding and the paywall can render before this,
+    /// unlocked the app. Onboarding and the trial/license gate can render before this,
     /// but screen time/browser/input collection stays disabled until entitlement
     /// validation succeeds.
     private func startAppServicesIfNeeded() async {

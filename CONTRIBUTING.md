@@ -30,7 +30,6 @@ Please be respectful and constructive in all interactions. We're building someth
 4. Build and run to verify setup:
    ```bash
    make build-mac
-   make build-ios
    ```
 
 ## Development Workflow
@@ -56,7 +55,6 @@ Please be respectful and constructive in all interactions. We're building someth
    ```bash
    make test
    make build-mac
-   make build-ios
    ```
 
 4. Commit with clear, descriptive messages:

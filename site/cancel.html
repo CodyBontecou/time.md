@@ -45,19 +45,19 @@
             <span class="status-pulse is-error"></span>
             <span>Checkout canceled.</span>
           </div>
-          <p class="portal-lede">You left checkout before completing payment or trial setup. The static site now avoids unavailable API endpoints: download the current release directly, or email support to finish a $19.99 license.</p>
+          <p class="portal-lede">You left Stripe Checkout before completing payment or trial setup. You can start the card-backed trial again, buy the one-time $19.99 license, or download the installer and unlock it after onboarding.</p>
           <div class="confirmation-actions">
-            <a class="btn btn-primary btn-lg" href="https://github.com/codybontecou/time.md/releases/download/v2.5.0/time.md-v2.5.0-macOS.zip" data-download-button rel="noopener">DOWNLOAD v2.5.0</a>
-            <a class="btn btn-outline btn-lg" href="mailto:cody@isolated.tech?subject=time.md%20license%20request&body=I%20want%20to%20buy%20a%20time.md%20macOS%20desktop%20license.%0A%0AMy%20email%20for%20the%20license:%20" data-license-button>REQUEST LICENSE — $19.99</a>
+            <a class="btn btn-primary btn-lg" href="/api/create-trial-checkout-session" data-trial-button>START TRIAL AGAIN</a>
+            <a class="btn btn-outline btn-lg" href="/api/create-checkout-session" data-license-button>BUY LICENSE — $19.99</a>
             <a href="index.html#portal" class="btn btn-outline">BACK TO PORTAL</a>
           </div>
-          <p class="checkout-status" data-checkout-status aria-live="polite">Safe fallback active: direct release download and support email purchase flow.</p>
+          <p class="checkout-status" data-checkout-status aria-live="polite">No charge was made. Trial setup and license purchases are handled by Stripe Checkout.</p>
         </section>
 
         <aside class="next-steps-card">
           <h2>WHAT YOU GET</h2>
           <ol class="next-steps-list">
-            <li><strong>14-day trial</strong> to evaluate the private macOS analytics workflow.</li>
+            <li><strong>Card-backed 14-day trial</strong> to evaluate the private macOS analytics workflow.</li>
             <li><strong>One-time $19.99 license</strong> for the macOS desktop app.</li>
             <li><strong>Local-only analytics</strong> with no app account or telemetry.</li>
             <li><strong>Human support</strong> for activation, receipt, download, and refund questions.</li>

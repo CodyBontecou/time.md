@@ -2,7 +2,7 @@
 
 The time.md website is hosted on **Cloudflare Pages** with **Pages Functions**.
 
-The portal offers a free macOS app download. After onboarding, the app paywall starts a **14-day card-backed free trial** through Stripe Checkout Setup mode and returns via a `timemd://` deep link. The portal also sells a one-time **$19.99 USD** macOS desktop license through Stripe Checkout. Trial checkout stores card details in Stripe and issues a trial key; paid checkout creates an activation key, stores fulfillment records in D1, and emails the customer through Cloudflare Email Service.
+The portal supports a one-time paid macOS app with a card-backed trial. Users can download the installer before purchase, but after onboarding the app unlocks only through a **14-day card-backed trial** via Stripe Checkout Setup mode or a one-time **$19.99 USD** desktop license through Stripe Checkout. Trial checkout stores card details in Stripe and issues a trial key; paid checkout creates an activation key, stores fulfillment records in D1, and emails the customer through Cloudflare Email Service.
 
 ## Cloudflare resources
 
@@ -63,7 +63,7 @@ Email delivery uses Cloudflare Email Service's REST API; there is no third-party
 | `CLOUDFLARE_EMAIL_API_TOKEN` | Yes | Cloudflare API token with Email Service send permission. |
 | `FROM_EMAIL` | Yes | Verified Cloudflare Email sender. Set to `cody@isolated.tech`. |
 | `SUPPORT_EMAIL` | Recommended | Support address shown in emails. Defaults to `cody@isolated.tech`. |
-| `TIME_MD_TRIAL_DAYS` | Optional | Free trial length in days. Defaults to `14`. |
+| `TIME_MD_TRIAL_DAYS` | Optional | Trial length in days. Defaults to `14`. |
 | `TIME_MD_DOWNLOAD_URL` | Recommended | Preferred public download URL. When set, download endpoints redirect here before checking R2. |
 | `TIME_MD_RELEASE_OBJECT_KEY` | Optional | R2 object key for trial/paid release download, e.g. `time.md-latest-macOS.zip`. |
 | `STRIPE_PRICE_ID` | Optional | Existing Stripe Price ID. If omitted, the API creates inline price data for `$19.99 USD`. |
@@ -90,9 +90,9 @@ The webhook verifies the Stripe signature, retrieves the Checkout Session, creat
 
 ## Runtime flow
 
-1. Website trial buttons download the macOS app for free through `GET /api/download-trial`.
-2. The app shows onboarding before collectors start, then presents the paywall.
-3. The app paywall calls `POST /api/create-trial-checkout-session` with `return_to_app: true`.
+1. Website download buttons can provide the macOS installer through `GET /api/download-trial` or the configured public release URL.
+2. The app shows onboarding before collectors start, then presents the trial/license unlock screen.
+3. The app unlock screen calls `POST /api/create-trial-checkout-session` with `return_to_app: true` when the user starts the card-backed trial.
 4. The Cloudflare Function creates a Stripe Checkout Session in `setup` mode so Stripe collects/stores the card. time.md never sees card numbers.
 5. Stripe returns trial users to `/trial-success.html?open_app=1&session_id={CHECKOUT_SESSION_ID}`.
 6. The success page verifies the session, then opens `timemd://activate-trial?session_id=...`.
@@ -107,7 +107,7 @@ The webhook verifies the Stripe signature, retrieves the Checkout Session, creat
 
 ## Trial endpoints
 
-Trials require Stripe Checkout card setup from the app paywall before the app receives a trial key. The server stores the SHA-256 device hash after first app activation, a trial token/token hash, Stripe session/setup/customer/payment-method IDs, start and expiration dates, status, app version, and last-seen timestamp. Trial duration is controlled by `TIME_MD_TRIAL_DAYS` and defaults to 14 days.
+Trials require Stripe Checkout card setup from the app unlock screen before the app receives a trial key. The server stores the SHA-256 device hash after first app activation, a trial token/token hash, Stripe session/setup/customer/payment-method IDs, start and expiration dates, status, app version, and last-seen timestamp. Trial duration is controlled by `TIME_MD_TRIAL_DAYS` and defaults to 14 days.
 
 Create a card-backed trial Checkout Session:
 
@@ -119,7 +119,7 @@ Optional body from the macOS app:
 
 ```json
 {
-  "source": "time.md macOS app paywall",
+  "source": "time.md macOS app unlock screen",
   "return_to_app": true
 }
 ```

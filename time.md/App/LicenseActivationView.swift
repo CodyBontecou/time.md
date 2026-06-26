@@ -29,7 +29,7 @@ struct LicenseActivationGateView: View {
                             Text("Try or activate time.md")
                                 .font(.system(size: 30, weight: .black, design: .monospaced))
                                 .foregroundColor(BrutalTheme.textPrimary)
-                            Text("Download is free. After onboarding, start a 14-day card-backed trial in Stripe Checkout; time.md reopens automatically when your trial is ready.")
+                            Text("Download the installer, then unlock time.md with a card-backed 14-day trial in Stripe Checkout or a one-time paid license. time.md reopens automatically when your trial is ready.")
                                 .font(BrutalTheme.bodyMono)
                                 .foregroundColor(BrutalTheme.textSecondary)
                                 .lineSpacing(4)
@@ -57,7 +57,7 @@ struct LicenseActivationGateView: View {
                                     } else {
                                         Image(systemName: "creditcard.fill")
                                     }
-                                    Text(activationStore.phase == .startingTrial ? "Opening Stripe…" : "Start 14-Day Free Trial")
+                                    Text(activationStore.phase == .startingTrial ? "Opening Stripe…" : "Start 14-Day Trial")
                                     Spacer(minLength: 0)
                                     Text("Card required")
                                         .font(BrutalTheme.captionMono)

@@ -1,10 +1,9 @@
 /* ═══════════════════════════════════════════════
-   time.md — Static marketing interactions
-   No CTA calls static /api endpoints. Conversion links are real anchors.
+   time.md — Marketing interactions
+   Download links point to the signed release; trial and license CTAs create Stripe Checkout sessions through Cloudflare Pages Functions.
    ═══════════════════════════════════════════════ */
 
 const TIME_MD_DOWNLOAD_URL = 'https://github.com/codybontecou/time.md/releases/download/v2.5.0/time.md-v2.5.0-macOS.zip';
-const TIME_MD_LICENSE_MAILTO = 'mailto:cody@isolated.tech?subject=time.md%20license%20request&body=I%20want%20to%20buy%20a%20time.md%20macOS%20desktop%20license.%0A%0AMy%20email%20for%20the%20license:%20';
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Scroll reveal with IntersectionObserver
@@ -54,9 +53,10 @@ internalLinks.forEach((link) => {
   });
 });
 
-// Static conversion links. These remain normal anchors if JavaScript is disabled.
+// Conversion links. Download anchors work without JavaScript; checkout CTAs POST to Pages Functions.
 (() => {
   const downloadLinks = document.querySelectorAll('[data-download-button]');
+  const trialLinks = document.querySelectorAll('[data-trial-button]');
   const licenseLinks = document.querySelectorAll('[data-license-button]');
   const statusElements = document.querySelectorAll('[data-checkout-status]');
 
@@ -67,17 +67,44 @@ internalLinks.forEach((link) => {
     });
   };
 
+  const startCheckout = async (endpoint, source, loadingMessage) => {
+    setStatus(loadingMessage);
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ source }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.url) {
+        throw new Error(payload.error || 'Checkout is temporarily unavailable.');
+      }
+      window.location.href = payload.url;
+    } catch (error) {
+      setStatus(`${error.message} Email cody@isolated.tech for purchase or trial help.`, 'error');
+    }
+  };
+
   downloadLinks.forEach((link) => {
     link.href = TIME_MD_DOWNLOAD_URL;
     link.addEventListener('click', () => {
-      setStatus('Opening the signed v2.5.0 macOS ZIP from GitHub Releases. No static API endpoint involved.');
+      setStatus('Opening the signed v2.5.0 macOS ZIP from GitHub Releases. Unlock requires a card-backed trial or paid license.');
+    });
+  });
+
+  trialLinks.forEach((link) => {
+    link.href = '/api/create-trial-checkout-session';
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      startCheckout('/api/create-trial-checkout-session', 'time.md marketing portal', 'Opening Stripe Checkout for the 14-day card-backed trial…');
     });
   });
 
   licenseLinks.forEach((link) => {
-    link.href = TIME_MD_LICENSE_MAILTO;
-    link.addEventListener('click', () => {
-      setStatus('Opening email for license purchase/support. This avoids the unavailable static checkout API.', 'neutral');
+    link.href = '/api/create-checkout-session';
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      startCheckout('/api/create-checkout-session', 'time.md marketing portal', 'Opening Stripe Checkout for the one-time $19.99 license…');
     });
   });
 })();

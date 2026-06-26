@@ -69,7 +69,7 @@ final class LicenseActivationStore {
             return "Trial: \(trialRemainingDescription(for: trialMetadata)) • Last verified: \(lastValidatedDescription)"
         }
 
-        return "Start a free trial or enter a license key."
+        return "Start a card-backed trial or enter a license key."
     }
 
     var lastValidatedDescription: String {
@@ -144,7 +144,7 @@ final class LicenseActivationStore {
 
         do {
             let url = try await service.createTrialCheckoutSession(
-                source: "time.md macOS app paywall",
+                source: "time.md macOS app unlock screen",
                 returnToApp: true
             )
             phase = .needsActivation
@@ -253,7 +253,7 @@ final class LicenseActivationStore {
         }
 
         phase = .needsActivation
-        statusMessage = "Start a free trial or enter a license key."
+        statusMessage = "Start a card-backed trial or enter a license key."
     }
 
     func revalidateSavedActivation() async {

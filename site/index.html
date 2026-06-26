@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>time.md — Private macOS Screen Time Analytics</title>
-  <meta name="description" content="Private macOS Screen Time analytics with exact hours, patterns, browser history, and exportable reports. Local data, no cloud, 14-day trial, then $19.99 one-time license.">
+  <meta name="description" content="Private macOS Screen Time analytics with exact hours, patterns, browser history, and exportable reports. Local data, no cloud, card-backed 14-day trial, then $19.99 one-time license.">
   <link rel="canonical" href="https://timemd.isolated.tech/">
   <meta name="robots" content="index,follow">
   <meta property="og:type" content="website">
@@ -42,7 +42,7 @@
       "price": "19.99",
       "priceCurrency": "USD",
       "availability": "https://schema.org/InStock",
-      "description": "14-day trial, then a one-time macOS desktop license. No subscription."
+      "description": "Card-backed 14-day trial, then a one-time macOS desktop license. No subscription."
     },
     "author": {
       "@type": "Organization",
@@ -69,7 +69,7 @@
       {
         "@type": "Question",
         "name": "Is time.md a subscription?",
-        "acceptedAnswer": { "@type": "Answer", "text": "No. time.md is positioned as a 14-day trial followed by a $19.99 one-time macOS desktop license. There is no app account and no subscription." }
+        "acceptedAnswer": { "@type": "Answer", "text": "No. time.md is positioned as a card-backed 14-day trial followed by a $19.99 one-time macOS desktop license. There is no app account and no subscription." }
       },
       {
         "@type": "Question",
@@ -120,7 +120,7 @@
         <span>·</span>
         <span>NO CLOUD ACCOUNT</span>
         <span>·</span>
-        <span>14-DAY TRIAL THEN $19.99</span>
+        <span>CARD-BACKED 14-DAY TRIAL</span>
         <span>·</span>
         <span>SIGNED + NOTARIZED DIRECT RELEASE</span>
         <span>·</span>
@@ -145,15 +145,15 @@
             <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.333a6.667 6.667 0 1 0 0 13.334A6.667 6.667 0 0 0 8 1.333Zm.667 6.391 2.276 1.314-.667 1.155L7.333 8.493V4.667h1.334v3.057Z"/></svg>
             DOWNLOAD v2.5.0 FOR macOS
           </a>
-          <a class="btn btn-outline" href="mailto:cody@isolated.tech?subject=time.md%20license%20request&body=I%20want%20to%20buy%20a%20time.md%20macOS%20desktop%20license.%0A%0AMy%20email%20for%20the%20license:%20" data-license-button>
-            GET LICENSE — $19.99
+          <a class="btn btn-outline" href="/api/create-checkout-session" data-license-button>
+            BUY LICENSE — $19.99
           </a>
         </div>
 
         <div class="hero-trust-strip" aria-label="time.md trust signals">
           <div><span>RELEASE</span><strong>Signed + notarized</strong></div>
           <div><span>DATA</span><strong>Local SQLite, no telemetry</strong></div>
-          <div><span>PRICE</span><strong>14-day trial, then $19.99 once</strong></div>
+          <div><span>PRICE</span><strong>Card-backed trial, then $19.99 once</strong></div>
         </div>
       </div>
 
@@ -205,7 +205,7 @@
     <div class="stats-strip">
       <div class="stat">
         <span class="stat-value">14</span>
-        <span class="stat-label">DAY TRIAL</span>
+        <span class="stat-label">DAY CARD-BACKED TRIAL</span>
       </div>
       <div class="stat">
         <span class="stat-value">$19.99</span>
@@ -232,11 +232,11 @@
           Not your data.<br>
           Not another subscription.
         </h2>
-        <p class="portal-lede">time.md is a direct-distribution macOS app for people who need proof, not vibes: exact daily hours, session timelines, browser patterns, category rules, and files you can export. The current public build downloads from GitHub Releases while the static site avoids broken API checkout endpoints.</p>
+        <p class="portal-lede">time.md is a direct-distribution macOS app for people who need proof, not vibes: exact daily hours, session timelines, browser patterns, category rules, and files you can export. Download the signed installer, then unlock the app with a card-backed 14-day trial or a one-time $19.99 license.</p>
         <div class="portal-proof-grid">
           <div>
             <span class="proof-kicker">TRIAL</span>
-            <strong>14 days before buying</strong>
+            <strong>Card-backed 14 days before buying</strong>
           </div>
           <div>
             <span class="proof-kicker">LICENSE</span>
@@ -252,7 +252,7 @@
       <aside class="checkout-card" aria-label="Purchase time.md desktop license">
         <div class="checkout-topline">MAC DESKTOP LICENSE</div>
         <div class="checkout-price"><span>$19</span><sup>.99</sup></div>
-        <p class="checkout-copy">14-day trial, then a one-time macOS desktop license. The app is downloaded directly; license help is handled by a human while the hosted checkout endpoint is not available on the static Pages deployment.</p>
+        <p class="checkout-copy">Start a 14-day card-backed trial through Stripe Checkout, or buy the one-time macOS desktop license now. The app has no account, no subscription, and no activity upload.</p>
         <ul class="license-list">
           <li>Full time.md macOS desktop app for private Screen Time analysis</li>
           <li>Exact app hours, session details, heatmaps, browser history, and category rules</li>
@@ -260,11 +260,11 @@
           <li>Sparkle-delivered direct updates for the installed app</li>
           <li>Email support for activation, receipts, download issues, and refund questions</li>
         </ul>
-        <a class="btn btn-outline btn-lg portal-buy" href="https://github.com/codybontecou/time.md/releases/download/v2.5.0/time.md-v2.5.0-macOS.zip" data-download-button rel="noopener">DOWNLOAD TRIAL BUILD</a>
-        <a class="btn btn-primary btn-lg portal-buy" href="mailto:cody@isolated.tech?subject=time.md%20license%20request&body=I%20want%20to%20buy%20a%20time.md%20macOS%20desktop%20license.%0A%0AMy%20email%20for%20the%20license:%20" data-license-button>
-          REQUEST LICENSE — $19.99
+        <a class="btn btn-outline btn-lg portal-buy" href="/api/create-trial-checkout-session" data-trial-button>START CARD-BACKED TRIAL</a>
+        <a class="btn btn-primary btn-lg portal-buy" href="/api/create-checkout-session" data-license-button>
+          BUY LICENSE — $19.99
         </a>
-        <p class="checkout-status" data-checkout-status aria-live="polite">Static fallback active: direct release download and support email purchase flow.</p>
+        <p class="checkout-status" data-checkout-status aria-live="polite">Stripe Checkout handles trial card setup and one-time license purchases. Your activity data is never sent.</p>
       </aside>
 
       <div class="portal-steps" aria-label="Purchase flow">
@@ -276,7 +276,7 @@
         <div class="portal-step">
           <span>02</span>
           <h3>TRIAL</h3>
-          <p>Use the 14-day trial path to evaluate real local dashboards, exports, and browser history on your Mac.</p>
+          <p>Use Stripe Checkout to set up the card-backed 14-day trial, then evaluate real local dashboards, exports, and browser history on your Mac.</p>
         </div>
         <div class="portal-step">
           <span>03</span>
@@ -657,7 +657,7 @@
         </details>
         <details class="faq-item">
           <summary>Is this a subscription?</summary>
-          <p>No. The visible purchase model is a 14-day trial followed by a $19.99 one-time macOS desktop license. There is no app account and no recurring subscription.</p>
+          <p>No. The visible purchase model is a card-backed 14-day trial followed by a $19.99 one-time macOS desktop license. There is no app account and no recurring subscription.</p>
         </details>
         <details class="faq-item">
           <summary>Which macOS versions work?</summary>
@@ -680,8 +680,8 @@
           <p>Email <a href="mailto:cody@isolated.tech">cody@isolated.tech</a> for activation, receipt, duplicate-charge, download, or refund questions. Do not send your full Screen Time export unless you explicitly want it reviewed.</p>
         </details>
         <details class="faq-item">
-          <summary>Why does the license button open email?</summary>
-          <p>The live static Pages deployment currently serves homepage HTML for the old API checkout routes. Until that Cloudflare Function path is wired, the site uses a safe support CTA instead of sending buyers into a broken endpoint.</p>
+          <summary>How does checkout work?</summary>
+          <p>Trial setup and license purchases open Stripe Checkout. Trial checkout stores a card with Stripe and issues a trial token; paid checkout creates an activation key for the one-time macOS desktop license. Neither flow includes your local Screen Time data.</p>
         </details>
       </div>
     </div>
@@ -691,12 +691,12 @@
   <section id="download" class="section section-cta">
     <div class="section-inner cta-inner">
       <h2 class="cta-headline">
-        TRY FREE.<br>OWN YOUR TIME<span class="hero-dot">.</span>
+        TRY 14 DAYS.<br>OWN YOUR TIME<span class="hero-dot">.</span>
       </h2>
-      <p class="cta-sub">Download the current macOS build. Trial for 14 days; keep it with a $19.99 one-time license.<br>Your screen time data, dissected locally with industrial precision.</p>
+      <p class="cta-sub">Download the current macOS build. Start a card-backed 14-day trial; keep it with a $19.99 one-time license.<br>Your screen time data, dissected locally with industrial precision.</p>
       <a class="btn btn-primary btn-lg" href="https://github.com/codybontecou/time.md/releases/download/v2.5.0/time.md-v2.5.0-macOS.zip" data-download-button rel="noopener">DOWNLOAD v2.5.0 FOR macOS</a>
-      <a class="btn btn-outline btn-lg" href="mailto:cody@isolated.tech?subject=time.md%20license%20request&body=I%20want%20to%20buy%20a%20time.md%20macOS%20desktop%20license.%0A%0AMy%20email%20for%20the%20license:%20" data-license-button>
-        REQUEST LICENSE — $19.99
+      <a class="btn btn-outline btn-lg" href="/api/create-checkout-session" data-license-button>
+        BUY LICENSE — $19.99
       </a>
     </div>
   </section>

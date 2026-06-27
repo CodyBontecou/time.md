@@ -46,8 +46,10 @@ struct ExportsView: View {
     @State private var showAppPicker = false
     @State private var showCategoryPicker = false
 
-    // Export destination
+    // Export destination and filenames
     @State private var exportDirectory: URL? = ExportSettings.load().resolveDefaultExportDirectory()
+    @State private var exportFilenameTemplate = ExportSettings.load().resolvedExportFilenameTemplate
+    @State private var autoExportFilenameTemplate = ExportSettings.load().resolvedAutoSaveFilenameTemplate
     @State private var showDirectoryPicker = false
 
     // Progress
@@ -60,6 +62,7 @@ struct ExportsView: View {
     @State private var scheduleMinute: Int = 0
     @State private var scheduleRange: RelativeDateRange = .yesterday
     @State private var isRunningScheduleNow = false
+    @State private var isFormattedAutoExportEnabled = ExportSettings.load().isFormattedAutoSaveExplicitlyEnabled
     @State private var hydratedAutomationState: ExportAutomationFormState?
 
     var body: some View {
@@ -112,6 +115,8 @@ struct ExportsView: View {
         .onChange(of: selectedFormat) { _, _ in persistAutoSaveSettingsIfUserConfigured() }
         .onChange(of: sectionSelection) { _, _ in persistAutoSaveSettingsIfUserConfigured() }
         .onChange(of: scheduleRange) { _, _ in persistAutoSaveSettingsIfUserConfigured() }
+        .onChange(of: exportFilenameTemplate) { _, _ in persistFilenameTemplates() }
+        .onChange(of: autoExportFilenameTemplate) { _, _ in persistFilenameTemplates() }
     }
 
     private func hydrateScheduleStateFromStore() {
@@ -127,6 +132,10 @@ struct ExportsView: View {
             )
         }
 
+        let settings = ExportSettings.load()
+        isFormattedAutoExportEnabled = settings.isFormattedAutoSaveExplicitlyEnabled
+        exportFilenameTemplate = settings.resolvedExportFilenameTemplate
+        autoExportFilenameTemplate = settings.resolvedAutoSaveFilenameTemplate
         applyAutomationFormState(state)
         hydratedAutomationState = state
     }
@@ -143,22 +152,61 @@ struct ExportsView: View {
     }
 
     private func persistAutoSaveSettingsIfUserConfigured() {
-        persistAutoSaveSettings(forceEnableFormattedAutoSave: false)
+        persistAutoSaveSettings()
     }
 
-    private func persistAutoSaveSettings(forceEnableFormattedAutoSave: Bool = false) {
+    private func persistAutoSaveSettings(
+        forcePersist: Bool = false,
+        forceEnableFormattedAutoSave: Bool = false,
+        formattedAutoSaveEnabledOverride: Bool? = nil
+    ) {
         let state = currentAutomationFormState
-        guard forceEnableFormattedAutoSave || hydratedAutomationState != state else { return }
-
         var settings = ExportSettings.load()
+        let shouldEnableFormattedAutoSave = forceEnableFormattedAutoSave || (formattedAutoSaveEnabledOverride ?? isFormattedAutoExportEnabled)
+
+        guard forcePersist
+                || forceEnableFormattedAutoSave
+                || hydratedAutomationState != state
+                || settings.isFormattedAutoSaveExplicitlyEnabled != shouldEnableFormattedAutoSave else { return }
+
         settings.setAutoSaveExport(
             format: selectedFormat,
             sections: sectionSelection,
             relativeDateRange: scheduleRange,
-            enableFormattedExport: true
+            enableFormattedExport: shouldEnableFormattedAutoSave
         )
+        isFormattedAutoExportEnabled = shouldEnableFormattedAutoSave
         hydratedAutomationState = state
-        ScreenTimeAutoSaveWriter.shared.requestWrite(delay: 1)
+
+        if shouldEnableFormattedAutoSave {
+            ScreenTimeAutoSaveWriter.shared.requestWrite(delay: 1)
+        }
+    }
+
+    private func persistFilenameTemplates() {
+        var settings = ExportSettings.load()
+        let previousAutoExportFilenameTemplate = settings.resolvedAutoSaveFilenameTemplate
+
+        settings.setExportFilenameTemplate(exportFilenameTemplate)
+        settings.setAutoSaveFilenameTemplate(autoExportFilenameTemplate)
+
+        if isFormattedAutoExportEnabled {
+            let newAutoExportFilenameTemplate = settings.resolvedAutoSaveFilenameTemplate
+            if previousAutoExportFilenameTemplate != newAutoExportFilenameTemplate {
+                removeFormattedAutoExportFiles(named: previousAutoExportFilenameTemplate)
+            }
+            ScreenTimeAutoSaveWriter.shared.requestWrite(delay: 2)
+        }
+    }
+
+    private func removeFormattedAutoExportFiles(named filenameTemplate: String) {
+        let directory = exportDirectory ?? Self.defaultExportDirectoryURL
+        for format in ExportFormat.allCases {
+            let candidate = directory
+                .appendingPathComponent(filenameTemplate)
+                .appendingPathExtension(format.fileExtension)
+            try? FileManager.default.removeItem(at: candidate)
+        }
     }
 
     private func applyAutomationFormState(_ state: ExportAutomationFormState) {
@@ -190,7 +238,7 @@ struct ExportsView: View {
         var description: String {
             switch self {
             case .general: return String(localized: "Summary, top apps, categories, and trends")
-            case .extensive: return String(localized: "Everything including raw sessions, heatmaps, web history, and analytics")
+            case .extensive: return String(localized: "Every section, including raw sessions, web history, analytics, and input tracking")
             case .custom: return String(localized: "Your saved or manually selected data sections")
             }
         }
@@ -859,6 +907,10 @@ struct ExportsView: View {
                     }
                     .buttonStyle(GeistSecondaryButtonStyle())
                 }
+
+                Divider().opacity(0.3)
+
+                filenameTemplateFields
             }
         }
         .fileImporter(
@@ -875,11 +927,71 @@ struct ExportsView: View {
         }
     }
 
+    private static var defaultExportDirectoryURL: URL {
+        let base = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("time.md Exports", isDirectory: true)
+    }
+
     private var exportDirectoryDisplayPath: String {
         if let dir = exportDirectory {
             return dir.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
         }
         return "~/Downloads/time.md Exports"
+    }
+
+    private var autoExportPreviewFilename: String {
+        "\(ExportSettings.normalizedFilenameTemplate(autoExportFilenameTemplate, fallback: ExportSettings.defaultAutoSaveFilenameTemplate)).\(selectedFormat.fileExtension)"
+    }
+
+    private var filenameTemplateFields: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("FILE NAMES")
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .foregroundColor(BrutalTheme.textTertiary)
+                .tracking(0.5)
+
+            HStack(spacing: 12) {
+                filenameTemplateField(
+                    title: "Manual exports",
+                    placeholder: ExportSettings.defaultExportFilenameTemplate,
+                    text: $exportFilenameTemplate,
+                    suffix: "-YYYYMMDD-HHMMSS.\(selectedFormat.fileExtension)"
+                )
+
+                filenameTemplateField(
+                    title: "Live auto-export",
+                    placeholder: ExportSettings.defaultAutoSaveFilenameTemplate,
+                    text: $autoExportFilenameTemplate,
+                    suffix: ".\(selectedFormat.fileExtension)"
+                )
+            }
+        }
+    }
+
+    private func filenameTemplateField(
+        title: String,
+        placeholder: String,
+        text: Binding<String>,
+        suffix: String
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title.uppercased())
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .foregroundColor(BrutalTheme.textTertiary)
+                .tracking(0.5)
+
+            TextField(placeholder, text: text)
+                .textFieldStyle(.roundedBorder)
+                .font(.system(size: 12, weight: .medium, design: .monospaced))
+
+            Text(verbatim: "Preview: \(ExportSettings.normalizedFilenameTemplate(text.wrappedValue, fallback: placeholder))\(suffix)")
+                .font(.system(size: 9, weight: .medium, design: .monospaced))
+                .foregroundColor(BrutalTheme.textTertiary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Automation
@@ -905,10 +1017,12 @@ struct ExportsView: View {
                 }
 
                 Text(scheduleStore.schedule == nil
-                     ? "Snapshot JSON is maintained automatically. Change these export settings or add a schedule to opt in to a live formatted file named screen-time-auto.\(selectedFormat.fileExtension)."
-                     : "Scheduled exports use the current sections, format, date range, and destination above. Updating this schedule also opts in to the live formatted auto-save file.")
+                     ? "Snapshot JSON is maintained automatically. Turn on Live Auto-Export to keep a formatted \(autoExportPreviewFilename) file updated in this destination."
+                     : "Scheduled exports use the current sections, format, date range, and destination above. Updating this schedule also turns on Live Auto-Export.")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(BrutalTheme.textTertiary)
+
+                liveAutoExportControls
 
                 scheduleControls
 
@@ -975,6 +1089,76 @@ struct ExportsView: View {
                 }
             }
         }
+    }
+
+    private var liveAutoExportControls: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Image(systemName: isFormattedAutoExportEnabled ? "arrow.triangle.2.circlepath.circle.fill" : "pause.circle")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(isFormattedAutoExportEnabled ? BrutalTheme.accent : BrutalTheme.textTertiary)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Live Auto-Export")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(BrutalTheme.textPrimary)
+
+                    Text(isFormattedAutoExportEnabled
+                         ? "Maintains \(autoExportPreviewFilename) with the selected format, sections, and date range."
+                         : "Off. Existing auto-export files are left in place but will not be refreshed.")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                        .lineLimit(2)
+                }
+
+                Spacer()
+
+                Toggle("", isOn: Binding(
+                    get: { isFormattedAutoExportEnabled },
+                    set: { enabled in
+                        isFormattedAutoExportEnabled = enabled
+                        persistAutoSaveSettings(
+                            forcePersist: true,
+                            formattedAutoSaveEnabledOverride: enabled
+                        )
+                    }
+                ))
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .labelsHidden()
+            }
+
+            if isFormattedAutoExportEnabled {
+                HStack(spacing: 6) {
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 10, weight: .semibold))
+                    Text(verbatim: "Auto-exporting \(sectionSelection.count) section\(sectionSelection.count == 1 ? "" : "s") · \(scheduleRange.displayName) · \(exportDirectoryDisplayPath)/\(autoExportPreviewFilename)")
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                .foregroundColor(BrutalTheme.textTertiary)
+
+                if sectionSelection.sections.contains(where: { $0 == .inputRawKeystrokes || $0 == .inputRawMouseEvents }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 10, weight: .semibold))
+                        Text("Extensive auto-exports can include raw input event rows and may create large files.")
+                    }
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(.orange.opacity(0.9))
+                }
+            }
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .fill(BrutalTheme.surfaceAlt.opacity(0.6))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10)
+                        .stroke(BrutalTheme.textTertiary.opacity(0.16), lineWidth: 1)
+                )
+        )
     }
 
     private var scheduleControls: some View {
@@ -1445,7 +1629,11 @@ struct ExportsView: View {
 
             let config = CombinedExportConfig(
                 sections: sectionSelection,
-                format: selectedFormat
+                format: selectedFormat,
+                filenameTemplate: ExportSettings.normalizedFilenameTemplate(
+                    exportFilenameTemplate,
+                    fallback: ExportSettings.defaultExportFilenameTemplate
+                )
             )
 
             let url = try await coordinator.exportCombined(

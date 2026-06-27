@@ -2835,7 +2835,7 @@ private enum SQLiteBinding: Sendable {
     case null
 }
 
-nonisolated private enum SQLiteRunner {
+private enum SQLiteRunner {
     private static let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     static func query<T>(
@@ -2979,7 +2979,7 @@ private struct UsageStats {
     let uniqueAppCount: Int
 }
 
-nonisolated private final class SQLiteConnectionContext {
+private final class SQLiteConnectionContext {
     let sourceURL: URL
     let hasCategoryMap: Bool
     let db: OpaquePointer

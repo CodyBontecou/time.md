@@ -30,7 +30,7 @@ No screen time, browser history, export, or input tracking data is sent to us. T
 |-----------|--------------|----------------|
 | Raw screen time sessions (`screentime.db`) | Your Mac only | Only you |
 | Readable screen time snapshot (`screen-time-snapshot.json`) | Your Mac only | Only you |
-| Formatted auto-export (`screen-time-auto.<ext>`) | Your chosen export directory | Only you |
+| Optional formatted auto-export (`screen-time-auto.<ext>` or custom filename) | Your chosen export directory | Only you |
 | Opt-in web history archive (`web-history.db`) | Your Mac only | Only you |
 | Opt-in input tracking data | Your Mac only | Only you |
 | Category mappings and app preferences | Your Mac only | Only you |
@@ -51,7 +51,7 @@ You can delete your time.md data at any time:
 1. **Delete app data**: Remove `~/Library/Application Support/time.md/`.
 2. **Delete persisted web history**: Use Settings → Web Browsers → Delete persisted web history.
 3. **Delete input tracking data**: Disable Input Tracking and remove the local input-tracking database in the app support folder if desired.
-4. **Delete exports**: Remove any `screen-time-auto.*` or manual export files in your chosen export destination.
+4. **Disable or delete exports**: Turn off Live Auto-Export in the Export screen, then remove any auto-export or manual export files in your chosen export destination if you no longer want them.
 
 ## Children's Privacy
 

@@ -1,7 +1,7 @@
 import Foundation
 import SQLite3
 
-nonisolated enum CategoryMappingStore {
+enum CategoryMappingStore {
     static let tableName = "app_category_map"
 
     static func fetchAll() throws -> [AppCategoryMapping] {
@@ -139,7 +139,7 @@ nonisolated enum CategoryMappingStore {
     }
 }
 
-nonisolated private extension CategoryMappingStore {
+private extension CategoryMappingStore {
     struct OpenedDatabase {
         let path: String
         let handle: OpaquePointer

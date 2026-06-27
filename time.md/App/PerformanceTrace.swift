@@ -6,7 +6,7 @@ import os
 /// Enable with `TIMEMD_PERF_TRACE=1` (or the `timemdPerformanceTrace` user
 /// default) to print `[PerfTrace]` lines to stderr and unified logging. The
 /// checks are intentionally cheap when disabled so this can stay compiled in.
-nonisolated enum PerformanceTrace {
+enum PerformanceTrace {
     private static let logger = Logger(subsystem: "com.bontecou.time.md", category: "Performance")
     private static let userDefaultsKey = "timemdPerformanceTrace"
 

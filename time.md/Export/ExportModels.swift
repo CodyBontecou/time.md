@@ -896,6 +896,10 @@ struct ExportSettings: Codable {
     /// Per-scope field selections (persisted separately for flexibility)
     var fieldSelections: [String: ExportFieldSelection] = [:]
 
+    /// User-configurable base filename for explicit/manual exports.
+    /// Optional for backward-compatible decoding of older settings blobs.
+    var exportFilenameTemplate: String?
+
     /// Live auto-save mirrors the export screen's last chosen format/sections/range.
     /// Optional for backward-compatible decoding of older settings blobs.
     var autoSaveExportFormat: ExportFormat?
@@ -908,6 +912,7 @@ struct ExportSettings: Codable {
 
     // Legacy UserDefaults key retained so existing users keep their export preferences.
     private static let key = "com.timeprint.exportSettings"
+    static let defaultExportFilenameTemplate = "timemd-export"
     static let defaultAutoSaveFilenameTemplate = "screen-time-auto"
     static let defaultAutoSaveSections = ExportSectionSelection(sections: [.summary, .apps, .categories, .trends])
 
@@ -925,6 +930,10 @@ struct ExportSettings: Codable {
         }
     }
 
+    var resolvedExportFilenameTemplate: String {
+        Self.normalizedFilenameTemplate(exportFilenameTemplate, fallback: Self.defaultExportFilenameTemplate)
+    }
+
     var resolvedAutoSaveExportFormat: ExportFormat {
         autoSaveExportFormat ?? .csv
     }
@@ -938,10 +947,22 @@ struct ExportSettings: Codable {
     }
 
     var resolvedAutoSaveFilenameTemplate: String {
-        if let autoSaveFilenameTemplate, !autoSaveFilenameTemplate.isEmpty {
-            return autoSaveFilenameTemplate
+        Self.normalizedFilenameTemplate(autoSaveFilenameTemplate, fallback: Self.defaultAutoSaveFilenameTemplate)
+    }
+
+    static func normalizedFilenameTemplate(_ template: String?, fallback: String) -> String {
+        let trimmed = (template ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let source = trimmed.isEmpty ? fallback : trimmed
+        let invalidScalars = CharacterSet(charactersIn: "/\\:")
+            .union(.controlCharacters)
+        let sanitizedScalars = source.unicodeScalars.map { scalar in
+            invalidScalars.contains(scalar) ? "-" : String(scalar)
         }
-        return Self.defaultAutoSaveFilenameTemplate
+        let sanitized = sanitizedScalars
+            .joined()
+            .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ".")))
+        guard !sanitized.isEmpty else { return fallback }
+        return String(sanitized.prefix(120))
     }
 
     var isFormattedAutoSaveExplicitlyEnabled: Bool {
@@ -967,8 +988,20 @@ struct ExportSettings: Codable {
         autoSaveExportFormat = format
         autoSaveExportSections = sections
         autoSaveRelativeDateRange = relativeDateRange
-        autoSaveFilenameTemplate = Self.defaultAutoSaveFilenameTemplate
+        if autoSaveFilenameTemplate == nil || resolvedAutoSaveFilenameTemplate.isEmpty {
+            autoSaveFilenameTemplate = Self.defaultAutoSaveFilenameTemplate
+        }
         autoSaveFormattedExportEnabled = enableFormattedExport
+        save()
+    }
+
+    mutating func setExportFilenameTemplate(_ template: String) {
+        exportFilenameTemplate = Self.normalizedFilenameTemplate(template, fallback: Self.defaultExportFilenameTemplate)
+        save()
+    }
+
+    mutating func setAutoSaveFilenameTemplate(_ template: String) {
+        autoSaveFilenameTemplate = Self.normalizedFilenameTemplate(template, fallback: Self.defaultAutoSaveFilenameTemplate)
         save()
     }
 

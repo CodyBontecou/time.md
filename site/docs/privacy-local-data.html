@@ -180,8 +180,8 @@
                   <td>Scheduled export configuration and recent export metadata.</td>
                 </tr>
                 <tr>
-                  <td><code>screen-time-auto.&lt;ext&gt;</code></td>
-                  <td>Formatted auto export in your chosen export destination.</td>
+                  <td><code>screen-time-auto.&lt;ext&gt;</code> or custom auto-export filename</td>
+                  <td>Optional formatted auto export in your chosen export destination.</td>
                 </tr>
                 <tr>
                   <td>macOS Keychain</td>
@@ -225,7 +225,7 @@
           <h2>Exports and sharing</h2>
           <p>Exports are intentionally powerful. If you export raw sessions, web history, or input-tracking sections, the resulting file can reveal detailed behavior. Review the file before attaching it to an email, committing it to a repository, or putting it inside a synced folder.</p>
           <div class="doc-callout">
-            <strong>Auto export safety:</strong> the automatic formatted snapshot excludes raw input sections. Manual custom exports can include sensitive sections when you select them.
+            <strong>Auto export safety:</strong> Live Auto-Export is optional. General and Custom selections let you exclude sensitive sections; Extensive can include capped raw input rows when you choose it.
           </div>
         </section>
 
@@ -251,7 +251,7 @@
             </li>
             <li class="doc-step">
               <h3>Delete exports</h3>
-              <p>Remove manual exports and <code>screen-time-auto.*</code> files from your chosen export directory.</p>
+              <p>Turn off Live Auto-Export in Export, then remove manual exports and auto-export files from your chosen export directory if you no longer want them.</p>
             </li>
             <li class="doc-step">
               <h3>Remove credentials if desired</h3>

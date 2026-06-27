@@ -444,7 +444,7 @@ final class LicenseActivationStore {
     }
     #endif
 
-    private static func currentAppVersion() -> String {
+    nonisolated private static func currentAppVersion() -> String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
 

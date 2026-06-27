@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Added configurable base filenames for manual exports and the Live Auto-Export file.
+- Added a Live Auto-Export toggle so `screen-time-auto.<ext>` can be disabled while keeping the local JSON snapshot.
+- Let Live Auto-Export honor the full selected section set, including Extensive exports with raw input sections when users choose them.
 - Aligned launch positioning around a one-time paid macOS desktop license with a card-backed 14-day trial, no subscription, and no app account.
 - Clarified that trial/license validation is separate from local-only screen time, browser history, input tracking, and export data.
 

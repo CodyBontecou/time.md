@@ -205,7 +205,7 @@
           <h2>Destinations and filenames</h2>
           <p>You can choose an export folder, or let time.md write to the default location:</p>
           <pre class="doc-pre"><code>~/Downloads/time.md Exports/</code></pre>
-          <p>When you choose a custom folder, time.md stores permission to use that folder so future manual or scheduled exports can write there. If the folder becomes unavailable, choose it again from the Export screen.</p>
+          <p>When you choose a custom folder, time.md stores permission to use that folder so future manual or scheduled exports can write there. You can also customize the base filename for manual exports and the Live Auto-Export file. If the folder becomes unavailable, choose it again from the Export screen.</p>
           <div class="doc-grid">
             <div class="doc-card">
               <h3>Manual exports</h3>
@@ -213,7 +213,7 @@
             </div>
             <div class="doc-card">
               <h3>Auto export</h3>
-              <p>Writes a stable snapshot named <code>screen-time-auto.&lt;ext&gt;</code> using the selected export format.</p>
+              <p>When enabled, writes a stable snapshot using your selected auto-export filename, format, and sections.</p>
             </div>
             <div class="doc-card">
               <h3>Export history</h3>
@@ -231,12 +231,12 @@
               <p>Use export settings to run the same report on a daily, weekly, or monthly cadence, with a relative date range such as the previous day or previous week.</p>
             </li>
             <li class="doc-step">
-              <h3>Auto-save snapshot</h3>
-              <p>The background auto exporter writes <code>screen-time-auto.&lt;ext&gt;</code> to the configured destination, making a predictable file available to other local tools.</p>
+              <h3>Live Auto-Export</h3>
+              <p>When turned on, the background auto exporter writes your named auto-export file to the configured destination, making a predictable file available to other local tools.</p>
             </li>
             <li class="doc-step">
-              <h3>Sensitive-data guardrail</h3>
-              <p>The auto exporter excludes raw input sections so a continuously updated snapshot does not silently include detailed keystroke or cursor rows.</p>
+              <h3>All-data option</h3>
+              <p>The Extensive section preset can include every export section, including capped raw input rows. Keep Live Auto-Export off or use General/Custom sections if you do not want those rows refreshed into the stable file.</p>
             </li>
           </ol>
         </section>

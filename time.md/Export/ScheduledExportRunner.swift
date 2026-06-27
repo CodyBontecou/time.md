@@ -68,14 +68,16 @@ final class ScheduledExportRunner {
                 browsingService: browsingService,
                 outputDirectoryOverride: outputURL
             )
+            let settings = ExportSettings.load()
             let config = CombinedExportConfig(
                 sections: schedule.sections,
-                format: schedule.format
+                format: schedule.format,
+                filenameTemplate: settings.resolvedExportFilenameTemplate
             )
             _ = try await coordinator.exportCombined(
                 config: config,
                 filters: snapshot,
-                settings: ExportSettings.load(),
+                settings: settings,
                 progress: nil
             )
             store.recordRun(success: true)

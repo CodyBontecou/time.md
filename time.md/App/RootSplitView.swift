@@ -342,7 +342,7 @@ private struct SettingsScaffoldView: View {
                     number: 6,
                     title: "DATA SOURCE",
                     body: "Screen time is automatically saved to ~/Library/Application Support/time.md/screentime.db",
-                    footnote: "A readable JSON snapshot is also kept at ~/Library/Application Support/time.md/screen-time-snapshot.json. The Export screen maintains screen-time-auto in your chosen CSV/JSON/Markdown/Obsidian format."
+                    footnote: "A readable JSON snapshot is also kept at ~/Library/Application Support/time.md/screen-time-snapshot.json. The Export screen can maintain an optional screen-time-auto file in your chosen CSV/JSON/Markdown/Obsidian format."
                 )
 
                 LicenseSettingsSection()

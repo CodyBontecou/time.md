@@ -99,9 +99,9 @@ time.md stores observed usage locally on your Mac:
 |------|---------|
 | `~/Library/Application Support/time.md/screentime.db` | Canonical SQLite history used by the app |
 | `~/Library/Application Support/time.md/screen-time-snapshot.json` | Automatically refreshed, human-readable JSON mirror for scripts and automation |
-| `screen-time-auto.<ext>` in your export destination | Automatically refreshed export using the last selected export format, sections, and relative date range |
+| `screen-time-auto.<ext>` or your custom auto-export name in your export destination | Optional automatically refreshed export using the selected filename, format, sections, and relative date range |
 
-The auto-saved files refresh on launch, after recorded sessions, at day changes, and periodically while the app is running. The Export screen controls whether the formatted file is CSV, JSON, YAML, Markdown, or Obsidian-flavored Markdown.
+The snapshot refreshes on launch, after recorded sessions, at day changes, and periodically while the app is running. The Export screen controls manual and auto-export base filenames, whether the formatted auto-export is on, which sections it includes, and whether files are CSV, JSON, YAML, Markdown, or Obsidian-flavored Markdown.
 
 ### Command-Line Access
 
@@ -131,7 +131,7 @@ Run `timemd help` or `timemd list-tools` for the full catalog. The bundled binar
 | `SQLiteScreenTimeDataService` | Reads normalized usage from the local `screentime.db` |
 | `SQLiteBrowsingHistoryService` | Reads browser history databases (Safari, Chrome, Firefox, Arc, Brave, Edge) |
 | `ActiveAppTracker` | Captures real-time app switch events into `screentime.db` |
-| `ScreenTimeAutoSaveWriter` | Maintains `screen-time-snapshot.json` and the formatted `screen-time-auto.<ext>` export |
+| `ScreenTimeAutoSaveWriter` | Maintains `screen-time-snapshot.json` and the optional named formatted auto-export |
 | `GlobalFilterStore` | Manages date range and filter selections |
 
 ## Building

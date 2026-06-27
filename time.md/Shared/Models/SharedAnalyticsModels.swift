@@ -62,13 +62,13 @@ struct SessionBucket: Identifiable, Sendable {
 }
 
 /// Heatmap cell coordinate for filtering
-nonisolated struct HeatmapCellCoordinate: Hashable, Sendable {
+struct HeatmapCellCoordinate: Hashable, Sendable {
     let weekday: Int
     let hour: Int
 }
 
 /// Time granularity for aggregation
-nonisolated enum TimeGranularity: String, CaseIterable, Identifiable, Sendable {
+enum TimeGranularity: String, CaseIterable, Identifiable, Sendable {
     case day
     case week
     case month
@@ -87,7 +87,7 @@ nonisolated enum TimeGranularity: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// Filter snapshot for querying data
-nonisolated struct FilterSnapshot: Sendable {
+struct FilterSnapshot: Sendable {
     var startDate: Date
     var endDate: Date
     var granularity: TimeGranularity

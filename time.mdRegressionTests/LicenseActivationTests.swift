@@ -76,7 +76,7 @@ final class LicenseActivationTests: XCTestCase {
 
         XCTAssertEqual(url?.absoluteString, "https://checkout.stripe.test/session")
         XCTAssertEqual(store.phase, .needsActivation)
-        XCTAssertEqual(service.trialCheckoutRequests.first?.source, "time.md macOS app paywall")
+        XCTAssertEqual(service.trialCheckoutRequests.first?.source, "time.md macOS app unlock screen")
         XCTAssertEqual(service.trialCheckoutRequests.first?.returnToApp, true)
     }
 

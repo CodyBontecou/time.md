@@ -3,8 +3,9 @@ import Foundation
 
 /// Keeps screen-time files on disk without requiring the user to press Export.
 /// The canonical raw store remains `screentime.db`; the JSON snapshot is a
-/// convenience mirror, and `screen-time-auto.<format>` follows the user's last
-/// export format/section/range settings.
+/// convenience mirror. When enabled from Export settings,
+/// `screen-time-auto.<format>` follows the user's last export format, section,
+/// and relative date range settings.
 @MainActor
 final class ScreenTimeAutoSaveWriter {
     static let shared = ScreenTimeAutoSaveWriter()
@@ -225,9 +226,9 @@ final class ScreenTimeAutoSaveWriter {
             granularity: .day
         )
         let template = settings.resolvedAutoSaveFilenameTemplate
-        let sections = liveAutoSaveSections(from: settings.resolvedAutoSaveExportSections)
+        let sections = settings.resolvedAutoSaveExportSections
         guard !sections.isEmpty else {
-            PerformanceTrace.event("ScreenTimeAutoSaveWriter.formattedAutoExport skipped: no safe sections")
+            PerformanceTrace.event("ScreenTimeAutoSaveWriter.formattedAutoExport skipped: no sections")
             return
         }
 
@@ -245,19 +246,6 @@ final class ScreenTimeAutoSaveWriter {
             progress: nil
         )
         removeStaleFormattedAutoExports(keeping: writtenURL, filenameTemplate: template)
-    }
-
-    nonisolated private static func liveAutoSaveSections(from selection: ExportSectionSelection) -> ExportSectionSelection {
-        let excludedRawInputSections: Set<ExportSection> = [.inputRawKeystrokes, .inputRawMouseEvents]
-        let safeSections = selection.sections.filter { !excludedRawInputSections.contains($0) }
-        if safeSections.count != selection.sections.count {
-            let excluded = selection.sections
-                .filter { excludedRawInputSections.contains($0) }
-                .map(\.rawValue)
-                .joined(separator: ",")
-            PerformanceTrace.event("ScreenTimeAutoSaveWriter.formattedAutoExport excluded raw input sections=\(excluded)")
-        }
-        return ExportSectionSelection(sections: safeSections)
     }
 
     nonisolated private static func removeStaleFormattedAutoExports(keeping writtenURL: URL, filenameTemplate: String) {
@@ -468,7 +456,7 @@ final class ScreenTimeAutoSaveWriter {
     }
 }
 
-nonisolated private struct DayAccumulator {
+private struct DayAccumulator {
     struct AppAccumulator {
         var totalSeconds: Double = 0
         var sessionCount: Int = 0
@@ -540,7 +528,7 @@ nonisolated private struct DayAccumulator {
     }()
 }
 
-nonisolated private struct ScreenTimeSnapshot: Codable, Sendable {
+private struct ScreenTimeSnapshot: Codable, Sendable {
     let version = 1
     let generatedAt: Date
     let fileURL: String

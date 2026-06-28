@@ -19,7 +19,12 @@ struct TimeMdApp: App {
     )
     @AppStorage("appNameDisplayMode") private var appNameDisplayMode: String = AppNameDisplayMode.short.rawValue
     @AppStorage(AppVisibilityMode.storageKey) private var visibilityModeRaw: String = AppVisibilityMode.dockAndMenuBar.rawValue
+    @AppStorage(ThemePreset.storageKey) private var themePresetRaw: String = ThemePreset.timeMd.rawValue
     @AppStorage("hasCompletedMacOnboarding") private var hasCompletedMacOnboarding: Bool = false
+
+    private var themePreset: ThemePreset {
+        ThemePreset.storedValue(themePresetRaw)
+    }
 
     private var visibilityMode: AppVisibilityMode {
         AppVisibilityMode(rawValue: visibilityModeRaw) ?? .dockAndMenuBar
@@ -52,6 +57,8 @@ struct TimeMdApp: App {
             .environment(\.appNameDisplayMode, AppNameDisplayMode(rawValue: appNameDisplayMode) ?? .short)
             .environment(navigation)
             .environment(activationStore)
+            .preferredColorScheme(themePreset.preferredColorScheme)
+            .id(themePreset.rawValue)
             .task {
                 let trace = PerformanceTrace.begin("TimeMdApp.prepareForLaunch")
                 await activationStore.prepareForLaunch()
@@ -120,6 +127,8 @@ struct TimeMdApp: App {
             }
             .environment(\.appEnvironment, .live)
             .environment(activationStore)
+            .preferredColorScheme(themePreset.preferredColorScheme)
+            .id(themePreset.rawValue)
         }
         .menuBarExtraStyle(.window)
     }

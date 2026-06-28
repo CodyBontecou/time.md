@@ -165,8 +165,24 @@ export async function retrieveSetupIntent(env, setupIntentId) {
   return stripeRequest(env, 'GET', `/setup_intents/${encodeURIComponent(setupIntentId)}`);
 }
 
+export function isPaidLicenseCheckoutSession(session) {
+  if (!session || session.mode !== 'payment') return false;
+
+  // Only paid desktop-license Checkout Sessions may mint activation keys. Trial
+  // card setup uses Checkout mode=setup and must never be treated as a paid
+  // license just because the setup Session reached status=complete.
+  const product = session.metadata?.product;
+  if (product && product !== 'desktop-license') return false;
+
+  if (session.payment_status === 'paid') return true;
+
+  // A 100%-off promotion code can complete without collecting money. Accept
+  // that only for payment-mode license Sessions whose total is actually zero.
+  return session.payment_status === 'no_payment_required' && session.status === 'complete' && session.amount_total === 0;
+}
+
 export function isPaidCheckoutSession(session) {
-  return session?.payment_status === 'paid' || session?.status === 'complete';
+  return isPaidLicenseCheckoutSession(session);
 }
 
 export function getCheckoutEmail(session) {

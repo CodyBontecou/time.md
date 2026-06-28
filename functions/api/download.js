@@ -1,5 +1,5 @@
 import { jsonError, readEnv } from '../../cloudflare/lib/http.js';
-import { isPaidCheckoutSession, retrieveCheckoutSession } from '../../cloudflare/lib/stripe.js';
+import { isPaidLicenseCheckoutSession, retrieveCheckoutSession } from '../../cloudflare/lib/stripe.js';
 
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
@@ -10,8 +10,8 @@ export async function onRequestGet({ request, env }) {
 
   try {
     const session = await retrieveCheckoutSession(env, sessionId);
-    if (!isPaidCheckoutSession(session)) {
-      return jsonError('Payment is not verified.', 402);
+    if (!isPaidLicenseCheckoutSession(session)) {
+      return jsonError('Checkout session is not a completed desktop-license payment.', 402);
     }
 
     const configuredDownloadUrl = readEnv(env, 'TIME_MD_DOWNLOAD_URL');

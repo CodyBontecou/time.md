@@ -9,7 +9,7 @@
 
 time.md is a one-time paid screen time analytics app for macOS with a card-backed 14-day trial. It reads Apple's `knowledgeC.db` system database, surfaces your daily, weekly, and monthly habits as charts, calendars, and heatmaps, and **keeps your screen time data on-device**. No accounts. No cloud sync. No analytics. After onboarding, the app unlocks through Stripe Checkout trial setup with a `timemd://` return link or a paid activation key; your activity data stays between you, your Mac, and your history.
 
-**[🌐 timemd.isolated.tech](https://timemd.isolated.tech)** · **[📦 Download](https://github.com/codybontecou/time.md/releases)** · **[🛠 Contribute](CONTRIBUTING.md)** · **[⭐ Star this repo](https://github.com/codybontecou/time.md)**
+**[🌐 timemd.app](https://timemd.app)** · **[📦 Download](https://github.com/codybontecou/time.md/releases)** · **[🛠 Contribute](CONTRIBUTING.md)** · **[⭐ Star this repo](https://github.com/codybontecou/time.md)**
 
 ## Screenshots
 
@@ -174,7 +174,7 @@ time.md is designed with privacy as a core principle:
 
 ## Distribution
 
-time.md is distributed directly via [GitHub Releases](https://github.com/codybontecou/time.md/releases) and [isolated.tech](https://timemd.isolated.tech). Auto-updates are delivered through [Sparkle](https://sparkle-project.org).
+time.md is distributed directly via [GitHub Releases](https://github.com/codybontecou/time.md/releases) and [timemd.app](https://timemd.app). Auto-updates are delivered through [Sparkle](https://sparkle-project.org).
 
 ## Documentation
 

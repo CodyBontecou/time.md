@@ -34,7 +34,7 @@ const nav = document.querySelector('.nav');
 
 if (nav) {
   window.addEventListener('scroll', () => {
-    nav.style.borderBottomColor = window.scrollY > 100 ? 'rgba(0,0,0,0.18)' : '';
+    nav.style.borderBottomColor = window.scrollY > 100 ? 'var(--nav-border-scrolled)' : '';
   }, { passive: true });
 }
 

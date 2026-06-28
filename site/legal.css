@@ -1,43 +1,41 @@
 /* ═══════════════════════════════════════════════
-   time.md — Legal Pages (Privacy & Terms)
-   Extends style.css
+   time.md — Legal pages
+   Extends style.css with the same app/design tokens.
    ═══════════════════════════════════════════════ */
 
 .legal-page {
-  padding-top: 56px; /* nav height */
+  padding-top: var(--nav-height);
   min-height: 100vh;
   background: var(--bg);
 }
 
 .legal-inner {
-  max-width: 780px;
+  max-width: 820px;
   margin: 0 auto;
-  padding: 80px 32px 100px;
+  padding: clamp(56px, 8vw, 88px) 32px 96px;
 }
 
-/* ─── Header ─── */
 .legal-header {
-  margin-bottom: 56px;
-  padding-bottom: 32px;
-  border-bottom: 2px solid var(--border-strong);
+  margin-bottom: 40px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--border);
 }
 
 .legal-title {
-  font-size: clamp(36px, 5vw, 56px);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -1px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
+  font-size: clamp(38px, 5vw, 64px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: clamp(-3px, -0.055em, -1.4px);
 }
 
 .legal-effective {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 2px;
   color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
 }
 
-/* ─── Body ─── */
 .legal-body {
   display: flex;
   flex-direction: column;
@@ -45,37 +43,31 @@
 }
 
 .legal-section {
-  padding: 32px 0;
+  padding: 30px 0;
   border-bottom: 1px solid var(--border);
 }
 
-.legal-section:last-child {
-  border-bottom: none;
-}
+.legal-section:last-child { border-bottom: 0; }
 
 .legal-section h2 {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  color: var(--text-secondary);
-  margin-bottom: 16px;
-}
-
-.legal-section p {
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 1.8;
+  margin-bottom: 14px;
   color: var(--text-primary);
-  margin-bottom: 12px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.4px;
 }
 
-.legal-section p:last-child {
-  margin-bottom: 0;
+.legal-section p,
+.legal-section ul li {
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 26px;
 }
 
-.legal-section strong {
-  font-weight: 700;
-}
+.legal-section p { margin-bottom: 12px; }
+.legal-section p:last-child { margin-bottom: 0; }
+.legal-section strong { font-weight: 600; }
 
 .legal-section ul {
   list-style: none;
@@ -84,64 +76,45 @@
 }
 
 .legal-section ul li {
-  font-size: 13px;
-  line-height: 1.8;
-  color: var(--text-primary);
-  padding-left: 24px;
   position: relative;
-  margin-bottom: 4px;
+  padding-left: 24px;
+  margin-bottom: 6px;
 }
 
 .legal-section ul li::before {
-  content: '';
+  content: "";
   position: absolute;
   left: 0;
-  top: 11px;
-  width: 10px;
-  height: 2px;
+  top: 0.72em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
   background: var(--accent);
 }
 
 .legal-section code {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   background: var(--accent-muted);
   padding: 2px 6px;
-  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 13px;
 }
 
-.legal-section a {
-  color: var(--accent);
-  text-decoration: none;
-  border-bottom: 1px solid var(--accent);
-  transition: opacity 0.2s;
-}
-
-.legal-section a:hover {
-  opacity: 0.7;
-}
-
-/* ─── Contact block ─── */
-.legal-contact {
-  margin-top: 8px;
-}
-
+.legal-section a,
 .legal-contact a {
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
   color: var(--accent);
-  border-bottom: 2px solid var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-/* ─── Responsive ─── */
-@media (max-width: 600px) {
-  .legal-inner {
-    padding: 60px 20px 80px;
-  }
+.legal-section a:hover,
+.legal-contact a:hover { color: var(--accent-hover); }
 
-  .legal-section {
-    padding: 24px 0;
-  }
+.legal-contact { margin-top: 8px; }
+.legal-contact a { font-size: 16px; font-weight: 500; line-height: 24px; }
+
+@media (max-width: 600px) {
+  .legal-inner { padding-left: 20px; padding-right: 20px; }
+  .legal-title { letter-spacing: -1.4px; }
 }

@@ -138,6 +138,7 @@ private struct SettingsScaffoldView: View {
     @AppStorage("insightTickerAutoScroll") private var insightTickerAutoScroll: Bool = true
     @AppStorage(AppVisibilityMode.storageKey) private var visibilityModeRaw: String = AppVisibilityMode.dockAndMenuBar.rawValue
     @AppStorage(MenuBarStyle.storageKey) private var menuBarStyleRaw: String = MenuBarStyle.clockAndTime.rawValue
+    @AppStorage(ThemePreset.storageKey) private var themePresetRaw: String = ThemePreset.timeMd.rawValue
     @AppStorage(MCPIntegrationService.serverEnabledDefaultsKey) private var mcpServerEnabled: Bool = true
     @AppStorage(HerdrTelemetryIngestor.enabledKey) private var herdrTelemetryEnabled: Bool = false
 
@@ -147,6 +148,10 @@ private struct SettingsScaffoldView: View {
 
     private var menuBarStyle: MenuBarStyle {
         MenuBarStyle(rawValue: menuBarStyleRaw) ?? .clockAndTime
+    }
+
+    private var themePreset: ThemePreset {
+        ThemePreset.storedValue(themePresetRaw)
     }
 
     @State private var browserSettings = BrowserSettingsStore.shared
@@ -291,6 +296,70 @@ private struct SettingsScaffoldView: View {
         .buttonStyle(.plain)
     }
 
+    @ViewBuilder
+    private func themePresetRow(_ preset: ThemePreset) -> some View {
+        let isSelected = themePreset == preset
+        let previewColors = BrutalTheme.previewColors(for: preset)
+        Button {
+            withAnimation(.easeInOut(duration: 0.15)) {
+                themePresetRaw = preset.rawValue
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: preset.systemImage)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(isSelected ? BrutalTheme.activeButtonText : BrutalTheme.textSecondary)
+                        .frame(width: 22, height: 22)
+
+                    Spacer(minLength: 0)
+
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundColor(BrutalTheme.activeButtonText)
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(preset.displayName)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(isSelected ? BrutalTheme.activeButtonText : BrutalTheme.textPrimary)
+                    Text(preset.summary)
+                        .font(.system(size: 10, weight: .medium, design: .monospaced))
+                        .foregroundColor(isSelected ? BrutalTheme.activeButtonText.opacity(0.85) : BrutalTheme.textTertiary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                HStack(spacing: 4) {
+                    ForEach(previewColors.indices, id: \.self) { index in
+                        Circle()
+                            .fill(previewColors[index])
+                            .frame(width: 12, height: 12)
+                            .overlay(
+                                Circle()
+                                    .stroke(isSelected ? BrutalTheme.activeButtonText.opacity(0.32) : BrutalTheme.borderStrong.opacity(0.5), lineWidth: 1)
+                            )
+                    }
+                }
+                .padding(.top, 2)
+            }
+            .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(isSelected ? BrutalTheme.accent : BrutalTheme.surfaceAlt.opacity(0.55))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(isSelected ? Color.clear : BrutalTheme.border.opacity(0.75), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
     var body: some View {
         let _ = filters
 
@@ -318,6 +387,7 @@ private struct SettingsScaffoldView: View {
     private var settingsMasonryLayout: some View {
         HStack(alignment: .top, spacing: BrutalTheme.sectionSpacing) {
             settingsColumn {
+                themeSection
                 appNameDisplaySection
 
                 if visibilityMode.showsMenuBar {
@@ -339,7 +409,7 @@ private struct SettingsScaffoldView: View {
                 visibilitySection
 
                 settingsBlock(
-                    number: 6,
+                    number: 7,
                     title: "DATA SOURCE",
                     body: "Screen time is automatically saved to ~/Library/Application Support/time.md/screentime.db",
                     footnote: "A readable JSON snapshot is also kept at ~/Library/Application Support/time.md/screen-time-snapshot.json. The Export screen can maintain an optional screen-time-auto file in your chosen CSV/JSON/Markdown/Obsidian format."
@@ -359,10 +429,37 @@ private struct SettingsScaffoldView: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
+    private var themeSection: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(BrutalTheme.sectionLabel(1, "COLOR THEME"))
+                    .font(BrutalTheme.headingFont)
+                    .foregroundColor(BrutalTheme.textSecondary)
+                    .tracking(1.5)
+
+                Text("Choose the color system used across surfaces, controls, charts, and heatmaps.")
+                    .font(BrutalTheme.bodyMono)
+                    .foregroundColor(BrutalTheme.textPrimary)
+                    .lineSpacing(3)
+
+                LazyVGrid(columns: settingsOptionColumns, spacing: 8) {
+                    ForEach(ThemePreset.allCases) { preset in
+                        themePresetRow(preset)
+                    }
+                }
+
+                Text("Midnight, Graphite Violet, and Editor Dark use a dark appearance. Daybreak and Warm Console use a light appearance. Monochrome, System, and time.md follow your system setting.")
+                    .font(BrutalTheme.captionMono)
+                    .foregroundColor(BrutalTheme.textTertiary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     private var appNameDisplaySection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text(BrutalTheme.sectionLabel(1, "APP NAME DISPLAY"))
+                Text(BrutalTheme.sectionLabel(2, "APP NAME DISPLAY"))
                     .font(BrutalTheme.headingFont)
                     .foregroundColor(BrutalTheme.textSecondary)
                     .tracking(1.5)
@@ -416,7 +513,7 @@ private struct SettingsScaffoldView: View {
     private var insightTickerSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text(BrutalTheme.sectionLabel(2, "INSIGHT TICKER"))
+                Text(BrutalTheme.sectionLabel(3, "INSIGHT TICKER"))
                     .font(BrutalTheme.headingFont)
                     .foregroundColor(BrutalTheme.textSecondary)
                     .tracking(1.5)
@@ -457,7 +554,7 @@ private struct SettingsScaffoldView: View {
     private var visibilitySection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text(BrutalTheme.sectionLabel(3, "VISIBILITY"))
+                Text(BrutalTheme.sectionLabel(4, "VISIBILITY"))
                     .font(BrutalTheme.headingFont)
                     .foregroundColor(BrutalTheme.textSecondary)
                     .tracking(1.5)
@@ -484,7 +581,7 @@ private struct SettingsScaffoldView: View {
     private var menuBarSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text(BrutalTheme.sectionLabel(4, "MENU BAR"))
+                Text(BrutalTheme.sectionLabel(5, "MENU BAR"))
                     .font(BrutalTheme.headingFont)
                     .foregroundColor(BrutalTheme.textSecondary)
                     .tracking(1.5)
@@ -509,7 +606,7 @@ private struct SettingsScaffoldView: View {
     private var browserSettingsSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text(BrutalTheme.sectionLabel(5, "WEB BROWSERS"))
+                Text(BrutalTheme.sectionLabel(6, "WEB BROWSERS"))
                     .font(BrutalTheme.headingFont)
                     .foregroundColor(BrutalTheme.textSecondary)
                     .tracking(1.5)

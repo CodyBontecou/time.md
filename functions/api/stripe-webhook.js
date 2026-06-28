@@ -1,6 +1,6 @@
 import { json, jsonError, readEnv } from '../../cloudflare/lib/http.js';
 import { fulfillCheckoutSession } from '../../cloudflare/lib/fulfillment.js';
-import { retrieveCheckoutSession, verifyStripeWebhookSignature } from '../../cloudflare/lib/stripe.js';
+import { isPaidLicenseCheckoutSession, retrieveCheckoutSession, verifyStripeWebhookSignature } from '../../cloudflare/lib/stripe.js';
 
 const FULFILLMENT_EVENTS = new Set([
   'checkout.session.completed',
@@ -35,6 +35,16 @@ export async function onRequestPost({ request, env }) {
       if (!sessionId) return jsonError('Missing Checkout Session ID in webhook.', 400);
 
       const session = await retrieveCheckoutSession(env, sessionId);
+      if (!isPaidLicenseCheckoutSession(session)) {
+        return json({
+          received: true,
+          ignored: true,
+          type: event.type,
+          session_id: sessionId,
+          reason: 'Checkout Session is not a completed desktop-license payment.',
+        });
+      }
+
       const fulfillment = await fulfillCheckoutSession(env, session, {
         includeActivationKey: false,
         sendEmail: true,

@@ -203,7 +203,7 @@ enum LicenseActivationEndpoint {
         url(
             debugEnvironmentKey: "TIMEMD_ACTIVATION_URL",
             infoDictionaryKey: "TimeMdActivationURL",
-            fallback: "https://timemd.isolated.tech/api/activate"
+            fallback: "https://timemd.app/api/activate"
         )
     }
 
@@ -211,7 +211,7 @@ enum LicenseActivationEndpoint {
         url(
             debugEnvironmentKey: "TIMEMD_TRIAL_CHECKOUT_URL",
             infoDictionaryKey: "TimeMdTrialCheckoutURL",
-            fallback: "https://timemd.isolated.tech/api/create-trial-checkout-session"
+            fallback: "https://timemd.app/api/create-trial-checkout-session"
         )
     }
 
@@ -219,7 +219,7 @@ enum LicenseActivationEndpoint {
         url(
             debugEnvironmentKey: "TIMEMD_VERIFY_TRIAL_CHECKOUT_URL",
             infoDictionaryKey: "TimeMdVerifyTrialCheckoutURL",
-            fallback: "https://timemd.isolated.tech/api/verify-trial-checkout-session"
+            fallback: "https://timemd.app/api/verify-trial-checkout-session"
         )
     }
 
@@ -227,7 +227,7 @@ enum LicenseActivationEndpoint {
         url(
             debugEnvironmentKey: "TIMEMD_VERIFY_TRIAL_URL",
             infoDictionaryKey: "TimeMdVerifyTrialURL",
-            fallback: "https://timemd.isolated.tech/api/verify-trial"
+            fallback: "https://timemd.app/api/verify-trial"
         )
     }
 

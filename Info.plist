@@ -16,13 +16,13 @@
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>TimeMdActivationURL</key>
-	<string>https://timemd.isolated.tech/api/activate</string>
+	<string>https://timemd.app/api/activate</string>
 	<key>TimeMdTrialCheckoutURL</key>
-	<string>https://timemd.isolated.tech/api/create-trial-checkout-session</string>
+	<string>https://timemd.app/api/create-trial-checkout-session</string>
 	<key>TimeMdVerifyTrialCheckoutURL</key>
-	<string>https://timemd.isolated.tech/api/verify-trial-checkout-session</string>
+	<string>https://timemd.app/api/verify-trial-checkout-session</string>
 	<key>TimeMdVerifyTrialURL</key>
-	<string>https://timemd.isolated.tech/api/verify-trial</string>
+	<string>https://timemd.app/api/verify-trial</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

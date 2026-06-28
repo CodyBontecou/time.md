@@ -185,7 +185,7 @@ struct TimingOverviewView: View {
             value: DurationFormatter.short(totalSeconds),
             detail: filters.periodLabel.uppercased(),
             icon: "clock.fill",
-            color: .blue
+            color: BrutalTheme.accent
         )
 
         TimingStatCard(
@@ -193,7 +193,7 @@ struct TimingOverviewView: View {
             value: DurationFormatter.short(summary.averageDailySeconds),
             detail: "AVG PER DAY",
             icon: "chart.line.uptrend.xyaxis",
-            color: .green
+            color: BrutalTheme.positive
         )
 
         TimingStatCard(
@@ -201,7 +201,7 @@ struct TimingOverviewView: View {
             value: formatHour(periodSummary?.peakHour ?? 0),
             detail: DurationFormatter.short(periodSummary?.peakHourSeconds ?? 0),
             icon: "flame.fill",
-            color: .orange
+            color: BrutalTheme.warning
         )
 
         TimingStatCard(
@@ -209,7 +209,7 @@ struct TimingOverviewView: View {
             value: DurationFormatter.short(periodSummary?.topAppSeconds ?? 0),
             detail: AppNameDisplay.displayName(for: periodSummary?.topAppName ?? "None", mode: appNameDisplayMode),
             icon: "square.grid.2x2.fill",
-            color: .purple
+            color: BrutalTheme.appColors[4]
         )
     }
 
@@ -1255,7 +1255,7 @@ private struct TimingStatCard: View {
             RoundedRectangle(cornerRadius: BrutalTheme.cardCornerRadius, style: .continuous)
                 .stroke(BrutalTheme.border, lineWidth: BrutalTheme.borderWidth)
         )
-        .shadow(color: Color.black.opacity(0.04), radius: 2, x: 0, y: 2)
+        .shadow(color: BrutalTheme.textPrimary.opacity(0.04), radius: 2, x: 0, y: 2)
     }
 }
 

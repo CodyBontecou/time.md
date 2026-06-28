@@ -232,7 +232,7 @@ struct LicenseActivationGateView: View {
     }
 
     private func openPurchasePortal() {
-        NSWorkspace.shared.open(URL(string: "https://timemd.isolated.tech/#portal")!)
+        NSWorkspace.shared.open(URL(string: "https://timemd.app/#portal")!)
     }
 
     private enum StatusTone {

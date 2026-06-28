@@ -1756,7 +1756,7 @@ extension ExportCoordinator {
         // Footer
         let footerEmoji = mdOpts.includeEmoji ? "⏱️ " : ""
         lines.append("")
-        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.isolated.tech)*")
+        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.app)*")
         
         let content = lines.joined(separator: "\n")
         
@@ -1891,7 +1891,7 @@ extension ExportCoordinator {
         
         // Footer
         let footerEmoji = mdOpts.includeEmoji ? "⏱️ " : ""
-        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.isolated.tech)*")
+        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.app)*")
         
         let content = lines.joined(separator: "\n")
         
@@ -1974,7 +1974,7 @@ extension ExportCoordinator {
         
         // Footer
         let footerEmoji = mdOpts.includeEmoji ? "⏱️ " : ""
-        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.isolated.tech)*")
+        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.app)*")
         
         let content = lines.joined(separator: "\n")
         
@@ -2116,7 +2116,7 @@ extension ExportCoordinator {
         
         // Footer
         let footerEmoji = mdOpts.includeEmoji ? "⏱️ " : ""
-        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.isolated.tech)*")
+        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.app)*")
         
         let content = lines.joined(separator: "\n")
         
@@ -2582,7 +2582,7 @@ extension ExportCoordinator {
         
         // Footer
         let footerEmoji = mdOpts.includeEmoji ? "⏱️ " : ""
-        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.isolated.tech)*")
+        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.app)*")
         
         let content = lines.joined(separator: "\n")
         
@@ -2688,7 +2688,7 @@ extension ExportCoordinator {
         
         // Footer
         let footerEmoji = mdOpts.includeEmoji ? "⏱️ " : ""
-        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.isolated.tech)*")
+        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.app)*")
         
         let content = lines.joined(separator: "\n")
         

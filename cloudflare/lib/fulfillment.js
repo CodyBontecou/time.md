@@ -1,5 +1,5 @@
 import { readEnv, requireBinding } from './http.js';
-import { getCheckoutEmail, isPaidCheckoutSession } from './stripe.js';
+import { getCheckoutEmail, isPaidLicenseCheckoutSession } from './stripe.js';
 import { generateActivationKey, hashActivationKey, previewActivationKey } from './license.js';
 import { sendLicenseEmail } from './email.js';
 
@@ -150,8 +150,10 @@ async function recordEmailEvent(db, orderId, emailResult) {
 }
 
 export async function fulfillCheckoutSession(env, session, options = {}) {
-  if (!isPaidCheckoutSession(session)) {
-    throw new Error('Checkout session has not been paid yet.');
+  if (!isPaidLicenseCheckoutSession(session)) {
+    const error = new Error('Checkout session is not a completed desktop-license payment.');
+    error.status = 402;
+    throw error;
   }
 
   const db = requireBinding(env, 'DB', 'D1 DB');

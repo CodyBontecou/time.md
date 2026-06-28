@@ -20,7 +20,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.LLM_WIKI_DISPATCH_TOKEN }}
           APP_SLUG: time-md
-          PUBLIC_URL: https://timemd.isolated.tech
+          PUBLIC_URL: https://timemd.app
         run: |
           set -euo pipefail
           gh api -X POST repos/CodyBontecou/llm-wiki/dispatches \

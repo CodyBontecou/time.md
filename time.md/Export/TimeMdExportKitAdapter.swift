@@ -465,7 +465,7 @@ private enum TimeMdExportContentRenderer {
 
         let footerEmoji = mdOpts.includeEmoji ? "⏱️ " : ""
         lines.append("")
-        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.isolated.tech)*")
+        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.app)*")
         return lines.joined(separator: "\n")
     }
 
@@ -570,7 +570,7 @@ private enum TimeMdExportContentRenderer {
         }
 
         let footerEmoji = mdOpts.includeEmoji ? "⏱️ " : ""
-        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.isolated.tech)*")
+        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.app)*")
         return lines.joined(separator: "\n")
     }
 
@@ -798,7 +798,7 @@ private enum TimeMdExportContentRenderer {
         }
 
         let footerEmoji = mdOpts.includeEmoji ? "⏱️ " : ""
-        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.isolated.tech)*")
+        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.app)*")
         return lines.joined(separator: "\n")
     }
 
@@ -915,7 +915,7 @@ private enum TimeMdExportContentRenderer {
         }
 
         let footerEmoji = mdOpts.includeEmoji ? "⏱️ " : ""
-        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.isolated.tech)*")
+        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.app)*")
         return lines.joined(separator: "\n")
     }
 

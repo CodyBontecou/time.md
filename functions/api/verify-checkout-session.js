@@ -1,5 +1,5 @@
 import { getRequestOrigin, json, jsonError } from '../../cloudflare/lib/http.js';
-import { getCheckoutEmail, isPaidCheckoutSession, retrieveCheckoutSession } from '../../cloudflare/lib/stripe.js';
+import { getCheckoutEmail, isPaidLicenseCheckoutSession, retrieveCheckoutSession } from '../../cloudflare/lib/stripe.js';
 import { fulfillCheckoutSession } from '../../cloudflare/lib/fulfillment.js';
 
 function formatAmount(amount, currency) {
@@ -20,7 +20,7 @@ export async function onRequestGet({ request, env }) {
 
   try {
     const session = await retrieveCheckoutSession(env, sessionId);
-    const paid = isPaidCheckoutSession(session);
+    const paid = isPaidLicenseCheckoutSession(session);
 
     if (!paid) {
       return json(
@@ -28,7 +28,7 @@ export async function onRequestGet({ request, env }) {
           paid: false,
           payment_status: session.payment_status,
           status: session.status,
-          error: 'Checkout session has not been paid yet.',
+          error: 'Checkout session is not a completed desktop-license payment.',
         },
         402,
       );

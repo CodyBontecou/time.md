@@ -2,6 +2,15 @@ import Foundation
 import SwiftUI  // For IndexSet/Array move operations
 import ExportAutomationKit
 
+// MARK: - Export Schema
+
+/// Version marker embedded in time.md formatted exports so downstream parsers can
+/// branch safely when the export shape evolves.
+enum ExportSchema {
+    static let currentVersion = 1
+    static let key = "schema_version"
+}
+
 // MARK: - Export Field Definitions
 
 /// Defines all available fields for export, organized by scope.
@@ -358,6 +367,7 @@ struct ObsidianExportOptions: Codable, Equatable {
             lines.append("title: \"\(title)\"")
             lines.append("date: \(formatDate(date))")
             lines.append("type: screentime-export")
+            lines.append("\(ExportSchema.key): \(ExportSchema.currentVersion)")
             lines.append("total_hours: \(String(format: "%.2f", totalSeconds / 3600))")
             lines.append("total_minutes: \(Int(totalSeconds / 60))")
             
@@ -405,6 +415,7 @@ struct ObsidianExportOptions: Codable, Equatable {
             lines.append("title = \"\(title)\"")
             lines.append("date = \"\(formatDate(date))\"")
             lines.append("type = \"screentime-export\"")
+            lines.append("\(ExportSchema.key) = \(ExportSchema.currentVersion)")
             lines.append("total_hours = \(String(format: "%.2f", totalSeconds / 3600))")
             lines.append("total_minutes = \(Int(totalSeconds / 60))")
             

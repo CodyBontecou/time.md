@@ -670,6 +670,7 @@ struct ExportCoordinator: ExportCoordinating {
         
         if csvOpts.includeMetadataComments {
             lines.append("# time.md Combined Export")
+            lines.append("# Schema Version: \(ExportSchema.currentVersion)")
             lines.append("# Sections: \(sections.map(\.displayName).joined(separator: ", "))")
             lines.append("# Generated At: \(isoDateTime(Date()))")
         }
@@ -754,7 +755,9 @@ struct ExportCoordinator: ExportCoordinating {
         if jsonOpts.structure == .flat {
             outputData = sectionsData
         } else {
-            var jsonObject: [String: Any] = [:]
+            var jsonObject: [String: Any] = [
+                ExportSchema.key: ExportSchema.currentVersion
+            ]
             
             if jsonOpts.includeMetadata {
                 jsonObject["title"] = "time.md Combined Export"
@@ -782,6 +785,7 @@ struct ExportCoordinator: ExportCoordinating {
         lines.append("# time.md Combined Export")
         lines.append("")
         lines.append("metadata:")
+        lines.append("  \(ExportSchema.key): \(ExportSchema.currentVersion)")
         lines.append("  title: time.md Combined Export")
         lines.append("  generated_at: \(isoDateTime(Date()))")
         lines.append("  date_range:")
@@ -1369,6 +1373,7 @@ extension ExportCoordinator {
         // Add metadata comments if enabled
         if csvOpts.includeMetadataComments {
             lines.append("# time.md Export")
+            lines.append("# Schema Version: \(ExportSchema.currentVersion)")
             lines.append("# Title: \(report.title)")
             lines.append("# Destination: \(report.destination.title)")
             lines.append("# Generated At: \(isoDateTime(report.generatedAt))")
@@ -1620,7 +1625,9 @@ extension ExportCoordinator {
             }
         } else {
             // Nested with metadata
-            var jsonObject: [String: Any] = [:]
+            var jsonObject: [String: Any] = [
+                ExportSchema.key: ExportSchema.currentVersion
+            ]
             
             if jsonOpts.includeMetadata {
                 jsonObject["title"] = report.title
@@ -1650,6 +1657,7 @@ extension ExportCoordinator {
         lines.append("# \(report.title)")
         lines.append("")
         lines.append("metadata:")
+        lines.append("  \(ExportSchema.key): \(ExportSchema.currentVersion)")
         lines.append("  title: \"\(escapeYAMLString(report.title))\"")
         lines.append("  destination: \(report.destination.rawValue)")
         lines.append("  generated_at: \(isoDateTime(report.generatedAt))")
@@ -1706,6 +1714,7 @@ extension ExportCoordinator {
         // Metadata header
         if mdOpts.includeMetadataHeader {
             let emoji = mdOpts.includeEmoji ? "📊 " : ""
+            lines.append("\(emoji)**Schema Version:** \(ExportSchema.currentVersion)")
             lines.append("\(emoji)**Generated:** \(isoDateTime(report.generatedAt))")
             lines.append("\(emoji)**Date Range:** \(shortDate(filters.startDate)) → \(shortDate(filters.endDate))")
             lines.append("\(emoji)**Granularity:** \(filters.granularity.rawValue)")
@@ -1814,6 +1823,7 @@ extension ExportCoordinator {
             
             lines.append("| Property | Value |")
             lines.append("|----------|-------|")
+            lines.append("| **Schema Version** | \(ExportSchema.currentVersion) |")
             lines.append("| **Generated** | \(dateLink) |")
             lines.append("| **Date Range** | \(rangeStart) → \(rangeEnd) |")
             lines.append("| **Granularity** | \(filters.granularity.rawValue) |")
@@ -1915,6 +1925,7 @@ extension ExportCoordinator {
         
         // Metadata
         if mdOpts.includeMetadataHeader {
+            lines.append("**Schema Version:** \(ExportSchema.currentVersion)")
             lines.append("**Generated:** \(isoDateTime(Date()))")
             lines.append("**Date Range:** \(shortDate(filters.startDate)) → \(shortDate(filters.endDate))")
             lines.append("**Sections:** \(sections.map(\.displayName).joined(separator: ", "))")
@@ -2039,6 +2050,7 @@ extension ExportCoordinator {
             
             lines.append("| Property | Value |")
             lines.append("|----------|-------|")
+            lines.append("| **Schema Version** | \(ExportSchema.currentVersion) |")
             lines.append("| **Generated** | \(dateLink) |")
             lines.append("| **Date Range** | \(rangeStart) → \(rangeEnd) |")
             lines.append("| **Sections** | \(sections.count) |")
@@ -2349,6 +2361,7 @@ extension ExportCoordinator {
         // Add metadata comments if enabled
         if csvOpts.includeMetadataComments {
             lines.append("# time.md Raw Sessions Export")
+            lines.append("# Schema Version: \(ExportSchema.currentVersion)")
             lines.append("# Timestamp Format: \(settings.timestampFormat.displayName)")
             lines.append("# Row Count: \(sessions.count)")
             lines.append("# Generated At: \(isoDateTime(Date()))")
@@ -2442,7 +2455,9 @@ extension ExportCoordinator {
             outputData = sessionObjects
         } else {
             // Nested structure with metadata
-            var jsonObject: [String: Any] = [:]
+            var jsonObject: [String: Any] = [
+                ExportSchema.key: ExportSchema.currentVersion
+            ]
             
             if jsonOpts.includeMetadata {
                 jsonObject["title"] = "time.md Raw Sessions Export"
@@ -2477,6 +2492,7 @@ extension ExportCoordinator {
         lines.append("# Date Range: \(shortDate(filters.startDate)) - \(shortDate(filters.endDate))")
         lines.append("")
         lines.append("metadata:")
+        lines.append("  \(ExportSchema.key): \(ExportSchema.currentVersion)")
         lines.append("  title: Raw Sessions Export")
         lines.append("  generated_at: \(isoDateTime(Date()))")
         lines.append("  date_range:")
@@ -2546,6 +2562,7 @@ extension ExportCoordinator {
         
         // Metadata
         if mdOpts.includeMetadataHeader {
+            lines.append("**Schema Version:** \(ExportSchema.currentVersion)")
             lines.append("**Generated:** \(isoDateTime(Date()))")
             lines.append("**Date Range:** \(shortDate(filters.startDate)) → \(shortDate(filters.endDate))")
             lines.append("**Total Sessions:** \(sessions.count)")
@@ -2635,6 +2652,7 @@ extension ExportCoordinator {
             
             lines.append("| Property | Value |")
             lines.append("|----------|-------|")
+            lines.append("| **Schema Version** | \(ExportSchema.currentVersion) |")
             lines.append("| **Generated** | \(dateLink) |")
             lines.append("| **Date Range** | \(rangeStart) → \(rangeEnd) |")
             lines.append("| **Total Sessions** | \(sessions.count) |")

@@ -11,23 +11,28 @@ final class TimeMdExportKitAdapterTests: XCTestCase {
 
         let csv = try registry.render(record: record, formatID: TimeMdExportKitAdapter.descriptor(for: .csv).id).content
         XCTAssertTrue(csv.contains("# time.md Combined Export"))
+        XCTAssertTrue(csv.contains("# Schema Version: 1"))
         XCTAssertTrue(csv.contains("metric,value"))
 
         let json = try registry.render(record: record, formatID: TimeMdExportKitAdapter.descriptor(for: .json).id).content
         let jsonData = try XCTUnwrap(json.data(using: .utf8))
         let jsonObject = try XCTUnwrap(JSONSerialization.jsonObject(with: jsonData) as? [String: Any])
         XCTAssertEqual(jsonObject["title"] as? String, "time.md Combined Export")
+        XCTAssertEqual(jsonObject["schema_version"] as? Int, 1)
 
         let yaml = try registry.render(record: record, formatID: TimeMdExportKitAdapter.descriptor(for: .yaml).id).content
         XCTAssertTrue(yaml.contains("metadata:"))
+        XCTAssertTrue(yaml.contains("schema_version: 1"))
         XCTAssertTrue(yaml.contains("section_count: 1"))
 
         let markdown = try registry.render(record: record, formatID: TimeMdExportKitAdapter.descriptor(for: .markdown).id).content
         XCTAssertTrue(markdown.contains("# 📊 time.md Data Export"))
+        XCTAssertTrue(markdown.contains("**Schema Version:** 1"))
         XCTAssertTrue(markdown.contains("| metric"))
 
         let obsidian = try registry.render(record: record, formatID: TimeMdExportKitAdapter.descriptor(for: .obsidian).id).content
         XCTAssertTrue(obsidian.contains("type: screentime-export"))
+        XCTAssertTrue(obsidian.contains("schema_version: 1"))
         XCTAssertTrue(obsidian.contains("# 📊 time.md Data Export"))
     }
 

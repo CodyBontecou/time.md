@@ -32,6 +32,7 @@ final class ExportCoordinatorTests: XCTestCase {
 
         let content = try String(contentsOf: url, encoding: .utf8)
         XCTAssertTrue(content.contains("# time.md Export"))
+        XCTAssertTrue(content.contains("# Schema Version: 1"))
         XCTAssertTrue(content.contains("[Apps]"))
         XCTAssertTrue(content.contains("\"app_name\",\"total_seconds\",\"session_count\""))
         XCTAssertTrue(content.contains("\"YouTube\",\"2400.000\",\"2\""))

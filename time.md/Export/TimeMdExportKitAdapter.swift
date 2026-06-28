@@ -303,6 +303,7 @@ private enum TimeMdExportContentRenderer {
 
         if csvOpts.includeMetadataComments {
             lines.append("# time.md Export")
+            lines.append("# Schema Version: \(ExportSchema.currentVersion)")
             lines.append("# Title: \(report.title)")
             lines.append("# Destination: \(report.destination.title)")
             lines.append("# Generated At: \(isoDateTime(report.generatedAt))")
@@ -360,7 +361,9 @@ private enum TimeMdExportContentRenderer {
                 outputData = sectionsArray.compactMap { $0["data"] }
             }
         } else {
-            var jsonObject: [String: Any] = [:]
+            var jsonObject: [String: Any] = [
+                ExportSchema.key: ExportSchema.currentVersion
+            ]
             if jsonOpts.includeMetadata {
                 jsonObject["title"] = report.title
                 jsonObject["destination"] = report.destination.rawValue
@@ -382,6 +385,7 @@ private enum TimeMdExportContentRenderer {
         lines.append("# \(report.title)")
         lines.append("")
         lines.append("metadata:")
+        lines.append("  \(ExportSchema.key): \(ExportSchema.currentVersion)")
         lines.append("  title: \"\(escapeYAMLString(report.title))\"")
         lines.append("  destination: \(report.destination.rawValue)")
         lines.append("  generated_at: \(isoDateTime(report.generatedAt))")
@@ -424,6 +428,7 @@ private enum TimeMdExportContentRenderer {
 
         if mdOpts.includeMetadataHeader {
             let emoji = mdOpts.includeEmoji ? "📊 " : ""
+            lines.append("\(emoji)**Schema Version:** \(ExportSchema.currentVersion)")
             lines.append("\(emoji)**Generated:** \(isoDateTime(report.generatedAt))")
             lines.append("\(emoji)**Date Range:** \(shortDate(record.filters.startDate)) → \(shortDate(record.filters.endDate))")
             lines.append("\(emoji)**Granularity:** \(record.filters.granularity.rawValue)")
@@ -510,6 +515,7 @@ private enum TimeMdExportContentRenderer {
             let rangeEnd = obsOpts.includeWikiLinks ? "[[\(formatObsidianDate(record.filters.endDate, format: obsOpts.dailyNoteFormat))]]" : shortDate(record.filters.endDate)
             lines.append("| Property | Value |")
             lines.append("|----------|-------|")
+            lines.append("| **Schema Version** | \(ExportSchema.currentVersion) |")
             lines.append("| **Generated** | \(dateLink) |")
             lines.append("| **Date Range** | \(rangeStart) → \(rangeEnd) |")
             lines.append("| **Granularity** | \(record.filters.granularity.rawValue) |")
@@ -608,6 +614,7 @@ private enum TimeMdExportContentRenderer {
 
         if csvOpts.includeMetadataComments {
             lines.append("# time.md Combined Export")
+            lines.append("# Schema Version: \(ExportSchema.currentVersion)")
             lines.append("# Sections: \(sections.map(\.displayName).joined(separator: ", "))")
             lines.append("# Generated At: \(isoDateTime(generatedAt))")
         }
@@ -677,7 +684,9 @@ private enum TimeMdExportContentRenderer {
         if jsonOpts.structure == .flat {
             outputData = sectionsData
         } else {
-            var jsonObject: [String: Any] = [:]
+            var jsonObject: [String: Any] = [
+                ExportSchema.key: ExportSchema.currentVersion
+            ]
             if jsonOpts.includeMetadata {
                 jsonObject["title"] = "time.md Combined Export"
                 jsonObject["generated_at"] = isoDateTime(record.generatedAt)
@@ -700,6 +709,7 @@ private enum TimeMdExportContentRenderer {
         lines.append("# time.md Combined Export")
         lines.append("")
         lines.append("metadata:")
+        lines.append("  \(ExportSchema.key): \(ExportSchema.currentVersion)")
         lines.append("  title: time.md Combined Export")
         lines.append("  generated_at: \(isoDateTime(record.generatedAt))")
         lines.append("  date_range:")
@@ -749,6 +759,7 @@ private enum TimeMdExportContentRenderer {
         lines.append("")
 
         if mdOpts.includeMetadataHeader {
+            lines.append("**Schema Version:** \(ExportSchema.currentVersion)")
             lines.append("**Generated:** \(isoDateTime(record.generatedAt))")
             lines.append("**Date Range:** \(shortDate(record.filters.startDate)) → \(shortDate(record.filters.endDate))")
             lines.append("**Sections:** \(sections.map(\.displayName).joined(separator: ", "))")
@@ -851,6 +862,7 @@ private enum TimeMdExportContentRenderer {
             let rangeEnd = obsOpts.includeWikiLinks ? "[[\(formatObsidianDate(record.filters.endDate, format: obsOpts.dailyNoteFormat))]]" : shortDate(record.filters.endDate)
             lines.append("| Property | Value |")
             lines.append("|----------|-------|")
+            lines.append("| **Schema Version** | \(ExportSchema.currentVersion) |")
             lines.append("| **Generated** | \(dateLink) |")
             lines.append("| **Date Range** | \(rangeStart) → \(rangeEnd) |")
             lines.append("| **Sections** | \(sections.count) |")

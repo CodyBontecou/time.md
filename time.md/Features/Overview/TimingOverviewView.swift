@@ -183,7 +183,7 @@ struct TimingOverviewView: View {
             value: DurationFormatter.short(totalSeconds),
             detail: filters.periodLabel.uppercased(),
             icon: "clock.fill",
-            color: BrutalTheme.accent
+            color: distributionAccent(at: 0, fallback: BrutalTheme.accent)
         )
 
         TimingStatCard(
@@ -191,7 +191,7 @@ struct TimingOverviewView: View {
             value: DurationFormatter.short(summary.averageDailySeconds),
             detail: "AVG PER DAY",
             icon: "chart.line.uptrend.xyaxis",
-            color: BrutalTheme.positive
+            color: distributionAccent(at: 1, fallback: BrutalTheme.positive)
         )
 
         TimingStatCard(
@@ -199,7 +199,7 @@ struct TimingOverviewView: View {
             value: formatHour(periodSummary?.peakHour ?? 0),
             detail: DurationFormatter.short(periodSummary?.peakHourSeconds ?? 0),
             icon: "flame.fill",
-            color: BrutalTheme.warning
+            color: distributionAccent(at: 2, fallback: BrutalTheme.warning)
         )
 
         TimingStatCard(
@@ -207,7 +207,7 @@ struct TimingOverviewView: View {
             value: DurationFormatter.short(periodSummary?.topAppSeconds ?? 0),
             detail: AppNameDisplay.displayName(for: periodSummary?.topAppName ?? "None", mode: appNameDisplayMode),
             icon: "square.grid.2x2.fill",
-            color: BrutalTheme.appColors[4]
+            color: topAppAccent
         )
     }
 
@@ -591,15 +591,18 @@ struct TimingOverviewView: View {
     private var insightBar: some View {
         TickerScrollView(speed: 35, scrollMode: insightTickerAutoScroll ? .automatic : .manual) {
             HStack(spacing: 12) {
-                ForEach(insights) { insight in
+                ForEach(insights.indices, id: \.self) { index in
+                    let insight = insights[index]
+                    let color = insightColor(for: index, sentiment: insight.sentiment)
+
                     HStack(spacing: 8) {
                         Image(systemName: insight.icon)
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(insightColor(insight.sentiment))
+                            .foregroundColor(color)
                             .frame(width: 20, height: 20)
                             .background(
                                 RoundedRectangle(cornerRadius: 5)
-                                    .fill(insightColor(insight.sentiment).opacity(0.12))
+                                    .fill(color.opacity(0.12))
                             )
                         Text(LocalizedStringKey(insight.text))
                             .font(.system(size: 12, weight: .medium))
@@ -622,11 +625,30 @@ struct TimingOverviewView: View {
         .padding(.horizontal, -BrutalTheme.space8)
     }
 
-    private func insightColor(_ sentiment: InsightSentiment) -> Color {
+    private var topAppAccent: Color {
+        guard let appName = periodSummary?.topAppName,
+              appName != "None",
+              !appName.isEmpty else {
+            return distributionAccent(at: 0, fallback: BrutalTheme.appColors[0])
+        }
+        return BrutalTheme.color(for: appName)
+    }
+
+    private func distributionAccent(at index: Int, fallback: Color) -> Color {
+        let displayApps = Array(topApps.prefix(6))
+        guard !displayApps.isEmpty else { return fallback }
+        return BrutalTheme.color(for: displayApps[index % displayApps.count].appName)
+    }
+
+    private func insightColor(for index: Int, sentiment: InsightSentiment) -> Color {
+        distributionAccent(at: index, fallback: sentimentColor(sentiment))
+    }
+
+    private func sentimentColor(_ sentiment: InsightSentiment) -> Color {
         switch sentiment {
-        case .positive: .green
-        case .negative: .red
-        case .neutral: .gray
+        case .positive: BrutalTheme.positive
+        case .negative: BrutalTheme.danger
+        case .neutral: BrutalTheme.appColorOther
         }
     }
 

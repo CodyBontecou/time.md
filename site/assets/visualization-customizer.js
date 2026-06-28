@@ -241,6 +241,8 @@
     HTMLElement.prototype.createEl = HTMLElement.prototype.createEl || function (tag, options) { var el = document.createElement(tag); applyCreateOptions(el, options); this.appendChild(el); return el; };
     HTMLElement.prototype.addClass = HTMLElement.prototype.addClass || function (className) { String(className || "").split(/\s+/).filter(Boolean).forEach(this.classList.add.bind(this.classList)); };
     HTMLElement.prototype.removeClass = HTMLElement.prototype.removeClass || function (className) { String(className || "").split(/\s+/).filter(Boolean).forEach(this.classList.remove.bind(this.classList)); };
+    Element.prototype.setText = Element.prototype.setText || function (text) { this.textContent = String(text); return this; };
+    Element.prototype.setAttr = Element.prototype.setAttr || function (name, value) { this.setAttribute(name, String(value)); return this; };
   }
 
   function findViz(id) { return visualizations.find(function (item) { return item.id === id; }) || visualizations[0]; }
@@ -383,6 +385,10 @@
   function render() {
     var plugin = window.TimeMdPluginVisualizations;
     if (!plugin) return;
+    var available = filteredVisualizations();
+    if (!available.some(function (item) { return item.id === state.visualization; })) {
+      state.visualization = (available[0] || visualizations[0]).id;
+    }
     var vizItem = findViz(state.visualization);
     state.visualization = vizItem.id;
     saveState();

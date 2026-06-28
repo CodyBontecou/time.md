@@ -48,6 +48,12 @@
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
+  <url>
+    <loc>https://timemd.app/visualizations/</loc>
+    <lastmod>2026-06-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
   <!-- BEGIN GENERATED VISUALIZATION URLS -->
   <url>
     <loc>https://timemd.app/visualizations/overview-trends/overview/theme-colors/</loc>

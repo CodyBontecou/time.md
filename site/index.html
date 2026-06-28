@@ -25,6 +25,7 @@
   <link rel="manifest" href="site.webmanifest">
   <link rel="preload" href="style.css" as="style">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="assets/timemd-plugin-styles.css">
   <script src="theme.js"></script>
   <script type="application/ld+json">
   {
@@ -545,23 +546,6 @@
           <a class="btn btn-outline btn-lg" href="https://community.obsidian.md/plugins/timemd-visualizor" target="_blank" rel="noopener">Install Obsidian plugin</a>
         </div>
 
-        <div class="obsidian-viz-highlights" aria-label="Visualization Studio highlights">
-          <div class="obsidian-viz-highlight">
-            <span>01</span>
-            <strong>Preview every block</strong>
-            <p>Overview, app breakdowns, session timelines, web history, projects, reports, and input tracking charts.</p>
-          </div>
-          <div class="obsidian-viz-highlight">
-            <span>02</span>
-            <strong>Match your vault theme</strong>
-            <p>Try Obsidian, time.md, monochrome, console, violet, midnight, daybreak, and system palettes.</p>
-          </div>
-          <div class="obsidian-viz-highlight">
-            <span>03</span>
-            <strong>Copy working blocks</strong>
-            <p>Generate the exact <code>timemd</code> block syntax before pasting it into a daily note or dashboard.</p>
-          </div>
-        </div>
       </div>
 
       <div class="obsidian-viz-preview" aria-label="Obsidian plugin visualization preview">
@@ -584,32 +568,8 @@
             <article class="obsidian-note-card">
               <p class="obsidian-note-date">June 28, 2026</p>
               <h3>Screen Time Review</h3>
-              <div class="timemd-code-fence"><span>```timemd</span><span>type: overview</span><span>range: 7d</span><span>palette: obsidian</span><span>```</span></div>
-              <div class="plugin-render-card">
-                <div class="plugin-render-header">
-                  <span>Overview Dashboard</span>
-                  <strong>42h 18m</strong>
-                </div>
-                <div class="plugin-metrics-row">
-                  <div><strong>6h 03m</strong><span>Daily avg</span></div>
-                  <div><strong>18</strong><span>Focus blocks</span></div>
-                  <div><strong>+12%</strong><span>Trend</span></div>
-                </div>
-                <div class="plugin-chart-bars" aria-hidden="true">
-                  <span style="--bar-height: 42%"></span>
-                  <span style="--bar-height: 66%"></span>
-                  <span style="--bar-height: 54%"></span>
-                  <span style="--bar-height: 82%"></span>
-                  <span style="--bar-height: 72%"></span>
-                  <span style="--bar-height: 48%"></span>
-                  <span style="--bar-height: 76%"></span>
-                </div>
-                <div class="plugin-app-list">
-                  <div><span>Xcode</span><strong>14h 04m</strong></div>
-                  <div><span>Obsidian</span><strong>8h 31m</strong></div>
-                  <div><span>Safari</span><strong>5h 12m</strong></div>
-                </div>
-              </div>
+              <div class="timemd-code-fence"><span>```timemd</span><span>view: overview</span><span>days: 7</span><span>limit: 5</span><span>colorScheme: time-md</span><span>```</span></div>
+              <div class="plugin-render-card plugin-render-card-real" data-landing-viz-preview aria-label="Real time.md Obsidian visualization render"></div>
             </article>
           </div>
         </div>
@@ -805,6 +765,7 @@
     </div>
   </footer>
 
+  <script src="assets/timemd-plugin-visualizations.js"></script>
   <script src="script.js"></script>
 <!-- Cloudflare Web Analytics -->
 <script>

@@ -29,6 +29,142 @@ if (prefersReducedMotion || !('IntersectionObserver' in window)) {
   revealElements.forEach((el) => observer.observe(el));
 }
 
+// Real Obsidian-plugin visualization preview on the landing page.
+(() => {
+  const mount = document.querySelector('[data-landing-viz-preview]');
+  const plugin = window.TimeMdPluginVisualizations;
+  if (!mount || !plugin) return;
+
+  const installObsidianDomHelpers = () => {
+    window.activeWindow = window;
+    window.activeDocument = document;
+
+    const applyCreateOptions = (el, options) => {
+      if (!options) return;
+      if (typeof options === 'string') {
+        el.className = options;
+        return;
+      }
+      if (options.cls) el.className = Array.isArray(options.cls) ? options.cls.join(' ') : options.cls;
+      if (options.text !== undefined) el.textContent = String(options.text);
+      if (options.attr) {
+        Object.keys(options.attr).forEach((key) => el.setAttribute(key, String(options.attr[key])));
+      }
+    };
+
+    HTMLElement.prototype.empty = HTMLElement.prototype.empty || function empty() { this.replaceChildren(); };
+    HTMLElement.prototype.createDiv = HTMLElement.prototype.createDiv || function createDiv(options) {
+      const el = document.createElement('div');
+      applyCreateOptions(el, options);
+      this.appendChild(el);
+      return el;
+    };
+    HTMLElement.prototype.createSpan = HTMLElement.prototype.createSpan || function createSpan(options) {
+      const el = document.createElement('span');
+      applyCreateOptions(el, options);
+      this.appendChild(el);
+      return el;
+    };
+    HTMLElement.prototype.createEl = HTMLElement.prototype.createEl || function createEl(tag, options) {
+      const el = document.createElement(tag);
+      applyCreateOptions(el, options);
+      this.appendChild(el);
+      return el;
+    };
+    HTMLElement.prototype.addClass = HTMLElement.prototype.addClass || function addClass(className) {
+      String(className || '').split(/\s+/).filter(Boolean).forEach((name) => this.classList.add(name));
+    };
+    HTMLElement.prototype.removeClass = HTMLElement.prototype.removeClass || function removeClass(className) {
+      String(className || '').split(/\s+/).filter(Boolean).forEach((name) => this.classList.remove(name));
+    };
+    Element.prototype.setText = Element.prototype.setText || function setText(text) {
+      this.textContent = String(text);
+      return this;
+    };
+  };
+
+  const sampleReport = () => {
+    const days = [];
+    const start = new Date('2026-06-22T00:00:00');
+    for (let i = 0; i < 7; i += 1) {
+      const day = new Date(start);
+      day.setDate(start.getDate() + i);
+      days.push(day.toISOString().slice(0, 10));
+    }
+
+    const apps = [
+      ['Xcode', 50640, 42],
+      ['Obsidian', 30660, 31],
+      ['Safari', 23280, 56],
+      ['Terminal', 19800, 28],
+      ['Figma', 12600, 14],
+      ['Slack', 9120, 37]
+    ].map(([app_name, total_seconds, session_count]) => ({ app_name, total_seconds, session_count }));
+
+    const trend = days.map((day, i) => ({
+      date: `${day}T12:00:00`,
+      total_seconds: Math.round((4.4 + Math.sin(i / 1.4) * 1.05 + (i % 3) * 0.42) * 3600)
+    }));
+
+    const heatmap = [];
+    for (let weekday = 1; weekday <= 7; weekday += 1) {
+      for (let hour = 8; hour <= 22; hour += 1) {
+        const workHours = hour >= 9 && hour <= 17 ? 1 : 0.32;
+        const evening = hour >= 20 ? 0.5 : 0;
+        const weekend = weekday >= 6 ? 0.52 : 1;
+        const total = Math.round((workHours + evening) * weekend * (820 + ((weekday * hour) % 8) * 170));
+        if (total > 220) heatmap.push({ weekday, hour, total_seconds: total });
+      }
+    }
+
+    const sessions = [];
+    apps.forEach((app, appIndex) => {
+      for (let i = 0; i < 4; i += 1) {
+        const day = days[(appIndex + i) % days.length];
+        const hour = 9 + ((appIndex * 2 + i) % 8);
+        sessions.push({
+          app_name: app.app_name,
+          start_time: `${day}T${String(hour).padStart(2, '0')}:${String((i * 13) % 60).padStart(2, '0')}:00`,
+          end_time: `${day}T${String(hour + 1).padStart(2, '0')}:${String((i * 13 + 26) % 60).padStart(2, '0')}:00`,
+          duration_seconds: 1260 + ((appIndex + i) % 5) * 460
+        });
+      }
+    });
+
+    const section = (name, displayName, headers, rows) => ({ name, displayName, headers, rows });
+    return {
+      sourcePath: 'sample/time.md-export.json',
+      sourceFormat: 'json',
+      metadata: { title: 'time.md sample export', dateRangeStart: `${days[0]}T12:00:00`, dateRangeEnd: `${days[days.length - 1]}T12:00:00` },
+      sections: [
+        section('summary', 'Summary', ['metric', 'value'], [
+          { metric: 'total_seconds', value: apps.reduce((sum, app) => sum + app.total_seconds, 0) }
+        ]),
+        section('apps', 'Top Apps', ['app_name', 'total_seconds', 'session_count'], apps),
+        section('trend', 'Trend', ['date', 'total_seconds'], trend),
+        section('heatmap', 'Heatmap', ['weekday', 'hour', 'total_seconds'], heatmap),
+        section('sessions', 'Sessions', ['app_name', 'start_time', 'end_time', 'duration_seconds'], sessions)
+      ]
+    };
+  };
+
+  try {
+    installObsidianDomHelpers();
+    const renderRoot = document.createElement('div');
+    renderRoot.className = 'timemd-website-preview';
+    mount.replaceChildren(renderRoot);
+    plugin.renderEmbed(renderRoot, plugin.createStore(sampleReport()), {
+      view: 'overview',
+      days: 7,
+      limit: 5,
+      colorScheme: 'time-md'
+    });
+  } catch (error) {
+    mount.textContent = 'Unable to render visualization preview.';
+    console.error(error);
+  }
+})();
+
 // Nav background on scroll
 const nav = document.querySelector('.nav');
 

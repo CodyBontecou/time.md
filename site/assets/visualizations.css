@@ -462,14 +462,7 @@ body {
 .timemd-embed svg { max-width: 100%; height: auto; }
 .timemd-embed .timemd-history, .timemd-embed .timemd-reports, .timemd-embed .timemd-input { width: 100%; }
 
-/* Responsive polish for the time.md renderer. Keep CTAs and controls out of the preview itself. */
-.studio .floating-page-cta {
-  position: static;
-  display: flex;
-  width: fit-content;
-  margin: var(--space-6) auto var(--space-6);
-  transform: none;
-}
+/* Responsive polish for the time.md renderer. Keep controls out of the preview itself. */
 .timemd-website-preview,
 .timemd-embed { max-width: 100%; }
 .html-preview { overflow-x: auto; }
@@ -486,14 +479,6 @@ body {
 .timemd-history-row-url { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 @media (max-width: 720px) {
-  .studio-main { padding-bottom: var(--space-8); }
-  .studio .floating-page-cta {
-    width: calc(100% - var(--space-6));
-    justify-content: center;
-    flex-wrap: wrap;
-    margin: var(--space-2) auto var(--space-4);
-  }
-  .studio .floating-page-cta .button { flex: 1 1 130px; }
   .floating-controls {
     position: static;
     width: 100%;

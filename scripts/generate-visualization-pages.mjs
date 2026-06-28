@@ -34,15 +34,17 @@ const dataFilterSlugs = {
   Input: "input-tracking"
 };
 
-const colorSchemes = ["theme", "blue", "violet", "emerald", "amber", "rose", "slate"];
+const colorSchemes = ["theme", "time-md", "monochrome", "warm-console", "graphite-violet", "system", "editor-dark", "midnight", "daybreak"];
 const colorSchemeLabels = {
-  theme: "Theme",
-  blue: "Blue",
-  violet: "Violet",
-  emerald: "Emerald",
-  amber: "Amber",
-  rose: "Rose",
-  slate: "Slate"
+  theme: "Obsidian",
+  "time-md": "time.md",
+  monochrome: "Monochrome",
+  "warm-console": "Warm Console",
+  "graphite-violet": "Graphite Violet",
+  system: "System",
+  "editor-dark": "Editor Dark",
+  midnight: "Midnight",
+  daybreak: "Daybreak"
 };
 const colorSchemeSlugs = Object.fromEntries(colorSchemes.map((scheme) => [scheme, `${scheme}-colors`]));
 const iconUrl = `${siteOrigin}/app-icon.png`;

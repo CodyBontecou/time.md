@@ -89,6 +89,7 @@ export class Notice {
 await fs.writeFile(entry, `
 import { DataStore } from ${importPath(path.join(pluginSrc, "store.ts"))};
 import { renderEmbed, parseBlockParams } from ${importPath(path.join(pluginSrc, "embed.ts"))};
+import { TIME_MD_COLOR_SCHEMES } from ${importPath(path.join(pluginSrc, "themePresets.ts"))};
 
 interface TimeMdWindow {
   source: string;
@@ -96,6 +97,7 @@ interface TimeMdWindow {
   generatedBy: string;
   renderEmbed: typeof renderEmbed;
   parseBlockParams: typeof parseBlockParams;
+  colorSchemes: typeof TIME_MD_COLOR_SCHEMES;
   createStore: (report: unknown) => DataStore;
 }
 
@@ -121,6 +123,7 @@ window.TimeMdPluginVisualizations = {
   generatedBy: "scripts/build-plugin-visualizations.mjs",
   renderEmbed,
   parseBlockParams,
+  colorSchemes: TIME_MD_COLOR_SCHEMES,
   createStore,
 };
 `, "utf8");

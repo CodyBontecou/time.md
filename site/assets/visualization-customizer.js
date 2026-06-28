@@ -63,22 +63,26 @@
 
   var colorSchemeSlugs = {
     theme: "theme-colors",
-    blue: "blue-colors",
-    violet: "violet-colors",
-    emerald: "emerald-colors",
-    amber: "amber-colors",
-    rose: "rose-colors",
-    slate: "slate-colors"
+    "time-md": "time-md-colors",
+    monochrome: "monochrome-colors",
+    "warm-console": "warm-console-colors",
+    "graphite-violet": "graphite-violet-colors",
+    system: "system-colors",
+    "editor-dark": "editor-dark-colors",
+    midnight: "midnight-colors",
+    daybreak: "daybreak-colors"
   };
 
   var colorSchemeOptions = [
-    palette("theme", "Theme", "Matches the current time.md site theme.", ["var(--color-tertiary)", "#0ea5e9", "#64748b"]),
-    palette("blue", "Blue", "time.md blue for default screen-time views.", ["#3b82f6", "#38bdf8", "#1d4ed8"]),
-    palette("violet", "Violet", "Purple accent for review dashboards.", ["#8b5cf6", "#a78bfa", "#6d28d9"]),
-    palette("emerald", "Emerald", "Green accent for productive sessions.", ["#10b981", "#34d399", "#047857"]),
-    palette("amber", "Amber", "Warm accent for attention reviews.", ["#f59e0b", "#fbbf24", "#b45309"]),
-    palette("rose", "Rose", "High-contrast pink-red accent.", ["#f43f5e", "#fb7185", "#be123c"]),
-    palette("slate", "Slate", "Neutral palette for calm notes.", ["#64748b", "#94a3b8", "#334155"])
+    palette("theme", "Obsidian", "Follow the current site/Obsidian theme.", ["var(--color-tertiary)", "#0ea5e9", "#64748b"]),
+    palette("time-md", "time.md", "The original Geist-inspired blue system from the macOS app.", ["#006bff", "#28a948", "#ff9300"]),
+    palette("monochrome", "Monochrome", "Strict black, white, and graphite neutrals.", ["#111111", "#737373", "#b8b8b8"]),
+    palette("warm-console", "Warm Console", "Warm industrial panels with red-orange controls.", ["#e64218", "#f0a000", "#1f8d50"]),
+    palette("graphite-violet", "Graphite Violet", "Charcoal notes-app surfaces with violet highlights.", ["#8f6df6", "#5eb6f7", "#74c48f"]),
+    palette("system", "System", "Polished platform grays with blue emphasis.", ["#007aff", "#34c759", "#ff9500"]),
+    palette("editor-dark", "Editor Dark", "Dark code-editor chrome with blue focus.", ["#007acc", "#4ec9b0", "#dcdcaa"]),
+    palette("midnight", "Midnight", "Deep navy nighttime palette with cyan focus.", ["#82aaff", "#7fdbca", "#addb67"]),
+    palette("daybreak", "Daybreak", "Soft daylight palette with blue-gray contrast.", ["#4876d6", "#08979c", "#b87500"])
   ];
 
   var commonOptions = [
@@ -88,6 +92,7 @@
     option("days", "number", "all days", "Restricts trend and overview charts to the latest N days."),
     option("date", "YYYY-MM-DD, today, yesterday", "none", "Filters the overview block to a single day when raw sessions are present."),
     option("height", "pixels", "renderer default", "Controls taller input visualizations such as cursor heatmaps."),
+    option("colorScheme / palette", "theme, time-md, monochrome, warm-console, graphite-violet, system, editor-dark, midnight, daybreak", "plugin setting", "Uses one of the real macOS app theme presets supported by the Obsidian plugin."),
     option("bare", "true or false", "false", "Removes the default timemd embed wrapper styling for tighter notes.")
   ];
 
@@ -371,15 +376,58 @@
     });
   }
 
+  var paletteCssVars = ["--color-primary", "--color-secondary", "--color-tertiary", "--color-background-100", "--color-background-200", "--color-gray-alpha-100", "--color-gray-alpha-200", "--color-gray-alpha-300", "--color-gray-alpha-400", "--color-gray-alpha-600", "--header-surface", "--background-primary", "--background-primary-alt", "--background-secondary", "--background-modifier-border", "--background-modifier-hover", "--text-normal", "--text-muted", "--text-faint", "--interactive-accent", "--color-accent", "--text-accent", "--timemd-accent", "--timemd-accent-hover", "--timemd-accent-muted", "--timemd-danger", "--timemd-warning", "--timemd-positive", "--timemd-app-palette", "--timemd-heatmap-rgb"];
+
   function applyPalette() {
-    document.body.dataset.vizPalette = state.colorScheme;
-    if (state.colorScheme === "blue") {
-      document.body.style.setProperty("--timemd-accent", "#3b82f6");
-      document.body.style.setProperty("--timemd-heatmap-rgb", "59, 130, 246");
-    } else if (state.colorScheme === "theme") {
-      document.body.style.removeProperty("--timemd-accent");
-      document.body.style.removeProperty("--timemd-heatmap-rgb");
-    }
+    var plugin = window.TimeMdPluginVisualizations;
+    var body = document.body;
+    body.dataset.vizPalette = state.colorScheme;
+    paletteCssVars.forEach(function (name) { body.style.removeProperty(name); });
+    if (state.colorScheme === "theme") return;
+    var scheme = plugin && plugin.colorSchemes && plugin.colorSchemes.find(function (item) { return item.id === state.colorScheme; });
+    if (!scheme) return;
+    var rootTheme = document.documentElement.getAttribute("data-theme");
+    var isDark = rootTheme === "dark" || (rootTheme !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var tokens = isDark ? scheme.dark : scheme.light;
+    var heat = tokens.heatmapGradient[Math.max(0, tokens.heatmapGradient.length - 2)] || tokens.accent;
+    body.style.setProperty("--color-primary", tokens.textPrimary);
+    body.style.setProperty("--color-secondary", tokens.textSecondary);
+    body.style.setProperty("--color-tertiary", tokens.accent);
+    body.style.setProperty("--color-background-100", tokens.background);
+    body.style.setProperty("--color-background-200", tokens.surfaceAlt);
+    body.style.setProperty("--color-gray-alpha-100", tokens.neutralSurface);
+    body.style.setProperty("--color-gray-alpha-200", tokens.border);
+    body.style.setProperty("--color-gray-alpha-300", tokens.border);
+    body.style.setProperty("--color-gray-alpha-400", tokens.borderStrong);
+    body.style.setProperty("--color-gray-alpha-600", tokens.textTertiary);
+    body.style.setProperty("--header-surface", tokens.background);
+    body.style.setProperty("--background-primary", tokens.background);
+    body.style.setProperty("--background-primary-alt", tokens.neutralSurface);
+    body.style.setProperty("--background-secondary", tokens.surfaceAlt);
+    body.style.setProperty("--background-modifier-border", tokens.border);
+    body.style.setProperty("--background-modifier-hover", tokens.neutralSurface);
+    body.style.setProperty("--text-normal", tokens.textPrimary);
+    body.style.setProperty("--text-muted", tokens.textSecondary);
+    body.style.setProperty("--text-faint", tokens.textTertiary);
+    body.style.setProperty("--interactive-accent", tokens.accent);
+    body.style.setProperty("--color-accent", tokens.accent);
+    body.style.setProperty("--text-accent", tokens.accent);
+    body.style.setProperty("--timemd-accent", tokens.accent);
+    body.style.setProperty("--timemd-accent-hover", tokens.accentHover);
+    body.style.setProperty("--timemd-accent-muted", tokens.accentMuted);
+    body.style.setProperty("--timemd-danger", tokens.danger);
+    body.style.setProperty("--timemd-warning", tokens.warning);
+    body.style.setProperty("--timemd-positive", tokens.positive);
+    body.style.setProperty("--timemd-app-palette", tokens.appColors.join(","));
+    body.style.setProperty("--timemd-heatmap-rgb", hexToRgbString(heat));
+  }
+
+  function hexToRgbString(hex) {
+    var clean = String(hex || "").replace("#", "").slice(0, 6);
+    if (clean.length === 3) clean = clean.split("").map(function (c) { return c + c; }).join("");
+    var n = parseInt(clean, 16);
+    if (!Number.isFinite(n)) return "88, 101, 242";
+    return ((n >> 16) & 255) + ", " + ((n >> 8) & 255) + ", " + (n & 255);
   }
 
   function render() {
@@ -400,7 +448,8 @@
     app.currentTitle.textContent = vizItem.label;
     app.currentDescription.textContent = vizItem.description;
     app.codeLabel.textContent = vizItem.id;
-    app.code.textContent = configToBlock(vizItem.config);
+    var renderConfig = Object.assign({}, vizItem.config, { colorScheme: state.colorScheme });
+    app.code.textContent = configToBlock(renderConfig);
     app.html.hidden = false;
     app.html.innerHTML = "";
     app.canvas.hidden = true;
@@ -412,7 +461,7 @@
       mount.className = "timemd-website-preview";
       app.html.appendChild(mount);
       store = store || plugin.createStore(sampleReport());
-      plugin.renderEmbed(mount, store, Object.assign({}, vizItem.config));
+      plugin.renderEmbed(mount, store, renderConfig);
     } catch (error) {
       app.error.hidden = false;
       app.error.textContent = error && error.stack ? error.stack : String(error);
@@ -457,6 +506,9 @@
     app.vizSelect.addEventListener("change", function () { state.visualization = app.vizSelect.value; render(); });
     app.colorScheme.addEventListener("change", function () { state.colorScheme = app.colorScheme.value; render(); });
     window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 160); });
+    document.querySelectorAll("[data-theme-option]").forEach(function (button) {
+      button.addEventListener("click", function () { setTimeout(render, 0); });
+    });
     render();
   }
 

@@ -56,5 +56,21 @@ It exposes crawlable share URLs in this shape:
 Example:
 
 ```text
-/visualizations/overview-trends/overview/blue-colors/
+/visualizations/overview-trends/overview/warm-console-colors/
 ```
+
+## Supported color schemes
+
+The site palette picker mirrors real `timemd` Obsidian plugin `colorScheme` / `palette` values, which in turn mirror the macOS app themes from `time.md/DesignSystem/BrutalTheme.swift`:
+
+- `theme` (follow Obsidian/site theme)
+- `time-md`
+- `monochrome`
+- `warm-console`
+- `graphite-violet`
+- `system`
+- `editor-dark`
+- `midnight`
+- `daybreak`
+
+These are implemented in the plugin source at `/Users/codybontecou/projects/obsidian-plugin-hub/obsidian-timemd/src/themePresets.ts`, then bundled into `site/assets/timemd-plugin-visualizations.js`.

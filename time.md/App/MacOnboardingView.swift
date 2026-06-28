@@ -394,6 +394,7 @@ private struct MacOnboardingPageView: View {
 
 private struct MacOnboardingPaywallView: View {
     @Environment(LicenseActivationStore.self) private var activationStore
+    @Environment(\.colorScheme) private var colorScheme
     let onStartDemo: () -> Void
     @State private var activationKey = ""
 
@@ -522,11 +523,11 @@ private struct MacOnboardingPaywallView: View {
             HStack(spacing: 14) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Color.white.opacity(0.92))
+                        .fill(demoIconBackground)
                         .frame(width: 42, height: 42)
                     Image(systemName: "play.circle.fill")
                         .font(.system(size: 18, weight: .bold))
-                        .foregroundColor(BrutalTheme.background)
+                        .foregroundColor(demoIconForeground)
                 }
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -542,12 +543,12 @@ private struct MacOnboardingPaywallView: View {
 
                 Text("Safe preview")
                     .font(BrutalTheme.captionMono)
-                    .foregroundColor(.white)
+                    .foregroundColor(demoBadgeForeground)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .background(
                         Capsule(style: .continuous)
-                            .fill(Color.white.opacity(0.12))
+                            .fill(demoBadgeBackground)
                     )
             }
             .padding(16)
@@ -557,6 +558,22 @@ private struct MacOnboardingPaywallView: View {
         }
         .buttonStyle(.plain)
         .disabled(activationStore.phase.isBusy)
+    }
+
+    private var demoIconBackground: Color {
+        colorScheme == .light ? Color.black.opacity(0.08) : Color.white.opacity(0.92)
+    }
+
+    private var demoIconForeground: Color {
+        Color.black
+    }
+
+    private var demoBadgeForeground: Color {
+        colorScheme == .light ? Color.black : Color.white
+    }
+
+    private var demoBadgeBackground: Color {
+        colorScheme == .light ? Color.black.opacity(0.08) : Color.white.opacity(0.12)
     }
 
     private var licenseKeySection: some View {

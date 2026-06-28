@@ -465,7 +465,7 @@ private extension Array where Element == DemoScreenTimeDataService.DemoUsageSess
 
 final class DemoBrowsingHistoryService: BrowsingHistoryServing {
     private let calendar: Calendar = .current
-    private let domains = ["developer.apple.com", "github.com", "docs.swift.org", "linear.app", "figma.com", "news.ycombinator.com", "youtube.com"]
+    private let domains = ["healthmd.app", "timemd.app", "isolated.tech", "isome.app", "voxmd.app"]
 
     func fetchVisits(browser: BrowserSource, startDate: Date, endDate: Date, searchText: String, limit: Int) async throws -> [BrowsingVisit] {
         makeVisits(startDate: startDate, endDate: endDate, browser: browser)
@@ -477,7 +477,12 @@ final class DemoBrowsingHistoryService: BrowsingHistoryServing {
         let visits = makeVisits(startDate: startDate, endDate: endDate, browser: browser)
         return Dictionary(grouping: visits, by: \.domain).map { domain, visits in
             DomainSummary(domain: domain, visitCount: visits.count, totalDurationSeconds: visits.compactMap(\.durationSeconds).reduce(0, +), lastVisitTime: visits.map(\.visitTime).max() ?? endDate)
-        }.sorted { $0.visitCount > $1.visitCount }.prefix(limit).map { $0 }
+        }.sorted { lhs, rhs in
+            if lhs.visitCount == rhs.visitCount {
+                return domainRank(lhs.domain) < domainRank(rhs.domain)
+            }
+            return lhs.visitCount > rhs.visitCount
+        }.prefix(limit).map { $0 }
     }
 
     func fetchDailyVisitCounts(browser: BrowserSource, startDate: Date, endDate: Date) async throws -> [DailyVisitCount] {
@@ -509,20 +514,23 @@ final class DemoBrowsingHistoryService: BrowsingHistoryServing {
         return (0..<min(days * 64, 420)).compactMap { index in
             guard let visitTime = calendar.date(byAdding: .minute, value: -index * 28, to: endDate), visitTime >= startDate else { return nil }
             let domain = domains[index % domains.count]
-            let path = ["/docs", "/issues", "/pulls", "/dashboard", "/watch", "/search", "/guide"][index % 7]
+            let path = ["/dashboard", "/pricing", "/docs", "/features", "/updates", "/support", "/blog"][index % 7]
             return BrowsingVisit(id: "demo-\(index)", url: "https://\(domain)\(path)", title: demoTitle(domain: domain, path: path), domain: domain, visitTime: visitTime, durationSeconds: Double(90 + ((index * 37) % 720)), browser: browserForRows)
         }
     }
 
+    private func domainRank(_ domain: String) -> Int {
+        domains.firstIndex(of: domain) ?? domains.count
+    }
+
     private func demoTitle(domain: String, path: String) -> String {
         switch domain {
-        case "developer.apple.com": return "SwiftUI Documentation"
-        case "github.com": return "Pull requests · sample/project"
-        case "docs.swift.org": return "The Swift Programming Language"
-        case "linear.app": return "Focus sprint board"
-        case "figma.com": return "Dashboard exploration"
-        case "youtube.com": return "Design systems walkthrough"
-        default: return "Interesting discussion"
+        case "healthmd.app": return "Health.md patient dashboard"
+        case "timemd.app": return "time.md web history overview"
+        case "isolated.tech": return "isolated.tech apps"
+        case "isome.app": return "Isome workspace"
+        case "voxmd.app": return "Vox.md notes"
+        default: return "Product page"
         }
     }
 }

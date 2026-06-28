@@ -115,9 +115,11 @@ apps = [
     ("Figma", "com.figma.Desktop", 24),
 ]
 web = [
-    ("github.com", "https://github.com/codybontecou/time.md", "time.md repository", 22),
-    ("stripe.com", "https://dashboard.stripe.com/test", "Stripe Dashboard", 12),
-    ("developer.apple.com", "https://developer.apple.com/documentation", "Apple Developer Documentation", 15),
+    ("healthmd.app", "https://healthmd.app/dashboard", "Health.md patient dashboard", 22),
+    ("timemd.app", "https://timemd.app/features", "time.md web history overview", 19),
+    ("isolated.tech", "https://isolated.tech/apps", "isolated.tech apps", 17),
+    ("isome.app", "https://isome.app/workspace", "Isome workspace", 14),
+    ("voxmd.app", "https://voxmd.app/notes", "Vox.md notes", 12),
 ]
 media = [("Music", "com.apple.Music", 30), ("QuickTime Player", "com.apple.QuickTimePlayerX", 16)]
 source = 1_800_000_000.0

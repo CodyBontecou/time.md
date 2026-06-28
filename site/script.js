@@ -88,7 +88,7 @@ internalLinks.forEach((link) => {
   downloadLinks.forEach((link) => {
     link.href = TIME_MD_DOWNLOAD_URL;
     link.addEventListener('click', () => {
-      setStatus('Opening the signed v2.5.0 macOS ZIP from GitHub Releases. Unlock requires a card-backed trial or paid license.');
+      setStatus('Opening the signed macOS ZIP from GitHub Releases. Unlock requires a card-backed trial or paid license.');
     });
   });
 

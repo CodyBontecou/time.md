@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 // MARK: - macOS Onboarding Flow
 
@@ -20,7 +23,8 @@ struct MacOnboardingView: View {
             tag: "01 / WELCOME",
             title: "time.md",
             subtitle: "Privacy-first screen time analytics for macOS.\nUnderstand your digital habits without compromising your data.",
-            features: []
+            features: [],
+            usesAppIcon: true
         ),
         MacOnboardingPage(
             icon: "chart.pie.fill",
@@ -152,6 +156,7 @@ struct MacOnboardingView: View {
                 }
             }
             .padding(.top, 32)
+            .padding(.bottom, 12)
 
             // Page content
             MacOnboardingPageView(page: pages[currentPage], isActive: true)
@@ -224,7 +229,14 @@ struct MacOnboardingView: View {
             .padding(.horizontal, 40)
             .padding(.bottom, 32)
         }
-        .frame(width: 640, height: 600)
+        .frame(
+            minWidth: 640,
+            idealWidth: 640,
+            maxWidth: .infinity,
+            minHeight: 600,
+            idealHeight: 600,
+            maxHeight: .infinity
+        )
         .background(BrutalTheme.background)
         .onAppear {
             withAnimation(.easeOut(duration: 0.5)) {
@@ -299,10 +311,15 @@ private struct MacOnboardingPageView: View {
 
             // Icon — hidden on screenshot slides; the screenshot is the visual.
             if page.screenshot == nil {
-                Image(systemName: page.icon)
-                    .font(.system(size: 48, weight: .thin))
-                    .foregroundStyle(page.iconColor)
-                    .padding(.bottom, 20)
+                if page.usesAppIcon {
+                    MacOnboardingAppIcon(size: 78)
+                        .padding(.bottom, 20)
+                } else {
+                    Image(systemName: page.icon)
+                        .font(.system(size: 48, weight: .thin))
+                        .foregroundStyle(page.iconColor)
+                        .padding(.bottom, 20)
+                }
             }
 
             // Title
@@ -320,11 +337,10 @@ private struct MacOnboardingPageView: View {
                 .frame(maxWidth: 440)
                 .padding(.bottom, page.screenshot == nil ? 24 : 18)
 
-            // Screenshot mockup — rendered as a window-styled card
+            // Screenshot — shown directly without extra window chrome or border.
             if let screenshot = page.screenshot {
                 ScreenshotCard(imageName: screenshot)
-                    .frame(maxWidth: 500, maxHeight: 320)
-                    .padding(.horizontal, 40)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
             // Feature list
@@ -354,44 +370,47 @@ private struct MacOnboardingPageView: View {
     }
 }
 
+// MARK: - App Icon
+
+private struct MacOnboardingAppIcon: View {
+    let size: CGFloat
+
+    var body: some View {
+        #if os(macOS)
+        if let nsImage = NSImage(named: NSImage.applicationIconName) {
+            Image(nsImage: nsImage)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: size, height: size)
+                .shadow(color: Color.black.opacity(0.18), radius: 12, x: 0, y: 6)
+        } else {
+            fallbackIcon
+        }
+        #else
+        fallbackIcon
+        #endif
+    }
+
+    private var fallbackIcon: some View {
+        Image(systemName: "clock.badge.checkmark.fill")
+            .font(.system(size: size * 0.62, weight: .thin))
+            .foregroundStyle(.blue)
+            .frame(width: size, height: size)
+    }
+}
+
 // MARK: - Screenshot Card
 
-/// Renders an asset-catalog image as a macOS-window-styled card with traffic
-/// lights, rounded corners, and a soft shadow.
+/// Renders an asset-catalog screenshot without any extra chrome or framing.
 private struct ScreenshotCard: View {
     let imageName: String
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Title bar with traffic lights
-            HStack(spacing: 6) {
-                Circle().fill(Color(red: 1.0, green: 0.37, blue: 0.36)).frame(width: 9, height: 9)
-                Circle().fill(Color(red: 1.0, green: 0.74, blue: 0.20)).frame(width: 9, height: 9)
-                Circle().fill(Color(red: 0.16, green: 0.79, blue: 0.27)).frame(width: 9, height: 9)
-                Spacer()
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .background(Color.primary.opacity(0.04))
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(Color.primary.opacity(0.08))
-                    .frame(height: 0.5)
-            }
-
-            // Screenshot
-            Image(imageName)
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-        }
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
-        )
-        .shadow(color: Color.black.opacity(0.18), radius: 18, x: 0, y: 8)
-        .shadow(color: Color.black.opacity(0.06), radius: 2, x: 0, y: 1)
+        Image(imageName)
+            .resizable()
+            .aspectRatio(contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .shadow(color: Color.black.opacity(0.18), radius: 18, x: 0, y: 10)
     }
 }
 
@@ -407,6 +426,7 @@ struct MacOnboardingPage {
     /// Optional asset-catalog image rendered as a window-styled mockup.
     var screenshot: String? = nil
     var showsDomainHelperSetup: Bool = false
+    var usesAppIcon: Bool = false
 }
 
 struct MacOnboardingFeature: Identifiable {

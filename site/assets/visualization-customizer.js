@@ -376,58 +376,11 @@
     });
   }
 
-  var paletteCssVars = ["--color-primary", "--color-secondary", "--color-tertiary", "--color-background-100", "--color-background-200", "--color-gray-alpha-100", "--color-gray-alpha-200", "--color-gray-alpha-300", "--color-gray-alpha-400", "--color-gray-alpha-600", "--header-surface", "--background-primary", "--background-primary-alt", "--background-secondary", "--background-modifier-border", "--background-modifier-hover", "--text-normal", "--text-muted", "--text-faint", "--interactive-accent", "--color-accent", "--text-accent", "--timemd-accent", "--timemd-accent-hover", "--timemd-accent-muted", "--timemd-danger", "--timemd-warning", "--timemd-positive", "--timemd-app-palette", "--timemd-heatmap-rgb"];
-
   function applyPalette() {
-    var plugin = window.TimeMdPluginVisualizations;
-    var body = document.body;
-    body.dataset.vizPalette = state.colorScheme;
-    paletteCssVars.forEach(function (name) { body.style.removeProperty(name); });
-    if (state.colorScheme === "theme") return;
-    var scheme = plugin && plugin.colorSchemes && plugin.colorSchemes.find(function (item) { return item.id === state.colorScheme; });
-    if (!scheme) return;
-    var rootTheme = document.documentElement.getAttribute("data-theme");
-    var isDark = rootTheme === "dark" || (rootTheme !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    var tokens = isDark ? scheme.dark : scheme.light;
-    var heat = tokens.heatmapGradient[Math.max(0, tokens.heatmapGradient.length - 2)] || tokens.accent;
-    body.style.setProperty("--color-primary", tokens.textPrimary);
-    body.style.setProperty("--color-secondary", tokens.textSecondary);
-    body.style.setProperty("--color-tertiary", tokens.accent);
-    body.style.setProperty("--color-background-100", tokens.background);
-    body.style.setProperty("--color-background-200", tokens.surfaceAlt);
-    body.style.setProperty("--color-gray-alpha-100", tokens.neutralSurface);
-    body.style.setProperty("--color-gray-alpha-200", tokens.border);
-    body.style.setProperty("--color-gray-alpha-300", tokens.border);
-    body.style.setProperty("--color-gray-alpha-400", tokens.borderStrong);
-    body.style.setProperty("--color-gray-alpha-600", tokens.textTertiary);
-    body.style.setProperty("--header-surface", tokens.background);
-    body.style.setProperty("--background-primary", tokens.background);
-    body.style.setProperty("--background-primary-alt", tokens.neutralSurface);
-    body.style.setProperty("--background-secondary", tokens.surfaceAlt);
-    body.style.setProperty("--background-modifier-border", tokens.border);
-    body.style.setProperty("--background-modifier-hover", tokens.neutralSurface);
-    body.style.setProperty("--text-normal", tokens.textPrimary);
-    body.style.setProperty("--text-muted", tokens.textSecondary);
-    body.style.setProperty("--text-faint", tokens.textTertiary);
-    body.style.setProperty("--interactive-accent", tokens.accent);
-    body.style.setProperty("--color-accent", tokens.accent);
-    body.style.setProperty("--text-accent", tokens.accent);
-    body.style.setProperty("--timemd-accent", tokens.accent);
-    body.style.setProperty("--timemd-accent-hover", tokens.accentHover);
-    body.style.setProperty("--timemd-accent-muted", tokens.accentMuted);
-    body.style.setProperty("--timemd-danger", tokens.danger);
-    body.style.setProperty("--timemd-warning", tokens.warning);
-    body.style.setProperty("--timemd-positive", tokens.positive);
-    body.style.setProperty("--timemd-app-palette", tokens.appColors.join(","));
-    body.style.setProperty("--timemd-heatmap-rgb", hexToRgbString(heat));
-  }
-
-  function hexToRgbString(hex) {
-    var clean = String(hex || "").replace("#", "").slice(0, 6);
-    if (clean.length === 3) clean = clean.split("").map(function (c) { return c + c; }).join("");
-    var n = parseInt(clean, 16);
-    if (!Number.isFinite(n)) return "88, 101, 242";
-    return ((n >> 16) & 255) + ", " + ((n >> 8) & 255) + ", " + (n & 255);
+    // Keep palette selection scoped to the rendered timemd embed. The plugin
+    // receives colorScheme in renderConfig below and applies the preset to the
+    // visualization mount; the surrounding website keeps its own light/dark theme.
+    if (app.root) app.root.dataset.vizPalette = state.colorScheme;
   }
 
   function render() {

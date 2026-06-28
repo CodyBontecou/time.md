@@ -454,11 +454,6 @@ body {
   --timemd-accent: var(--color-tertiary);
   --timemd-heatmap-rgb: 59, 130, 246;
 }
-body[data-viz-palette="violet"] { --timemd-accent: #8b5cf6; --timemd-heatmap-rgb: 139, 92, 246; }
-body[data-viz-palette="emerald"] { --timemd-accent: #10b981; --timemd-heatmap-rgb: 16, 185, 129; }
-body[data-viz-palette="amber"] { --timemd-accent: #f59e0b; --timemd-heatmap-rgb: 245, 158, 11; }
-body[data-viz-palette="rose"] { --timemd-accent: #f43f5e; --timemd-heatmap-rgb: 244, 63, 94; }
-body[data-viz-palette="slate"] { --timemd-accent: #64748b; --timemd-heatmap-rgb: 100, 116, 139; }
 .brand img { border-radius: 8px; }
 .html-preview { width: min(980px, 100%); min-height: 320px; }
 .html-preview .timemd-embed { width: 100%; }

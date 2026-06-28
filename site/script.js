@@ -85,7 +85,7 @@ if (prefersReducedMotion || !('IntersectionObserver' in window)) {
 
   const sampleReport = () => {
     const days = [];
-    const start = new Date('2026-06-22T00:00:00');
+    const start = new Date('2026-06-23T00:00:00');
     for (let i = 0; i < 7; i += 1) {
       const day = new Date(start);
       day.setDate(start.getDate() + i);

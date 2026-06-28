@@ -103,6 +103,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 a { color: inherit; text-decoration: none; }
+img { max-width: 100%; height: auto; }
 button, input, select { font: inherit; }
 code, pre { font-family: var(--font-mono); }
 button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 0; box-shadow: 0 0 0 2px var(--color-background-100), 0 0 0 4px var(--color-tertiary); }

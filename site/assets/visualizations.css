@@ -470,3 +470,129 @@ body[data-viz-palette="slate"] { --timemd-accent: #64748b; --timemd-heatmap-rgb:
 .report-issue p { max-width: 720px; }
 .timemd-embed svg { max-width: 100%; height: auto; }
 .timemd-embed .timemd-history, .timemd-embed .timemd-reports, .timemd-embed .timemd-input { width: 100%; }
+
+/* Responsive polish for the time.md renderer. Keep CTAs and controls out of the preview itself. */
+.studio .floating-page-cta {
+  position: static;
+  display: flex;
+  width: fit-content;
+  margin: var(--space-6) auto var(--space-6);
+  transform: none;
+}
+.timemd-website-preview,
+.timemd-embed { max-width: 100%; }
+.html-preview { overflow-x: auto; }
+.timemd-table-wrap,
+.timemd-history-table-wrap,
+.timemd-reports-section,
+.timemd-reports-table-wrap { max-width: 100%; overflow-x: auto; }
+.timemd-bar-row { min-width: 0; }
+.timemd-bar-label,
+.timemd-bar-value,
+.timemd-stat-value,
+.timemd-projects-name,
+.timemd-history-row-title,
+.timemd-history-row-url { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 720px) {
+  .studio-main { padding-bottom: var(--space-8); }
+  .studio .floating-page-cta {
+    width: calc(100% - var(--space-6));
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: var(--space-2) auto var(--space-4);
+  }
+  .studio .floating-page-cta .button { flex: 1 1 130px; }
+  .floating-controls {
+    position: static;
+    width: 100%;
+    transform: none;
+    background: var(--color-background-100);
+    backdrop-filter: none;
+  }
+  .canvas-shell { overflow-x: hidden; }
+  .html-preview { width: 100%; min-height: 0; padding: var(--space-2); }
+  .timemd-viz-stats {
+    display: flex;
+    grid-template-columns: none;
+    gap: var(--space-2);
+    overflow-x: auto;
+    padding: var(--space-2);
+    scroll-snap-type: x proximity;
+  }
+  .timemd-stat-box {
+    min-width: 136px;
+    padding: var(--space-2);
+    scroll-snap-align: start;
+  }
+  .timemd-stat-box .stat-value { font-size: 16px; line-height: 20px; overflow-wrap: anywhere; }
+  .timemd-stat-box .stat-label { font-size: 11px; line-height: 14px; }
+  .code-panel { display: none; }
+  .docs-options { min-width: 0; }
+  .docs-options thead { display: none; }
+  .docs-options,
+  .docs-options tbody,
+  .docs-options tr,
+  .docs-options th,
+  .docs-options td { display: block; width: 100%; }
+  .docs-options tr { border-bottom: 1px solid var(--color-gray-alpha-200); padding: var(--space-2) 0; }
+  .docs-options tr:last-child { border-bottom: 0; }
+  .docs-options tbody th,
+  .docs-options td { border-bottom: 0; padding: 4px var(--space-3); }
+  .docs-options tbody th { width: 100%; }
+  .docs-options td { color: var(--color-secondary); font-size: 12px; line-height: 18px; }
+  .docs-options td::before { display: block; margin-bottom: 2px; color: var(--color-secondary); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; line-height: 12px; text-transform: uppercase; }
+  .docs-options td:nth-child(2)::before { content: "Values"; }
+  .docs-options td:nth-child(3)::before { content: "Default"; }
+  .docs-options td:nth-child(4)::before { content: "Description"; }
+
+  .timemd-embed { font-size: 14px; line-height: 1.35; }
+  .timemd-card { padding: 12px; }
+  .timemd-columns,
+  .timemd-overview-grid,
+  .timemd-details-viz-grid,
+  .timemd-projects-grid { grid-template-columns: 1fr; gap: 12px; }
+  .timemd-stats-row,
+  .timemd-reports-stats,
+  .timemd-history-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .timemd-stat,
+  .timemd-history-stat,
+  .timemd-reports-stat { padding: 10px; }
+  .timemd-stat-label { font-size: 10px; line-height: 13px; }
+  .timemd-stat-value { font-size: 1.05em; line-height: 1.25; }
+  .timemd-bar-row {
+    grid-template-columns: minmax(64px, 0.9fr) minmax(90px, 1.2fr) minmax(54px, auto);
+    gap: 6px;
+    font-size: 12px;
+  }
+  .timemd-chart { width: 100%; }
+  .timemd-table,
+  .timemd-history-table,
+  .timemd-reports-table { font-size: 12px; }
+  .timemd-table thead th,
+  .timemd-table tbody td,
+  .timemd-history-table thead th,
+  .timemd-history-table tbody td,
+  .timemd-reports-table thead th,
+  .timemd-reports-table tbody td { padding: 6px 8px; }
+  .timemd-history-header,
+  .timemd-reports-header,
+  .timemd-projects-header,
+  .timemd-reports-toolbar,
+  .timemd-input-heatmap-toolbar { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .timemd-history-tabs,
+  .timemd-history-browsers,
+  .timemd-reports-pills,
+  .timemd-input-screen-tabs { max-width: 100%; overflow-x: auto; padding-bottom: 2px; }
+  .timemd-projects-donut-wrap { justify-content: center; }
+  .timemd-input-heatmap-canvas { overflow-x: auto; }
+}
+
+@media (max-width: 420px) {
+  .timemd-stats-row,
+  .timemd-reports-stats,
+  .timemd-history-stats { grid-template-columns: 1fr; }
+  .timemd-bar-row { grid-template-columns: minmax(72px, 1fr); }
+  .timemd-bar-track { order: 3; grid-column: 1 / -1; }
+  .timemd-bar-value { text-align: left; }
+}

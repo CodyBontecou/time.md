@@ -88,7 +88,7 @@ internalLinks.forEach((link) => {
   downloadLinks.forEach((link) => {
     link.href = TIME_MD_DOWNLOAD_URL;
     link.addEventListener('click', () => {
-      setStatus('Opening the signed macOS ZIP from GitHub Releases. Unlock requires a card-backed trial or paid license.');
+      setStatus('Opening the signed macOS ZIP from GitHub Releases. Unlock requires a free trial or paid license.');
     });
   });
 
@@ -96,7 +96,7 @@ internalLinks.forEach((link) => {
     link.href = '/api/create-trial-checkout-session';
     link.addEventListener('click', (event) => {
       event.preventDefault();
-      startCheckout('/api/create-trial-checkout-session', 'time.md marketing portal', 'Opening Stripe Checkout for the 14-day card-backed trial…');
+      startCheckout('/api/create-trial-checkout-session', 'time.md marketing portal', 'Opening Stripe Checkout for the free trial…');
     });
   });
 

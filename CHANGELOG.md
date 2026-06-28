@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added configurable base filenames for manual exports and the Live Auto-Export file.
 - Added a Live Auto-Export toggle so `screen-time-auto.<ext>` can be disabled while keeping the local JSON snapshot.
 - Let Live Auto-Export honor the full selected section set, including Extensive exports with raw input sections when users choose them.
-- Aligned launch positioning around a one-time paid macOS desktop license with a card-backed 14-day trial, no subscription, and no app account.
+- Aligned launch positioning around a one-time paid macOS desktop license with a free trial, no subscription, and no app account.
 - Clarified that trial/license validation is separate from local-only screen time, browser history, input tracking, and export data.
 
 ## [2.5.0] - 2026-05-15
@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Direct distribution only.** The app is no longer published to the Mac App Store. Releases are notarized and distributed via [GitHub Releases](https://github.com/codybontecou/time.md/releases) and [isolated.tech](https://timemd.isolated.tech), with auto-updates delivered through Sparkle.
-- StoreKit subscriptions were removed in favor of the current direct-license model: a card-backed 14-day trial followed by a one-time paid macOS desktop license.
+- StoreKit subscriptions were removed in favor of the current direct-license model: a free trial followed by a one-time paid macOS desktop license.
 
 ### Removed
 - StoreKit / in-app purchase code (`PaywallView`, `SubscriptionStore`, `StoreKitConfiguration.storekit`)

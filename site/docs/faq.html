@@ -97,7 +97,7 @@
             <details>
               <summary>What network calls does the app make?</summary>
               <div>
-                <p>It contacts the entitlement API to start/verify the card-backed trial or activate a paid license. It may also check for app updates through Sparkle. These calls do not include your activity database.</p>
+                <p>It contacts the entitlement API to start/verify the free trial or activate a paid license. It may also check for app updates through Sparkle. These calls do not include your activity database.</p>
               </div>
             </details>
             <details>
@@ -109,7 +109,7 @@
             <details>
               <summary>Does Stripe see my screen-time data?</summary>
               <div>
-                <p>No. Stripe handles card setup, payment, receipts, and fraud-prevention data in the browser. Stripe does not receive your local screen-time database from time.md.</p>
+                <p>No. Stripe handles trial setup, payment, receipts, and fraud-prevention data in the browser. Stripe does not receive your local screen-time database from time.md.</p>
               </div>
             </details>
             <details>
@@ -127,19 +127,19 @@
             <details>
               <summary>Can I download before paying?</summary>
               <div>
-                <p>Yes. You can download the macOS installer before purchase. After onboarding, the app asks you to start a card-backed 14-day trial or paste a paid activation key before local collectors and the main app unlock.</p>
+                <p>Yes. You can download the macOS installer before purchase. After onboarding, the app asks you to start a free trial or paste a paid activation key before local collectors and the main app unlock.</p>
               </div>
             </details>
             <details>
-              <summary>How does the 14-day trial work?</summary>
+              <summary>How does the free trial work?</summary>
               <div>
-                <p>The app opens Stripe Checkout in your browser. Stripe stores card details for the trial setup, but the trial is not a subscription and time.md never sees your full card number. When checkout finishes, the browser returns to time.md through a <code>timemd://</code> deep link. time.md verifies the checkout and stores a trial token locally in Keychain.</p>
+                <p>The app opens Stripe Checkout in your browser. Stripe stores payment details for the trial setup, but the trial is not a subscription and time.md never sees your full payment details. When checkout finishes, the browser returns to time.md through a <code>timemd://</code> deep link. time.md verifies the checkout and stores a trial token locally in Keychain.</p>
               </div>
             </details>
             <details>
               <summary>Is the trial a subscription?</summary>
               <div>
-                <p>No. The documented checkout flow is a card-backed 14-day trial for the desktop app, followed by a one-time paid license if you choose to keep using time.md.</p>
+                <p>No. The documented checkout flow is a free trial for the desktop app, followed by a one-time paid license if you choose to keep using time.md.</p>
               </div>
             </details>
             <details>
@@ -458,7 +458,7 @@ source ~/.zshrc</code></pre>
         <a href="mailto:cody@isolated.tech" class="footer-link">SUPPORT</a>
       </div>
       <div class="footer-right">
-        <span>© 2026 time.md. BUILT WITH PRECISION.</span>
+        <span>© 2026 time.md.</span>
       </div>
     </div>
   </footer>

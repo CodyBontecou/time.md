@@ -2,7 +2,7 @@
 
 The time.md website is hosted on **Cloudflare Pages** with **Pages Functions**.
 
-The portal supports a one-time paid macOS app with a card-backed trial. Users can download the installer before purchase, but after onboarding the app unlocks only through a **14-day card-backed trial** via Stripe Checkout Setup mode or a one-time **$19.99 USD** desktop license through Stripe Checkout. Trial checkout stores card details in Stripe and issues a trial key; paid checkout creates an activation key, stores fulfillment records in D1, and emails the customer through Cloudflare Email Service.
+The portal supports a one-time paid macOS app with a free trial. Users can download the installer before purchase, but after onboarding the app unlocks only through a **free trial** via Stripe Checkout Setup mode or a one-time **$19.99 USD** desktop license through Stripe Checkout. Trial checkout issues a trial key; paid checkout creates an activation key, stores fulfillment records in D1, and emails the customer through Cloudflare Email Service.
 
 ## Cloudflare resources
 
@@ -92,8 +92,8 @@ The webhook verifies the Stripe signature, retrieves the Checkout Session, creat
 
 1. Website download buttons can provide the macOS installer through `GET /api/download-trial` or the configured public release URL.
 2. The app shows onboarding before collectors start, then presents the trial/license unlock screen.
-3. The app unlock screen calls `POST /api/create-trial-checkout-session` with `return_to_app: true` when the user starts the card-backed trial.
-4. The Cloudflare Function creates a Stripe Checkout Session in `setup` mode so Stripe collects/stores the card. time.md never sees card numbers.
+3. The app unlock screen calls `POST /api/create-trial-checkout-session` with `return_to_app: true` when the user starts the free trial.
+4. The Cloudflare Function creates a Stripe Checkout Session in `setup` mode so Stripe handles trial setup. time.md never receives full payment details.
 5. Stripe returns trial users to `/trial-success.html?open_app=1&session_id={CHECKOUT_SESSION_ID}`.
 6. The success page verifies the session, then opens `timemd://activate-trial?session_id=...`.
 7. The app handles the deep link, calls `/api/verify-trial-checkout-session`, receives the trial key, then calls `POST /api/verify-trial` to bind the trial to the app's random device ID and cache the trial token in Keychain.
@@ -107,9 +107,9 @@ The webhook verifies the Stripe signature, retrieves the Checkout Session, creat
 
 ## Trial endpoints
 
-Trials require Stripe Checkout card setup from the app unlock screen before the app receives a trial key. The server stores the SHA-256 device hash after first app activation, a trial token/token hash, Stripe session/setup/customer/payment-method IDs, start and expiration dates, status, app version, and last-seen timestamp. Trial duration is controlled by `TIME_MD_TRIAL_DAYS` and defaults to 14 days.
+Trials require Stripe Checkout trial setup from the app unlock screen before the app receives a trial key. The server stores the SHA-256 device hash after first app activation, a trial token/token hash, Stripe session/setup/customer/payment-method IDs, start and expiration dates, status, app version, and last-seen timestamp. Trial duration is controlled by `TIME_MD_TRIAL_DAYS` and defaults to 14 days.
 
-Create a card-backed trial Checkout Session:
+Create a free trial Checkout Session:
 
 ```txt
 POST /api/create-trial-checkout-session
@@ -201,7 +201,7 @@ Response:
 }
 ```
 
-The macOS desktop app allows onboarding before entitlement, but keeps local collectors and the main app locked behind either an active trial or this paid activation endpoint. After onboarding, users can open the card-backed Stripe trial checkout, return through the `timemd://activate-trial` deep link, paste a fallback trial key, or paste the paid activation key from the success page/license email. The app sends only entitlement data, app version, and a random locally generated device ID; the endpoint stores only the device hash in D1. A successful paid activation is cached locally in Keychain/UserDefaults so the app can continue working if later launches are offline, while background reverification can revoke invalid keys.
+The macOS desktop app allows onboarding before entitlement, but keeps local collectors and the main app locked behind either an active trial or this paid activation endpoint. After onboarding, users can open the free trial checkout, return through the `timemd://activate-trial` deep link, paste a fallback trial key, or paste the paid activation key from the success page/license email. The app sends only entitlement data, app version, and a random locally generated device ID; the endpoint stores only the device hash in D1. A successful paid activation is cached locally in Keychain/UserDefaults so the app can continue working if later launches are offline, while background reverification can revoke invalid keys.
 
 ## Sending license emails again
 

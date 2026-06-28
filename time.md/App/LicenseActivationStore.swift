@@ -56,7 +56,7 @@ final class LicenseActivationStore {
     var entitlementTitle: String {
         if isPaidActivated { return "Activated" }
         if trialMetadata?.isConverted == true { return "Paid via trial" }
-        if isTrialActive { return "14-day card trial active" }
+        if isTrialActive { return "Free trial active" }
         return "Activation required"
     }
 
@@ -69,7 +69,7 @@ final class LicenseActivationStore {
             return "Trial: \(trialRemainingDescription(for: trialMetadata)) • Last verified: \(lastValidatedDescription)"
         }
 
-        return "Start a card-backed trial or enter a license key."
+        return "Start a free trial or enter a license key."
     }
 
     var lastValidatedDescription: String {
@@ -148,7 +148,7 @@ final class LicenseActivationStore {
                 returnToApp: true
             )
             phase = .needsActivation
-            statusMessage = "Complete card setup in Stripe. time.md will reopen automatically after checkout."
+            statusMessage = "Complete trial setup in Stripe. time.md will reopen automatically after checkout."
             return url
         } catch {
             phase = .failed(error.localizedDescription)
@@ -211,7 +211,7 @@ final class LicenseActivationStore {
         }
 
         phase = .startingTrial
-        statusMessage = "Activating your 14-day card-backed trial…"
+        statusMessage = "Activating your free trial…"
 
         do {
             let deviceID = try credentials.readOrCreateDeviceID()
@@ -253,7 +253,7 @@ final class LicenseActivationStore {
         }
 
         phase = .needsActivation
-        statusMessage = "Start a card-backed trial or enter a license key."
+        statusMessage = "Start a free trial or enter a license key."
     }
 
     func revalidateSavedActivation() async {
@@ -309,7 +309,7 @@ final class LicenseActivationStore {
 
         guard currentTrial.isActive(at: nowProvider()) else {
             clearStoredTrial()
-            phase = .failed("Your 14-day trial has expired. Buy a license or enter an activation key to continue.")
+            phase = .failed("Your free trial has expired. Buy a license or enter an activation key to continue.")
             statusMessage = nil
             return
         }
@@ -388,7 +388,7 @@ final class LicenseActivationStore {
 
         guard cachedTrial.isActive(at: nowProvider()) else {
             clearStoredTrial()
-            statusMessage = "Your 14-day trial has expired. Buy a license or enter an activation key to continue."
+            statusMessage = "Your free trial has expired. Buy a license or enter an activation key to continue."
             return false
         }
 

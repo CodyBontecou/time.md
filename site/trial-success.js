@@ -56,7 +56,7 @@
       const payload = await response.json().catch(() => ({}));
 
       if (!response.ok || !payload.valid) {
-        throw new Error(payload.error || 'Trial card setup is not verified yet.');
+        throw new Error(payload.error || 'Trial setup is not verified yet.');
       }
 
       trialKey = payload.trial_token || '';
@@ -75,7 +75,7 @@
         downloadLink.target = '_blank';
         downloadLink.rel = 'noopener';
       }
-      setState('ready', shouldOpenApp ? 'Card setup verified. Opening time.md…' : 'Card setup verified. Return to time.md to activate.');
+      setState('ready', shouldOpenApp ? 'Trial setup verified. Opening time.md…' : 'Trial setup verified. Return to time.md to activate.');
       setLinkDisabled(openAppLink, false, 'OPEN TIME.MD TO ACTIVATE');
       setLinkDisabled(downloadLink, false, 'DOWNLOAD APP AGAIN');
       if (shouldOpenApp) {

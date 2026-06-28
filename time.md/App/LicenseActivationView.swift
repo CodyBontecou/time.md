@@ -29,7 +29,7 @@ struct LicenseActivationGateView: View {
                             Text("Try or activate time.md")
                                 .font(.system(size: 30, weight: .black, design: .monospaced))
                                 .foregroundColor(BrutalTheme.textPrimary)
-                            Text("Download the installer, then unlock time.md with a card-backed 14-day trial in Stripe Checkout or a one-time paid license. time.md reopens automatically when your trial is ready.")
+                            Text("Download the installer, then unlock time.md with a free trial in Stripe Checkout or a one-time paid license. time.md reopens automatically when your trial is ready.")
                                 .font(BrutalTheme.bodyMono)
                                 .foregroundColor(BrutalTheme.textSecondary)
                                 .lineSpacing(4)
@@ -55,11 +55,11 @@ struct LicenseActivationGateView: View {
                                         ProgressView()
                                             .controlSize(.small)
                                     } else {
-                                        Image(systemName: "creditcard.fill")
+                                        Image(systemName: "sparkles")
                                     }
-                                    Text(activationStore.phase == .startingTrial ? "Opening Stripe…" : "Start 14-Day Trial")
+                                    Text(activationStore.phase == .startingTrial ? "Opening Stripe…" : "Start Free Trial")
                                     Spacer(minLength: 0)
-                                    Text("Card required")
+                                    Text("Free trial")
                                         .font(BrutalTheme.captionMono)
                                         .foregroundColor(.secondary)
                                 }
@@ -137,7 +137,7 @@ struct LicenseActivationGateView: View {
                     Divider()
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Label("Stripe collects and stores card details in the browser; time.md receives only entitlement records and never sees card numbers.", systemImage: "creditcard.fill")
+                        Label("Stripe Checkout handles free trial setup; time.md receives only entitlement records.", systemImage: "sparkles")
                         Label("Screen time, browser history, exports, and input-tracking data stay on this Mac.", systemImage: "lock.fill")
                         Label("The browser return link activates the trial automatically; a paid activation unlocks permanently.", systemImage: "link")
                     }
@@ -187,7 +187,7 @@ struct LicenseActivationGateView: View {
         case .trialing:
             return "timer.circle.fill"
         case .startingTrial:
-            return "creditcard.fill"
+            return "sparkles"
         default:
             return "key.fill"
         }
@@ -274,7 +274,7 @@ struct LicenseMenuBarExtraView: View {
             Label("time.md needs a trial or license key", systemImage: "lock.fill")
                 .font(.headline)
 
-            Text("Open the app to finish onboarding, start a card-backed 14-day trial, or paste your trial/license key.")
+            Text("Open the app to finish onboarding, start a free trial, or paste your trial/license key.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

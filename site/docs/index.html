@@ -69,7 +69,7 @@
       <div class="docs-content">
         <section id="setup" class="doc-section">
           <h2>Setup and first launch</h2>
-          <p>New to time.md? These pages explain what the app needs from macOS, how the card-backed trial and paid license work, and how to recover when permissions or activation get stuck.</p>
+          <p>New to time.md? These pages explain what the app needs from macOS, how the free trial and paid license work, and how to recover when permissions or activation get stuck.</p>
           <div class="doc-card-grid">
             <a class="doc-card" href="getting-started.html">
               <span class="doc-card-number">01 / SETUP</span>
@@ -92,29 +92,29 @@
         <section id="screenshots" class="doc-section">
           <h2>Current app screenshots</h2>
           <p>These previews match the latest onboarding and marketing site captures. They follow your system appearance: light visitors see light mode, dark visitors see dark mode.</p>
-          <div class="docs-screenshot-grid" aria-label="time.md app screenshots">
-            <figure>
-              <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/img/overview-dashboard-dark.webp"><img src="../assets/img/overview-dashboard.webp" alt="Overview screen" width="1600" height="1005" loading="lazy"></picture>
+          <div class="docs-screenshot-grid is-expanded" aria-label="time.md app screenshots">
+            <figure class="is-expanded">
+              <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/img/overview-dashboard-dark.webp"><img src="../assets/img/overview-dashboard.webp" alt="Overview screen" width="1600" height="1006" loading="lazy"></picture>
               <figcaption>Overview</figcaption>
             </figure>
             <figure>
-              <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/img/details-sessions-dark.webp"><img src="../assets/img/details-sessions.webp" alt="Details screen" width="1600" height="1005" loading="lazy"></picture>
+              <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/img/details-sessions-dark.webp"><img src="../assets/img/details-sessions.webp" alt="Details screen" width="1600" height="1006" loading="lazy"></picture>
               <figcaption>Details</figcaption>
             </figure>
             <figure>
-              <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/img/projects-categories-dark.webp"><img src="../assets/img/projects-categories.webp" alt="Projects screen" width="1600" height="1005" loading="lazy"></picture>
+              <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/img/projects-categories-dark.webp"><img src="../assets/img/projects-categories.webp" alt="Projects screen" width="1600" height="1006" loading="lazy"></picture>
               <figcaption>Projects</figcaption>
             </figure>
             <figure>
-              <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/img/blocking-dark.webp"><img src="../assets/img/blocking.webp" alt="Blocking screen" width="1600" height="1005" loading="lazy"></picture>
+              <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/img/blocking-dark.webp"><img src="../assets/img/blocking.webp" alt="Blocking screen" width="1600" height="1006" loading="lazy"></picture>
               <figcaption>Blocking</figcaption>
             </figure>
             <figure>
-              <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/img/web-history-timeline-dark.webp"><img src="../assets/img/web-history-timeline.webp" alt="Web History screen" width="1600" height="1005" loading="lazy"></picture>
+              <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/img/web-history-timeline-dark.webp"><img src="../assets/img/web-history-timeline.webp" alt="Web History screen" width="1600" height="1006" loading="lazy"></picture>
               <figcaption>Web History</figcaption>
             </figure>
             <figure>
-              <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/img/settings-privacy-dark.webp"><img src="../assets/img/settings-privacy.webp" alt="Settings screen" width="1600" height="1005" loading="lazy"></picture>
+              <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/img/settings-privacy-dark.webp"><img src="../assets/img/settings-privacy.webp" alt="Settings screen" width="1600" height="1006" loading="lazy"></picture>
               <figcaption>Settings</figcaption>
             </figure>
           </div>
@@ -230,10 +230,76 @@
         <a href="mailto:cody@isolated.tech" class="footer-link">SUPPORT</a>
       </div>
       <div class="footer-right">
-        <span>© 2026 time.md. BUILT WITH PRECISION.</span>
+        <span>© 2026 time.md.</span>
       </div>
     </div>
   </footer>
+<script>
+(function () {
+  var grid = document.querySelector('.docs-screenshot-grid');
+  if (!grid) return;
+
+  var figures = Array.prototype.slice.call(grid.querySelectorAll('figure'));
+  if (figures.length === 0) return;
+
+  function labelFor(figure) {
+    var caption = figure.querySelector('figcaption');
+    return caption ? caption.textContent.trim() : 'screenshot';
+  }
+
+  function syncFigureState(figure, isExpanded) {
+    var label = labelFor(figure);
+    figure.classList.toggle('is-expanded', isExpanded);
+    figure.setAttribute('aria-expanded', String(isExpanded));
+    figure.setAttribute('aria-label', (isExpanded ? 'Collapse ' : 'Expand ') + label + ' screenshot');
+  }
+
+  function syncGridState() {
+    grid.classList.toggle('is-expanded', figures.some(function (figure) {
+      return figure.classList.contains('is-expanded');
+    }));
+  }
+
+  function setExpanded(target) {
+    var shouldCollapse = target.classList.contains('is-expanded');
+
+    figures.forEach(function (figure) {
+      syncFigureState(figure, !shouldCollapse && figure === target);
+    });
+
+    syncGridState();
+  }
+
+  function collapseAll() {
+    figures.forEach(function (figure) {
+      syncFigureState(figure, false);
+    });
+    syncGridState();
+  }
+
+  figures.forEach(function (figure) {
+    figure.tabIndex = 0;
+    figure.setAttribute('role', 'button');
+    syncFigureState(figure, figure.classList.contains('is-expanded'));
+
+    figure.addEventListener('click', function () {
+      setExpanded(figure);
+    });
+
+    figure.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        setExpanded(figure);
+      }
+      if (event.key === 'Escape') {
+        collapseAll();
+      }
+    });
+  });
+
+  syncGridState();
+})();
+</script>
 <!-- Cloudflare Web Analytics -->
 <script>
 (function () {

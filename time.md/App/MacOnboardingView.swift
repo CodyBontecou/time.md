@@ -7,14 +7,17 @@ import AppKit
 
 /// First-launch onboarding for macOS — explains features, data flow, and limitations.
 struct MacOnboardingView: View {
+    @Environment(LicenseActivationStore.self) private var activationStore
     @Binding var isPresented: Bool
     @State private var currentPage = 0
     @State private var animateIn = false
     @State private var isInstallingDomainHelper = false
     @State private var domainHelperStatus: String?
 
-    private var totalSlides: Int { pages.count }
+    private var paywallPageIndex: Int { pages.count }
+    private var totalSlides: Int { pages.count + 1 }
     private var isOnLastInfoSlide: Bool { currentPage == pages.count - 1 }
+    private var isOnPaywallSlide: Bool { currentPage == paywallPageIndex }
 
     private let pages: [MacOnboardingPage] = [
         MacOnboardingPage(
@@ -121,12 +124,12 @@ struct MacOnboardingView: View {
             iconColor: .blue,
             tag: "12 / PRIVACY",
             title: "Local-first, by design",
-            subtitle: "Tracks app switches in real time. Your activity data stays on your Mac.",
+            subtitle: "time.md tracks app switches in real time while keeping activity data on your Mac.",
             features: [
-                MacOnboardingFeature(icon: "bolt.fill", text: "Real-time tracking via macOS workspace events"),
-                MacOnboardingFeature(icon: "lock.fill", text: "Screen time, browser history, and exports stay local"),
+                MacOnboardingFeature(icon: "bolt.fill", text: "Real-time tracking uses local macOS workspace events"),
+                MacOnboardingFeature(icon: "lock.fill", text: "Screen time, browser history, and exports stay on-device"),
                 MacOnboardingFeature(icon: "person.slash", text: "No app account or sign-up required"),
-                MacOnboardingFeature(icon: "key.fill", text: "Trial and license checks verify entitlement — not your activity"),
+                MacOnboardingFeature(icon: "key.fill", text: "Trial and license checks verify entitlement — not activity"),
             ]
         ),
         MacOnboardingPage(
@@ -159,15 +162,21 @@ struct MacOnboardingView: View {
             .padding(.bottom, 12)
 
             // Page content
-            MacOnboardingPageView(page: pages[currentPage], isActive: true)
-                .id(currentPage)
-                .transition(.asymmetric(
-                    insertion: .opacity.combined(with: .offset(x: 20)),
-                    removal: .opacity.combined(with: .offset(x: -20))
-                ))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Group {
+                if isOnPaywallSlide {
+                    MacOnboardingPaywallView()
+                } else {
+                    MacOnboardingPageView(page: pages[currentPage], isActive: true)
+                }
+            }
+            .id(currentPage)
+            .transition(.asymmetric(
+                insertion: .opacity.combined(with: .offset(x: 20)),
+                removal: .opacity.combined(with: .offset(x: -20))
+            ))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            if pages[currentPage].showsDomainHelperSetup {
+            if !isOnPaywallSlide && pages[currentPage].showsDomainHelperSetup {
                 domainHelperSetupControls
                     .padding(.horizontal, 56)
                     .padding(.bottom, 18)
@@ -202,7 +211,7 @@ struct MacOnboardingView: View {
 
                 // Continue / Get Started
                 Button {
-                    if isOnLastInfoSlide {
+                    if isOnPaywallSlide {
                         completeOnboarding()
                     } else {
                         withAnimation(.easeInOut(duration: 0.3)) {
@@ -213,18 +222,19 @@ struct MacOnboardingView: View {
                     HStack(spacing: 8) {
                         Text(continueLabel)
                             .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                        Image(systemName: !isOnLastInfoSlide ? "chevron.right" : "arrow.right")
+                        Image(systemName: isOnPaywallSlide ? "arrow.right" : "chevron.right")
                             .font(.system(size: 12, weight: .semibold))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(isOnPaywallSlide && !activationStore.isUnlockedForLaunch ? BrutalTheme.textTertiary : .white)
                     .padding(.horizontal, 28)
                     .padding(.vertical, 12)
                     .background(
                         RoundedRectangle(cornerRadius: BrutalTheme.pillCornerRadius)
-                            .fill(Color.accentColor)
+                            .fill(isOnPaywallSlide && !activationStore.isUnlockedForLaunch ? Color.primary.opacity(0.08) : Color.accentColor)
                     )
                 }
                 .buttonStyle(.plain)
+                .disabled(isOnPaywallSlide && !activationStore.isUnlockedForLaunch)
             }
             .padding(.horizontal, 40)
             .padding(.bottom, 32)
@@ -245,7 +255,13 @@ struct MacOnboardingView: View {
         }
     }
 
-    private var continueLabel: String { isOnLastInfoSlide ? "Continue to Trial" : "Continue" }
+    private var continueLabel: String {
+        if isOnPaywallSlide {
+            if activationStore.phase == .checking { return "Checking…" }
+            return activationStore.isUnlockedForLaunch ? "Enter time.md" : "Unlock to Continue"
+        }
+        return isOnLastInfoSlide ? "Continue to Trial" : "Continue"
+    }
 
     private var domainHelperSetupControls: some View {
         VStack(spacing: 8) {
@@ -304,7 +320,7 @@ private struct MacOnboardingPageView: View {
 
             // Tag line
             Text(LocalizedStringKey(page.tag))
-                .font(.system(size: 10, weight: .heavy, design: .monospaced))
+                .font(.system(size: 12, weight: .heavy, design: .monospaced))
                 .foregroundColor(BrutalTheme.textTertiary)
                 .tracking(2)
                 .padding(.bottom, 14)
@@ -324,49 +340,416 @@ private struct MacOnboardingPageView: View {
 
             // Title
             Text(LocalizedStringKey(page.title))
-                .font(.system(size: page.screenshot == nil ? 28 : 22, weight: .black, design: .monospaced))
+                .font(.system(size: page.screenshot == nil ? 32 : 28, weight: .black, design: .monospaced))
                 .foregroundColor(BrutalTheme.textPrimary)
                 .padding(.bottom, 8)
 
             // Subtitle
             Text(LocalizedStringKey(page.subtitle))
-                .font(.system(size: 12, weight: .regular, design: .monospaced))
+                .font(.system(size: page.screenshot == nil ? 15 : 16, weight: .regular, design: .monospaced))
                 .foregroundColor(BrutalTheme.textSecondary)
                 .multilineTextAlignment(.center)
-                .lineSpacing(4)
-                .frame(maxWidth: 440)
-                .padding(.bottom, page.screenshot == nil ? 24 : 18)
+                .lineSpacing(5)
+                .frame(maxWidth: page.screenshot == nil ? 500 : 560)
+                .padding(.bottom, page.screenshot == nil ? 24 : 16)
 
             // Screenshot — shown directly without extra window chrome or border.
             if let screenshot = page.screenshot {
                 ScreenshotCard(imageName: screenshot)
+                    .frame(maxWidth: 520, maxHeight: 300)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
             // Feature list
             if !page.features.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(Array(page.features.enumerated()), id: \.offset) { index, feature in
-                        HStack(spacing: 14) {
-                            Image(systemName: feature.icon)
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundColor(page.iconColor)
-                                .frame(width: 22, alignment: .center)
-
-                            Text(LocalizedStringKey(feature.text))
-                                .font(.system(size: 12, weight: .regular, design: .monospaced))
-                                .foregroundColor(BrutalTheme.textPrimary)
-
-                            Spacer()
-                        }
-                    }
-                }
-                .padding(.horizontal, 80)
+                MacOnboardingFeatureList(page: page)
+                    .frame(maxWidth: 560)
+                    .padding(.top, 2)
             }
 
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 40)
+    }
+}
+
+// MARK: - Trial / License Slide
+
+private struct MacOnboardingPaywallView: View {
+    @Environment(LicenseActivationStore.self) private var activationStore
+    @State private var activationKey = ""
+
+    var body: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 18) {
+                    Spacer(minLength: 0)
+
+                    header
+
+                    VStack(alignment: .leading, spacing: 14) {
+                        if activationStore.phase == .checking {
+                            checkingState
+                        } else {
+                            trialCTA
+                            licenseKeySection
+                        }
+
+                        statusView
+                        privacyNotes
+                    }
+                    .frame(maxWidth: 600, alignment: .leading)
+
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 40)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: proxy.size.height)
+            }
+            .scrollIndicators(.never)
+        }
+    }
+
+    private var header: some View {
+        VStack(spacing: 12) {
+            Text("14 / TRIAL OR LICENSE")
+                .font(.system(size: 10, weight: .heavy, design: .monospaced))
+                .foregroundColor(BrutalTheme.textTertiary)
+                .tracking(2)
+
+            ZStack {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(BrutalTheme.accentMuted)
+                    .frame(width: 58, height: 58)
+                Image(systemName: iconName)
+                    .font(.system(size: 25, weight: .bold))
+                    .foregroundColor(BrutalTheme.accent)
+            }
+
+            VStack(spacing: 7) {
+                Text("Start or activate time.md")
+                    .font(.system(size: 26, weight: .black, design: .monospaced))
+                    .foregroundColor(BrutalTheme.textPrimary)
+
+                Text("Use Stripe Checkout for a 14-day trial, or paste an existing trial/license key.")
+                    .font(.system(size: 13, weight: .regular, design: .monospaced))
+                    .foregroundColor(BrutalTheme.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(4)
+                    .frame(maxWidth: 520)
+            }
+        }
+    }
+
+    private var checkingState: some View {
+        HStack(spacing: 12) {
+            ProgressView()
+                .controlSize(.small)
+            Text("Checking saved trial or activation…")
+                .font(BrutalTheme.bodyMono)
+                .foregroundColor(BrutalTheme.textSecondary)
+            Spacer(minLength: 0)
+        }
+        .padding(18)
+        .background(panelBackground)
+        .overlay(panelBorder)
+    }
+
+    private var trialCTA: some View {
+        Button {
+            Task { await openTrialCheckout() }
+        } label: {
+            HStack(spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Color.white.opacity(0.18))
+                        .frame(width: 42, height: 42)
+                    if activationStore.phase == .startingTrial {
+                        ProgressView()
+                            .controlSize(.small)
+                            .tint(.white)
+                    } else {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 18, weight: .bold))
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(activationStore.phase == .startingTrial ? "Opening Stripe…" : "Start 14-Day Trial")
+                        .font(.system(size: 15, weight: .bold, design: .monospaced))
+                    Text("Checkout returns to time.md automatically when your trial is ready.")
+                        .font(BrutalTheme.captionMono)
+                        .opacity(0.82)
+                }
+
+                Spacer(minLength: 0)
+
+                Text("Card required")
+                    .font(BrutalTheme.captionMono)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(
+                        Capsule(style: .continuous)
+                            .fill(Color.white.opacity(0.16))
+                    )
+            }
+            .foregroundColor(.white)
+            .padding(16)
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: BrutalTheme.largeCornerRadius, style: .continuous)
+                    .fill(Color.accentColor)
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(activationStore.phase.isBusy)
+    }
+
+    private var licenseKeySection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Already have a key?")
+                        .font(.system(size: 14, weight: .bold, design: .monospaced))
+                        .foregroundColor(BrutalTheme.textPrimary)
+                    Text("Paste a trial token or paid license key below.")
+                        .font(BrutalTheme.captionMono)
+                        .foregroundColor(BrutalTheme.textTertiary)
+                }
+
+                Spacer(minLength: 0)
+
+                Button("Buy License") {
+                    openPurchasePortal()
+                }
+                .buttonStyle(.bordered)
+            }
+
+            TextField("TMDTRIAL-… or TMD-XXXX-XXXX-XXXX-XXXX-XXXX", text: $activationKey)
+                .font(.system(size: 16, weight: .semibold, design: .monospaced))
+                .textFieldStyle(.plain)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 13)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Color.primary.opacity(0.05))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(Color.primary.opacity(0.12), lineWidth: 1)
+                )
+                .disabled(activationStore.phase.isBusy)
+                .onSubmit {
+                    Task { await submitActivation() }
+                }
+
+            HStack(spacing: 10) {
+                Button {
+                    Task { await submitActivation() }
+                } label: {
+                    HStack(spacing: 8) {
+                        if activationStore.phase == .activating {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Image(systemName: "checkmark.seal.fill")
+                        }
+                        Text(activationStore.phase.isBusy ? "Activating…" : "Activate Key")
+                    }
+                }
+                .buttonStyle(.bordered)
+                .disabled(activationStore.phase.isBusy || activationKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                Button("Paste Key") {
+                    pasteActivationKey()
+                }
+                .buttonStyle(.bordered)
+                .disabled(activationStore.phase.isBusy)
+
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(18)
+        .background(panelBackground)
+        .overlay(panelBorder)
+    }
+
+    private var privacyNotes: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Stripe handles card setup; time.md receives only entitlement records.", systemImage: "creditcard.fill")
+            Label("Screen time, browser history, exports, and input-tracking data stay on this Mac.", systemImage: "lock.fill")
+            Label("Paid activation unlocks permanently.", systemImage: "checkmark.seal.fill")
+        }
+        .font(BrutalTheme.captionMono)
+        .foregroundColor(BrutalTheme.textTertiary)
+        .labelStyle(.titleAndIcon)
+        .padding(.horizontal, 4)
+    }
+
+    private var panelBackground: some View {
+        RoundedRectangle(cornerRadius: BrutalTheme.largeCornerRadius, style: .continuous)
+            .fill(BrutalTheme.surface.opacity(0.62))
+    }
+
+    private var panelBorder: some View {
+        RoundedRectangle(cornerRadius: BrutalTheme.largeCornerRadius, style: .continuous)
+            .stroke(BrutalTheme.border.opacity(0.65), lineWidth: BrutalTheme.borderWidth)
+    }
+
+    @ViewBuilder
+    private var statusView: some View {
+        switch activationStore.phase {
+        case .failed(let message):
+            statusPill(message, tone: .error)
+        case .activated:
+            statusPill(activationStore.statusMessage ?? "Activated. Click Enter time.md to continue.", tone: .success)
+        case .trialing:
+            statusPill(activationStore.statusMessage ?? "Trial active — \(activationStore.trialRemainingDescription()). Click Enter time.md to continue.", tone: .success)
+        case .activating:
+            statusPill(activationStore.statusMessage ?? "Activating…", tone: .neutral)
+        case .startingTrial:
+            statusPill(activationStore.statusMessage ?? "Activating trial…", tone: .neutral)
+        case .checking:
+            EmptyView()
+        case .needsActivation:
+            if let message = activationStore.statusMessage, !message.isEmpty {
+                statusPill(message, tone: .neutral)
+            }
+        }
+    }
+
+    private var iconName: String {
+        switch activationStore.phase {
+        case .failed:
+            return "xmark.seal.fill"
+        case .activated:
+            return "checkmark.seal.fill"
+        case .trialing:
+            return "timer.circle.fill"
+        case .startingTrial:
+            return "sparkles"
+        default:
+            return "key.fill"
+        }
+    }
+
+    private func statusPill(_ message: String, tone: StatusTone) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: tone.icon)
+            Text(message)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .font(BrutalTheme.captionMono)
+        .foregroundColor(tone.foreground)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(tone.background)
+        )
+    }
+
+    private func submitActivation() async {
+        let normalizedInput = activationKey.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if normalizedInput.hasPrefix("TMDTRIAL") {
+            await activationStore.activateTrial(with: normalizedInput)
+        } else {
+            await activationStore.activate(with: activationKey)
+        }
+    }
+
+    private func openTrialCheckout() async {
+        guard let checkoutURL = await activationStore.createTrialCheckoutURL() else { return }
+        #if os(macOS)
+        NSWorkspace.shared.open(checkoutURL)
+        #endif
+    }
+
+    private func pasteActivationKey() {
+        #if os(macOS)
+        if let pasted = NSPasteboard.general.string(forType: .string) {
+            activationKey = LicenseActivationKeyFormatter.normalized(pasted)
+        }
+        #endif
+    }
+
+    private func openPurchasePortal() {
+        #if os(macOS)
+        NSWorkspace.shared.open(URL(string: "https://timemd.app/#portal")!)
+        #endif
+    }
+
+    private enum StatusTone {
+        case neutral
+        case success
+        case error
+
+        var icon: String {
+            switch self {
+            case .neutral: return "info.circle.fill"
+            case .success: return "checkmark.circle.fill"
+            case .error: return "exclamationmark.triangle.fill"
+            }
+        }
+
+        var foreground: Color {
+            switch self {
+            case .neutral: return BrutalTheme.textSecondary
+            case .success: return .green
+            case .error: return BrutalTheme.danger
+            }
+        }
+
+        var background: Color {
+            switch self {
+            case .neutral: return BrutalTheme.neutralSurface.opacity(0.72)
+            case .success: return Color.green.opacity(0.12)
+            case .error: return BrutalTheme.dangerMuted.opacity(0.82)
+            }
+        }
+    }
+}
+
+// MARK: - Feature List
+
+private struct MacOnboardingFeatureList: View {
+    let page: MacOnboardingPage
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(page.features) { feature in
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: feature.icon)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(page.iconColor)
+                        .frame(width: 32, height: 32)
+                        .background(
+                            Circle()
+                                .fill(page.iconColor.opacity(0.14))
+                        )
+
+                    Text(LocalizedStringKey(feature.text))
+                        .font(.system(size: 14, weight: .regular, design: .monospaced))
+                        .foregroundColor(BrutalTheme.textPrimary)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 18)
+        .background(
+            RoundedRectangle(cornerRadius: BrutalTheme.largeCornerRadius, style: .continuous)
+                .fill(BrutalTheme.surface.opacity(0.62))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: BrutalTheme.largeCornerRadius, style: .continuous)
+                .stroke(BrutalTheme.border.opacity(0.65), lineWidth: BrutalTheme.borderWidth)
+        )
     }
 }
 
@@ -439,4 +822,5 @@ struct MacOnboardingFeature: Identifiable {
 
 #Preview {
     MacOnboardingView(isPresented: .constant(true))
+        .environment(LicenseActivationStore.shared)
 }

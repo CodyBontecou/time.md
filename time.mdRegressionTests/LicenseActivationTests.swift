@@ -184,7 +184,7 @@ final class LicenseActivationTests: XCTestCase {
 
     func testExpiredTrialRevalidationClearsStoredTrial() async {
         let now = Date(timeIntervalSince1970: 10_000)
-        let service = StubLicenseActivationService(trialVerifyResult: .failure(LicenseActivationError.trialExpired("Your 14-day trial has expired.")))
+        let service = StubLicenseActivationService(trialVerifyResult: .failure(LicenseActivationError.trialExpired("Your free trial has expired.")))
         let credentials = InMemoryActivationCredentialStore(trialToken: "trial-token-test")
         let metadataStore = InMemoryActivationMetadataStore(trialMetadata: .trialFixture(now: now))
         let store = LicenseActivationStore(
@@ -200,7 +200,7 @@ final class LicenseActivationTests: XCTestCase {
         XCTAssertNil(store.trialMetadata)
         XCTAssertNil(credentials.trialToken)
         XCTAssertNil(metadataStore.trialMetadata)
-        XCTAssertEqual(store.phase, .failed("Your 14-day trial has expired."))
+        XCTAssertEqual(store.phase, .failed("Your free trial has expired."))
     }
 }
 

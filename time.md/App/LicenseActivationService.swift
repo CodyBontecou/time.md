@@ -107,7 +107,7 @@ struct URLSessionLicenseActivationService: LicenseActivationServicing {
         let payload = try? JSONDecoder().decode(TrialActivationAPIResponse.self, from: data)
         guard (200..<300).contains(httpResponse.statusCode) else {
             if payload?.status == "expired" || httpResponse.statusCode == 410 {
-                throw LicenseActivationError.trialExpired("Your 14-day trial has expired. Buy a license to continue.")
+                throw LicenseActivationError.trialExpired("Your free trial has expired. Buy a license to continue.")
             }
 
             if payload?.valid == false {
@@ -152,7 +152,7 @@ struct URLSessionLicenseActivationService: LicenseActivationServicing {
 
         guard (200..<300).contains(httpResponse.statusCode) else {
             if payload?.status == "expired" || httpResponse.statusCode == 410 {
-                throw LicenseActivationError.trialExpired("Your 14-day trial has expired. Buy a license to continue.")
+                throw LicenseActivationError.trialExpired("Your free trial has expired. Buy a license to continue.")
             }
 
             if payload?.valid == false {

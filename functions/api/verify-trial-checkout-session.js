@@ -57,7 +57,7 @@ export async function onRequestGet({ request, env }) {
         {
           valid: false,
           status: session.status || 'not_complete',
-          error: 'Trial card setup is not complete yet.',
+          error: 'Trial trial setup is not complete yet.',
         },
         402,
       );
@@ -74,7 +74,7 @@ export async function onRequestGet({ request, env }) {
         {
           valid: false,
           status: setupIntent.status || 'setup_incomplete',
-          error: 'Card setup is not complete yet.',
+          error: 'Trial setup is not complete yet.',
         },
         402,
       );

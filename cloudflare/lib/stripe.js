@@ -169,7 +169,7 @@ export function isPaidLicenseCheckoutSession(session) {
   if (!session || session.mode !== 'payment') return false;
 
   // Only paid desktop-license Checkout Sessions may mint activation keys. Trial
-  // card setup uses Checkout mode=setup and must never be treated as a paid
+  // Trial setup uses Checkout mode=setup and must never be treated as a paid
   // license just because the setup Session reached status=complete.
   const product = session.metadata?.product;
   if (product && product !== 'desktop-license') return false;

@@ -239,9 +239,44 @@ kbd { background: var(--surface); box-shadow: inset 0 -1px 0 var(--border); }
   border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: var(--shadow-card);
+  cursor: zoom-in;
+  transition: border-color var(--transition), box-shadow var(--transition), opacity var(--transition), transform var(--transition);
+}
+.docs-screenshot-grid figure:hover,
+.docs-screenshot-grid figure:focus-visible {
+  border-color: var(--border-hover);
+  transform: translateY(-1px);
+}
+.docs-screenshot-grid figure:focus-visible { box-shadow: var(--focus-ring); }
+.docs-screenshot-grid.is-expanded {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: start;
+}
+.docs-screenshot-grid.is-expanded figure {
+  order: 2;
+  grid-column: span 1;
+}
+.docs-screenshot-grid.is-expanded figure:not(.is-expanded) {
+  opacity: 0.72;
+}
+.docs-screenshot-grid.is-expanded figure:not(.is-expanded):hover,
+.docs-screenshot-grid.is-expanded figure:not(.is-expanded):focus-visible {
+  opacity: 1;
+}
+.docs-screenshot-grid figure.is-expanded {
+  order: 1;
+  grid-column: 1 / -1;
+  cursor: zoom-out;
+  opacity: 1;
 }
 .docs-screenshot-grid picture,
-.docs-screenshot-grid img { display: block; width: 100%; }
+.docs-screenshot-grid img {
+  display: block;
+  width: 100%;
+}
+.docs-screenshot-grid img {
+  height: auto;
+}
 .docs-screenshot-grid figcaption {
   padding: 12px 14px;
   border-top: 1px solid var(--border);
@@ -249,6 +284,16 @@ kbd { background: var(--surface); box-shadow: inset 0 -1px 0 var(--border); }
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: 16px;
+}
+.docs-screenshot-grid figure.is-expanded figcaption::after {
+  content: " · click to collapse";
+  color: var(--text-tertiary);
+}
+.docs-screenshot-grid.is-expanded figure:not(.is-expanded) figcaption {
+  padding: 8px 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .doc-card,
@@ -290,7 +335,14 @@ a.doc-card:hover { background: var(--surface-alt); border-color: var(--border-ho
   background: color-mix(in srgb, var(--danger) 10%, var(--surface));
 }
 
-.doc-steps { display: grid; gap: 12px; counter-reset: docs-step; margin: 18px 0; }
+.doc-steps {
+  display: grid;
+  gap: 12px;
+  counter-reset: docs-step;
+  margin: 18px 0;
+  padding-left: 0;
+  list-style: none;
+}
 .doc-step { position: relative; padding-left: 58px; }
 .doc-step::before {
   counter-increment: docs-step;
@@ -421,6 +473,8 @@ a.doc-card:hover { background: var(--surface-alt); border-color: var(--border-ho
   .doc-card-grid,
   .docs-screenshot-grid,
   .doc-meta-grid { grid-template-columns: 1fr; }
+  .docs-screenshot-grid.is-expanded { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .docs-screenshot-grid figure.is-expanded { grid-column: 1 / -1; }
   .footer-content { flex-direction: column; text-align: center; }
   .footer-brand,
   .footer-links { justify-content: center; flex-wrap: wrap; }

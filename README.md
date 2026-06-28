@@ -7,7 +7,7 @@
 [![Swift](https://img.shields.io/badge/swift-5.9-orange)](#building)
 [![CI](https://github.com/codybontecou/time.md/actions/workflows/ci.yml/badge.svg)](https://github.com/codybontecou/time.md/actions/workflows/ci.yml)
 
-time.md is a one-time paid screen time analytics app for macOS with a card-backed 14-day trial. It reads Apple's `knowledgeC.db` system database, surfaces your daily, weekly, and monthly habits as charts, calendars, and heatmaps, and **keeps your screen time data on-device**. No accounts. No cloud sync. No analytics. After onboarding, the app unlocks through Stripe Checkout trial setup with a `timemd://` return link or a paid activation key; your activity data stays between you, your Mac, and your history.
+time.md is a one-time paid screen time analytics app for macOS with a free trial. It reads Apple's `knowledgeC.db` system database, surfaces your daily, weekly, and monthly habits as charts, calendars, and heatmaps, and **keeps your screen time data on-device**. No accounts. No cloud sync. No analytics. After onboarding, the app unlocks through Stripe Checkout trial setup with a `timemd://` return link or a paid activation key; your activity data stays between you, your Mac, and your history.
 
 **[🌐 timemd.app](https://timemd.app)** · **[📦 Download](https://github.com/codybontecou/time.md/releases)** · **[🛠 Contribute](CONTRIBUTING.md)** · **[⭐ Star this repo](https://github.com/codybontecou/time.md)**
 

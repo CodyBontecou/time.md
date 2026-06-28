@@ -71,7 +71,7 @@
         openAppLink.href = appDeepLink;
       }
       if (downloadLink) {
-        downloadLink.href = payload.download_url || 'https://github.com/codybontecou/time.md/releases/download/v2.5.0/time.md-v2.5.0-macOS.zip';
+        downloadLink.href = payload.download_url || 'https://timemd.app/api/download-trial';
         downloadLink.target = '_blank';
         downloadLink.rel = 'noopener';
       }

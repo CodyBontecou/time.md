@@ -58,14 +58,16 @@ Email delivery uses Cloudflare Email Service's REST API; there is no third-party
 | --- | --- | --- |
 | `STRIPE_SECRET_KEY` | Yes | Stripe secret key used by Checkout, verification, download, and webhook routes. |
 | `STRIPE_WEBHOOK_SECRET` | Yes | Stripe webhook signing secret for `/api/stripe-webhook`. |
-| `SITE_URL` | Yes | Canonical site origin, e.g. `https://timemd.isolated.tech`. |
+| `SITE_URL` | Yes | Canonical site origin, e.g. `https://timemd.app`. |
 | `CLOUDFLARE_ACCOUNT_ID` | Yes | Cloudflare account ID (`e4265f322e6380ee832b83ad45e3e8c0`). |
 | `CLOUDFLARE_EMAIL_API_TOKEN` | Yes | Cloudflare API token with Email Service send permission. |
 | `FROM_EMAIL` | Yes | Verified Cloudflare Email sender. Set to `cody@isolated.tech`. |
 | `SUPPORT_EMAIL` | Recommended | Support address shown in emails. Defaults to `cody@isolated.tech`. |
 | `TIME_MD_TRIAL_DAYS` | Optional | Trial length in days. Defaults to `14`. |
-| `TIME_MD_DOWNLOAD_URL` | Recommended | Preferred public download URL. When set, download endpoints redirect here before checking R2. |
+| `TIME_MD_DOWNLOAD_URL` | Optional | Override public download URL. When set, download endpoints redirect here before checking R2. Leave unset to serve timemd.app/R2 assets. |
 | `TIME_MD_RELEASE_OBJECT_KEY` | Optional | R2 object key for trial/paid release download, e.g. `time.md-latest-macOS.zip`. |
+| `TIME_MD_DOWNLOAD_URL_TEMPLATE` | Optional | Versioned public release URL template for Sparkle/download-version, e.g. `https://cdn.example.com/time.md-v{version}-macOS.zip`. |
+| `TIME_MD_RELEASE_OBJECT_KEY_TEMPLATE` | Optional | Versioned R2 key template for Sparkle/download-version. Defaults to `time.md-v{version}-macOS.zip`. |
 | `STRIPE_PRICE_ID` | Optional | Existing Stripe Price ID. If omitted, the API creates inline price data for `$19.99 USD`. |
 | `STRIPE_UNIT_AMOUNT_CENTS` | Optional | Inline price amount in cents. Defaults to `1999`. Ignored when `STRIPE_PRICE_ID` is set. |
 | `STRIPE_CURRENCY` | Optional | Inline currency. Defaults to `usd`. Ignored when `STRIPE_PRICE_ID` is set. |
@@ -76,7 +78,7 @@ Email delivery uses Cloudflare Email Service's REST API; there is no third-party
 Create a Stripe webhook endpoint:
 
 ```txt
-https://timemd.isolated.tech/api/stripe-webhook
+https://timemd.app/api/stripe-webhook
 ```
 
 Subscribe to:
@@ -90,7 +92,7 @@ The webhook verifies the Stripe signature, retrieves the Checkout Session, creat
 
 ## Runtime flow
 
-1. Website download buttons can provide the macOS installer through `GET /api/download-trial` or the configured public release URL.
+1. Website download buttons provide the macOS installer through `GET /api/download-trial` on `timemd.app`; Sparkle uses `GET /api/download-version?version=...` for version-pinned update assets.
 2. The app shows onboarding before collectors start, then presents the trial/license unlock screen.
 3. The app unlock screen calls `POST /api/create-trial-checkout-session` with `return_to_app: true` when the user starts the free trial.
 4. The Cloudflare Function creates a Stripe Checkout Session in `setup` mode so Stripe handles trial setup. time.md never receives full payment details.
@@ -103,7 +105,7 @@ The webhook verifies the Stripe signature, retrieves the Checkout Session, creat
 11. Stripe returns paid customers to `/success.html?session_id={CHECKOUT_SESSION_ID}` or `/cancel.html`.
 12. `/api/verify-checkout-session` retrieves the Stripe session, creates/reuses the activation key, sends email if needed, and returns the paid download URL.
 13. Stripe webhook performs the same paid fulfillment asynchronously for reliability.
-14. `/api/download?session_id=...` verifies payment and redirects to `TIME_MD_DOWNLOAD_URL` when set, otherwise streams from R2 when configured.
+14. `/api/download?session_id=...` verifies payment and redirects to `TIME_MD_DOWNLOAD_URL` when set, otherwise streams from R2 when configured. `/api/download-version?version=...` serves versioned update ZIPs for the timemd.app appcast.
 
 ## Trial endpoints
 
@@ -150,7 +152,7 @@ Response:
   "trial_token_preview": "TMDTRIAL…ABCD",
   "started_at": "2026-06-04T00:00:00.000Z",
   "expires_at": "2026-06-18T00:00:00.000Z",
-  "download_url": "https://timemd.isolated.tech/api/download-trial"
+  "download_url": "https://timemd.app/api/download-trial"
 }
 ```
 
@@ -208,7 +210,7 @@ The macOS desktop app allows onboarding before entitlement, but keeps local coll
 Support can trigger another send with a paid Checkout Session ID:
 
 ```bash
-curl -X POST https://timemd.isolated.tech/api/send-license-email \
+curl -X POST https://timemd.app/api/send-license-email \
   -H 'content-type: application/json' \
   -d '{"session_id":"cs_live_..."}'
 ```

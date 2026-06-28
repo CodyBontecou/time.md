@@ -7,12 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
+## [3.0.0] - 2026-06-28
+
+### Added
 - Added configurable base filenames for manual exports and the Live Auto-Export file.
 - Added a Live Auto-Export toggle so `screen-time-auto.<ext>` can be disabled while keeping the local JSON snapshot.
+
+### Changed
 - Let Live Auto-Export honor the full selected section set, including Extensive exports with raw input sections when users choose them.
 - Aligned launch positioning around a one-time paid macOS desktop license with a free trial, no subscription, and no app account.
 - Clarified that trial/license validation is separate from local-only screen time, browser history, input tracking, and export data.
+- Moved direct downloads and Sparkle update metadata to the canonical timemd.app distribution path.
 
 ## [2.5.0] - 2026-05-15
 
@@ -39,7 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.2.0] - 2026-05-05
 
 ### Changed
-- **Direct distribution only.** The app is no longer published to the Mac App Store. Releases are notarized and distributed via [GitHub Releases](https://github.com/codybontecou/time.md/releases) and [isolated.tech](https://timemd.isolated.tech), with auto-updates delivered through Sparkle.
+- **Direct distribution only.** The app is no longer published to the Mac App Store. Releases are notarized and distributed through [timemd.app](https://timemd.app), with auto-updates delivered through Sparkle.
 - StoreKit subscriptions were removed in favor of the current direct-license model: a free trial followed by a one-time paid macOS desktop license.
 
 ### Removed
@@ -53,7 +58,7 @@ The Mac App Store sandbox prevents reading other apps' history files, so web-his
 ## [2.0.1] - 2026-04-12
 
 ### Added
-- Automated isolated.tech publishing via `.github/workflows/isolated-publish.yml`
+- Automated timemd.app publishing via `.github/workflows/isolated-publish.yml`
 
 ### Changed
 - Build bumped to 11
@@ -123,15 +128,17 @@ The Mac App Store sandbox prevents reading other apps' history files, so web-his
 
 | Version | Date | Highlights |
 |---------|------|------------|
+| 3.0.0 | 2026-06-28 | timemd.app distribution, direct-license positioning, export controls |
 | 2.5.0 | 2026-05-15 | Firefox web history, live auto-export snapshots, MCP server toggle |
 | 2.2.0 | 2026-05-05 | Direct distribution; StoreKit subscriptions removed; macOS-only |
-| 2.0.1 | 2026-04-12 | Automated isolated.tech publishing |
+| 2.0.1 | 2026-04-12 | Automated timemd.app publishing |
 | 2.0.0 | 2026-04-11 | Timing-inspired UI rebuild — new Overview, Review, Details, Projects, Rules, Reports |
 | 1.1.1 | 2026-02-26 | Refresh data button for local sync |
 | 1.1.0 | 2026-02-25 | iOS companion app, iCloud sync, widgets, export features |
 | 1.0.0 | 2026-02-24 | Initial release with macOS analytics |
 
-[Unreleased]: https://github.com/codybontecou/time.md/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/codybontecou/time.md/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/codybontecou/time.md/releases/tag/v3.0.0
 [2.5.0]: https://github.com/codybontecou/time.md/releases/tag/v2.5.0
 [2.2.0]: https://github.com/codybontecou/time.md/releases/tag/v2.2.0
 [2.0.1]: https://github.com/codybontecou/time.md/releases/tag/v2.0.1

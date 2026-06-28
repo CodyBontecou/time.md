@@ -13,7 +13,7 @@ export function buildDownloadUrl(env, sessionId, origin = '') {
     return `${baseUrl}/api/download?session_id=${encodeURIComponent(sessionId)}`;
   }
 
-  return readEnv(env, 'TIME_MD_DOWNLOAD_URL', 'https://github.com/codybontecou/time.md/releases/latest');
+  return readEnv(env, 'TIME_MD_DOWNLOAD_URL') || 'https://timemd.app/api/download-trial';
 }
 
 async function upsertOrder(db, session) {

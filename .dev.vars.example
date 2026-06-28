@@ -20,8 +20,10 @@ STRIPE_AUTOMATIC_TAX=false
 # Optional: free trial length used by card-backed Stripe trial checkout.
 TIME_MD_TRIAL_DAYS=14
 
-# Optional: preferred public download URL. When set, download endpoints redirect here before R2.
-TIME_MD_DOWNLOAD_URL=https://github.com/CodyBontecou/time.md/releases/download/v2.5.0/time.md-v2.5.0-macOS.zip
+# Optional: override public download URL. Leave blank to serve timemd.app/R2 assets.
+TIME_MD_DOWNLOAD_URL=
 
-# Optional: R2 object key when RELEASE_BUCKET is bound.
+# Optional: R2 object keys when RELEASE_BUCKET is bound.
 TIME_MD_RELEASE_OBJECT_KEY=time.md-latest-macOS.zip
+TIME_MD_RELEASE_OBJECT_KEY_TEMPLATE=time.md-v{version}-macOS.zip
+TIME_MD_DOWNLOAD_URL_TEMPLATE=

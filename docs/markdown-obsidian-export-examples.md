@@ -42,7 +42,7 @@ This document shows example outputs from the new Markdown and Obsidian export fo
 
 ---
 
-*⏱️ Exported by [time.md](https://timemd.isolated.tech)*
+*⏱️ Exported by [time.md](https://timemd.app)*
 ```
 
 ## Obsidian Export (with Frontmatter)
@@ -115,7 +115,7 @@ filters: "date_range=2026-02-18..2026-02-25; granularity=day"
   - [[Apps/Slack|Slack]]
   - [[Apps/Figma|Figma]]
 
-*⏱️ Exported by [time.md](https://timemd.isolated.tech)*
+*⏱️ Exported by [time.md](https://timemd.app)*
 ```
 
 ## Features

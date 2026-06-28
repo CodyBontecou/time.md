@@ -1,13 +1,15 @@
-name: Publish to isolated.tech
+name: Publish to timemd.app
 
-# Drops a GitHub Release's .zip asset onto isolated.tech via the @isolatedtech/cli.
+# Drops a GitHub Release's .zip asset onto timemd.app via the @isolatedtech/cli.
 #
 # Setup (per app repo):
 #   1. Register the app once locally:  isolated init
 #   2. In GitHub repo settings add:
 #        Secrets  → ISOLATED_API_KEY         (from: isolated login → copy key)
 #        Secrets  → SPARKLE_ED_PRIVATE_KEY   (base64 of ~/.config/sparkle/ed25519_private.key)
-#        Variables → ISOLATED_APP_SLUG      (optional; defaults to repo name)
+#        Secrets  → CLOUDFLARE_API_TOKEN     (optional; enables R2 ZIP upload for timemd.app downloads)
+#        Variables → CLOUDFLARE_ACCOUNT_ID   (optional; required with CLOUDFLARE_API_TOKEN)
+#        Variables → ISOLATED_APP_SLUG       (optional; defaults to repo name)
 #   3. Attach the built .zip to each GitHub Release (tag format: v1.2.3).
 
 on:
@@ -70,7 +72,26 @@ jobs:
           BUILD=$(python3 -c "import plistlib; print(plistlib.load(open('$PLIST','rb'))['CFBundleVersion'])")
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
 
-      - name: Publish
+      - name: Upload release ZIP to timemd.app R2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "Skipping R2 upload; CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID not configured."
+            exit 0
+          fi
+          ZIP=$(ls release/*.zip | head -n1)
+          VERSION="${{ steps.meta.outputs.version }}"
+          npx wrangler@4 r2 object put "time-md-releases/time.md-v${VERSION}-macOS.zip" \
+            --file "$ZIP" \
+            --content-type application/zip
+          npx wrangler@4 r2 object put "time-md-releases/time.md-latest-macOS.zip" \
+            --file "$ZIP" \
+            --content-type application/zip
+
+      - name: Publish app metadata to timemd.app
         env:
           ISOLATED_API_KEY: ${{ secrets.ISOLATED_API_KEY }}
           SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}

@@ -3,7 +3,7 @@
    Download links point to the signed release; trial and license CTAs create Stripe Checkout sessions through Cloudflare Pages Functions.
    ═══════════════════════════════════════════════ */
 
-const TIME_MD_DOWNLOAD_URL = 'https://github.com/codybontecou/time.md/releases/download/v2.5.0/time.md-v2.5.0-macOS.zip';
+const TIME_MD_DOWNLOAD_URL = 'https://timemd.app/api/download-trial';
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Scroll reveal with IntersectionObserver
@@ -184,7 +184,7 @@ internalLinks.forEach((link) => {
   downloadLinks.forEach((link) => {
     link.href = TIME_MD_DOWNLOAD_URL;
     link.addEventListener('click', () => {
-      setStatus('Opening the signed macOS ZIP from GitHub Releases. Unlock requires a free trial or paid license.');
+      setStatus('Opening the signed macOS ZIP from timemd.app. Unlock requires a free trial or paid license.');
     });
   });
 

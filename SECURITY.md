@@ -52,7 +52,7 @@ time.md does not upload your screen time data. Network access is used for direct
 ### Best Practices
 
 - Keep macOS updated.
-- Install time.md from the official GitHub Releases page or isolated.tech.
+- Install time.md from the official timemd.app website.
 - Review app permissions periodically in System Settings → Privacy & Security.
 - Report suspicious behavior privately via the security contact above.
 

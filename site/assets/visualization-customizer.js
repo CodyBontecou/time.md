@@ -1,0 +1,459 @@
+(function () {
+  var storageKey = "timemd-viz-studio-v1";
+  var app;
+  var store;
+  var resizeTimer = 0;
+
+  var state = {
+    visualization: "overview",
+    colorScheme: "theme",
+    dataFilter: "Core"
+  };
+
+  var visualizations = [
+    viz("overview", "Overview Dashboard", "Core", "Plugin overview block with total time, trend, heatmap, and top apps.", ["overview", "dashboard", "screen time"], { view: "overview", days: 14, limit: 6 }),
+    viz("total-time-stat", "Total Time Stat", "Core", "Single KPI card for total tracked time across the loaded time.md export.", ["stat", "kpi", "total time"], { view: "stat", metric: "total_time", title: "Total screen time" }),
+    viz("peak-day-stat", "Peak Day Stat", "Core", "Single KPI card that surfaces the highest-usage day in the export window.", ["stat", "peak", "daily"], { view: "stat", metric: "peak_day", title: "Peak day" }),
+    viz("trend-chart", "Trend Chart", "Core", "Daily screen-time line chart rendered by the Obsidian plugin chart code.", ["trend", "line chart"], { view: "trend-chart", days: 14, title: "Daily focus trend" }),
+    viz("calendar-heatmap", "Calendar Heatmap", "Core", "Weekday-by-hour heatmap for spotting recurring screen-time rhythms.", ["heatmap", "calendar", "hours"], { view: "heatmap", title: "Weekly activity heatmap" }),
+
+    viz("top-apps", "Top Apps", "Apps", "Ranked app usage bars with duration totals and plugin-native formatting.", ["apps", "bars"], { view: "top-apps", limit: 8, title: "Top apps" }),
+    viz("categories", "Categories", "Apps", "Category usage bars for work, developer tools, communication, and entertainment.", ["categories", "bars"], { view: "categories", limit: 8, title: "Categories" }),
+    viz("recent-sessions", "Recent Sessions", "Sessions", "Recent raw sessions list with app name, start time, and duration.", ["sessions", "details"], { view: "details", limit: 9, title: "Recent sessions" }),
+    viz("projects", "Projects", "Projects", "Project-oriented usage summary powered by the plugin's projects renderer.", ["projects", "categories"], { view: "projects", limit: 8, title: "Projects" }),
+    viz("distribution", "Distribution", "Projects", "Donut-style category distribution with stats, legend, and labels.", ["distribution", "donut"], { view: "distribution", stats: true, legend: true, label: true, title: "Time distribution" }),
+
+    viz("web-history-timeline", "Web History Timeline", "Web", "Browser timeline preview using time.md web history export sections.", ["web", "timeline", "browser history"], { view: "web-history", tab: "timeline", limit: 12, title: "Web history" }),
+    viz("web-history-domains", "Top Domains", "Web", "Domain rollup for visits and estimated duration from the web history renderer.", ["web", "domains"], { view: "web-history", tab: "domains", limit: 8, title: "Top domains" }),
+    viz("web-history-activity", "Web Activity", "Web", "Activity view that groups browser visits into daily and hourly patterns.", ["web", "activity"], { view: "web-history", tab: "activity", title: "Web activity" }),
+
+    viz("report-app", "Report by App", "Reports", "Copy-ready report preview grouped by application.", ["reports", "csv", "apps"], { view: "reports", groupBy: "app", format: "csv", title: "App report" }),
+    viz("report-category", "Report by Category", "Reports", "Copy-ready report preview grouped by time.md category.", ["reports", "categories", "markdown"], { view: "reports", groupBy: "category", format: "markdown", title: "Category report" }),
+    viz("report-day", "Report by Day", "Reports", "Daily report preview for recurring reviews and weekly summaries.", ["reports", "days", "json"], { view: "reports", groupBy: "day", format: "json", title: "Daily report" }),
+
+    viz("input-stats", "Input Stats", "Input", "Keyboard and pointer tracking overview from the input destination export.", ["input", "keyboard", "mouse"], { view: "input-stats", title: "Input stats" }),
+    viz("cursor-heatmap", "Cursor Heatmap", "Input", "Screen-space cursor heatmap rendered from raw pointer bins.", ["input", "cursor", "heatmap"], { view: "cursor-heatmap", height: 380, title: "Cursor heatmap" }),
+    viz("typing-intensity", "Typing Intensity", "Input", "Keystroke intensity chart for understanding writing and coding bursts.", ["input", "typing", "trend"], { view: "typing-intensity", height: 280, title: "Typing intensity" }),
+    viz("top-keys", "Top Keys", "Input", "Most-used key labels from the input tracking export.", ["input", "keys"], { view: "top-keys", limit: 10, title: "Top keys" }),
+    viz("top-words", "Top Words", "Input", "Top typed words rendered with privacy-friendly sample data.", ["input", "words"], { view: "top-words", limit: 10, title: "Top words" }),
+    viz("input-activity", "Input Activity", "Input", "Combined input activity view for keyboard and mouse events.", ["input", "activity"], { view: "input-activity", title: "Input activity" })
+  ];
+
+  var categoryLabels = {
+    all: "All data",
+    Core: "Overview & trends",
+    Apps: "Apps & categories",
+    Sessions: "Sessions",
+    Projects: "Projects",
+    Web: "Web history",
+    Reports: "Reports",
+    Input: "Input tracking"
+  };
+
+  var dataFilterSlugs = {
+    all: "all-time-data",
+    Core: "overview-trends",
+    Apps: "apps-categories",
+    Sessions: "sessions-details",
+    Projects: "projects-distribution",
+    Web: "web-history",
+    Reports: "reports-export",
+    Input: "input-tracking"
+  };
+
+  var colorSchemeSlugs = {
+    theme: "theme-colors",
+    blue: "blue-colors",
+    violet: "violet-colors",
+    emerald: "emerald-colors",
+    amber: "amber-colors",
+    rose: "rose-colors",
+    slate: "slate-colors"
+  };
+
+  var colorSchemeOptions = [
+    palette("theme", "Theme", "Matches the current time.md site theme.", ["var(--color-tertiary)", "#0ea5e9", "#64748b"]),
+    palette("blue", "Blue", "time.md blue for default screen-time views.", ["#3b82f6", "#38bdf8", "#1d4ed8"]),
+    palette("violet", "Violet", "Purple accent for review dashboards.", ["#8b5cf6", "#a78bfa", "#6d28d9"]),
+    palette("emerald", "Emerald", "Green accent for productive sessions.", ["#10b981", "#34d399", "#047857"]),
+    palette("amber", "Amber", "Warm accent for attention reviews.", ["#f59e0b", "#fbbf24", "#b45309"]),
+    palette("rose", "Rose", "High-contrast pink-red accent.", ["#f43f5e", "#fb7185", "#be123c"]),
+    palette("slate", "Slate", "Neutral palette for calm notes.", ["#64748b", "#94a3b8", "#334155"])
+  ];
+
+  var commonOptions = [
+    option("view", "overview, stat, trend-chart, heatmap, top-apps, categories, details, projects, distribution, web-history, reports, input-*", "required", "Selects the plugin renderer for the timemd code block."),
+    option("title", "text", "none", "Adds a heading above non-stat embedded blocks."),
+    option("limit", "number", "renderer default", "Limits rows for app, session, web history, report, and input lists."),
+    option("days", "number", "all days", "Restricts trend and overview charts to the latest N days."),
+    option("date", "YYYY-MM-DD, today, yesterday", "none", "Filters the overview block to a single day when raw sessions are present."),
+    option("height", "pixels", "renderer default", "Controls taller input visualizations such as cursor heatmaps."),
+    option("bare", "true or false", "false", "Removes the default timemd embed wrapper styling for tighter notes.")
+  ];
+
+  var visualizationDocs = {
+    overview: doc("All-in-one dashboard for a time.md export: stats, trend, heatmap, and top apps.", "summary, apps, trend, heatmap, and sessions sections.", [option("sections", "stats, trend, heatmap, apps", "all", "Comma-separated overview sections to include.")]),
+    "total-time-stat": doc("Large single-number KPI for total screen time.", "summary total_seconds, with category/app fallback.", [option("metric", "total_time, top_app, apps_count, days, peak_day", "total_time", "Chooses the stat value.")]),
+    "peak-day-stat": doc("Large single-number KPI for the highest-usage day.", "trend section.", [option("metric", "peak_day", "peak_day", "Chooses peak day output.")]),
+    "trend-chart": doc("Line chart of daily total screen time.", "trend section.", [option("days", "number", "all days", "Shows only the latest N days.")]),
+    "calendar-heatmap": doc("Weekday by hour intensity grid.", "heatmap section.", []),
+    "top-apps": doc("Ranked app usage bars.", "apps section.", [option("limit", "number", "10", "Maximum app rows.")]),
+    categories: doc("Ranked category usage bars.", "categories section.", [option("limit", "number", "10", "Maximum category rows.")]),
+    "recent-sessions": doc("Recent session list for exact app usage periods.", "sessions section.", [option("limit", "number", "10", "Maximum session rows.")]),
+    projects: doc("Project-style summary based on categorized time.", "categories, sessions, and trend sections.", [option("limit", "number", "renderer default", "Limits project/category rows.")]),
+    distribution: doc("Category distribution with optional stats, legend, and labels.", "categories section.", [option("stats", "true or false", "false", "Shows summary numbers."), option("legend", "true or false", "false", "Shows category legend."), option("label", "true or false", "false", "Shows labels around the chart.")]),
+    "web-history-timeline": doc("Recent browser visits timeline.", "browsing_history section.", [option("tab", "timeline, domains, activity", "timeline", "Selects the web history tab."), option("browser", "browser name", "All", "Filters to one browser.")]),
+    "web-history-domains": doc("Top domains by visit count and duration.", "top_domains and browsing_history sections.", [option("limit", "number", "all", "Limits domain rows.")]),
+    "web-history-activity": doc("Browser activity patterns over time.", "browsing_history section.", []),
+    "report-app": doc("Export-ready report grouped by app.", "apps section.", [option("groupBy", "app, category, day", "app", "Report grouping."), option("format", "csv, json, markdown", "csv", "Displayed copy format.")]),
+    "report-category": doc("Export-ready report grouped by category.", "categories section.", [option("groupBy", "app, category, day", "category", "Report grouping."), option("format", "csv, json, markdown", "markdown", "Displayed copy format.")]),
+    "report-day": doc("Export-ready report grouped by day.", "trend section.", [option("groupBy", "app, category, day", "day", "Report grouping."), option("format", "csv, json, markdown", "json", "Displayed copy format.")]),
+    "input-stats": doc("Input tracking overview cards.", "input typing, key, word, cursor, and mouse sections.", []),
+    "cursor-heatmap": doc("Cursor position heatmap with optional clicks.", "input_cursor_heatmap and input_raw_mouse_events sections.", [option("height", "pixels", "420", "Rendered heatmap height.")]),
+    "typing-intensity": doc("Timeline of keystroke bursts.", "input_typing_intensity section.", [option("height", "pixels", "240", "Rendered chart height.")]),
+    "top-keys": doc("Most-used keys.", "input_top_keys section.", [option("limit", "number", "10", "Maximum key rows.")]),
+    "top-words": doc("Most-used words.", "input_top_words section.", [option("limit", "number", "10", "Maximum word rows.")]),
+    "input-activity": doc("Combined input event activity view.", "input_raw_keystrokes and input_raw_mouse_events sections.", [])
+  };
+
+  function viz(id, label, category, description, tags, config) {
+    return { id: id, label: label, category: category, renderer: "html", description: description, tags: tags, config: config };
+  }
+
+  function option(name, values, defaultValue, description) {
+    return { name: name, values: values, defaultValue: defaultValue, description: description };
+  }
+
+  function doc(summary, data, options) {
+    return { summary: summary, data: data, options: options || [] };
+  }
+
+  function palette(id, label, description, colors) {
+    return { id: id, label: label, description: description, colors: colors };
+  }
+
+  function sampleReport() {
+    var days = [];
+    var start = new Date("2026-06-15T00:00:00");
+    for (var i = 0; i < 14; i += 1) {
+      var d = new Date(start);
+      d.setDate(start.getDate() + i);
+      days.push(d.toISOString().slice(0, 10));
+    }
+    var appNames = ["Xcode", "Obsidian", "Safari", "Terminal", "Figma", "Slack", "Mail", "Messages", "Linear", "Arc"];
+    var categories = ["Developer Tools", "Productivity", "Web Browsing", "Communication", "Design", "Business", "Utilities"];
+    var apps = appNames.map(function (name, i) {
+      return { app_name: name, total_seconds: [39840, 32400, 29160, 25200, 17820, 14400, 9480, 7320, 6900, 5400][i], session_count: [42, 35, 68, 31, 18, 55, 37, 44, 21, 19][i] };
+    });
+    var cats = categories.map(function (name, i) {
+      return { category: name, total_seconds: [70840, 39400, 29160, 21720, 17820, 6900, 4200][i] };
+    });
+    var trend = days.map(function (day, i) {
+      return { date: day, total_seconds: Math.round((4.2 + Math.sin(i / 1.7) * 1.1 + (i % 4) * 0.32) * 3600) };
+    });
+    var heatmap = [];
+    for (var weekday = 1; weekday <= 7; weekday += 1) {
+      for (var hour = 7; hour <= 23; hour += 1) {
+        var focus = hour >= 9 && hour <= 17 ? 1 : 0.35;
+        var evening = hour >= 20 ? 0.52 : 0;
+        var weekend = weekday >= 6 ? 0.55 : 1;
+        var total = Math.round((focus + evening) * weekend * (900 + ((weekday * hour) % 7) * 190));
+        if (total > 240) heatmap.push({ weekday: weekday, hour: hour, total_seconds: total });
+      }
+    }
+    var sessions = [];
+    for (var s = 0; s < 28; s += 1) {
+      var day = days[days.length - 1 - (s % days.length)];
+      var hourBase = 9 + (s % 9);
+      var appName = appNames[s % appNames.length];
+      sessions.push({
+        app_name: appName,
+        start_time: day + "T" + String(hourBase).padStart(2, "0") + ":" + String((s * 7) % 60).padStart(2, "0") + ":00",
+        end_time: day + "T" + String(hourBase + 1).padStart(2, "0") + ":" + String((s * 7 + 24) % 60).padStart(2, "0") + ":00",
+        duration_seconds: 1300 + (s % 6) * 520
+      });
+    }
+    var domains = [
+      ["developer.apple.com", 34, 6120], ["github.com", 52, 9180], ["obsidian.md", 19, 3840],
+      ["linear.app", 28, 4560], ["vercel.com", 16, 3300], ["news.ycombinator.com", 22, 2760],
+      ["figma.com", 14, 4920], ["docs.stripe.com", 9, 2100]
+    ];
+    var visits = [];
+    domains.forEach(function (domain, i) {
+      for (var v = 0; v < Math.min(7, domain[1]); v += 1) {
+        var day = days[(i + v) % days.length];
+        visits.push({ visit_time: day + "T" + String(8 + ((i + v) % 12)).padStart(2, "0") + ":" + String((i * 11 + v * 5) % 60).padStart(2, "0") + ":00", url: "https://" + domain[0] + "/", title: domain[0].split(".")[0] + " docs", domain: domain[0], browser: i % 2 ? "Safari" : "Arc" });
+      }
+    });
+    var inputIntensity = [];
+    for (var k = 0; k < 36; k += 1) inputIntensity.push({ timestamp: days[Math.floor(k / 3) % days.length] + "T" + String(9 + (k % 10)).padStart(2, "0") + ":00:00", keystrokes: 80 + ((k * 47) % 420) });
+    var cursorBins = [];
+    for (var x = 0; x < 24; x += 1) {
+      for (var y = 0; y < 14; y += 1) {
+        var dx = x - 12;
+        var dy = y - 7;
+        var samples = Math.max(0, Math.round(120 - (dx * dx + dy * dy) * 2 + ((x * y) % 17) * 3));
+        if (samples > 8) cursorBins.push({ screen_id: 1, bin_x: x, bin_y: y, samples: samples });
+      }
+    }
+    var mouseEvents = cursorBins.slice(0, 80).map(function (bin, i) {
+      return { timestamp: days[i % days.length] + "T12:" + String(i % 60).padStart(2, "0") + ":00", bundle_id: "com.apple.Safari", app_name: "Safari", kind: i % 5, button: 0, x: bin.bin_x * 64, y: bin.bin_y * 54, screen_id: 1, scroll_dx: 0, scroll_dy: i % 3 ? 0 : -12 };
+    });
+    var rawKeys = inputIntensity.map(function (point, i) { return { timestamp: point.timestamp, bundle_id: "md.obsidian", app_name: "Obsidian", key_code: 4 + (i % 20), modifiers: i % 4, char: "time"[i % 4], is_word_boundary: i % 5 === 0 ? 1 : 0, secure_input: 0 }; });
+
+    function section(name, displayName, headers, rows) { return { name: name, displayName: displayName, headers: headers, rows: rows }; }
+    return {
+      sourcePath: "sample/time.md-export.json",
+      sourceFormat: "json",
+      metadata: { title: "time.md sample export", dateRangeStart: days[0], dateRangeEnd: days[days.length - 1] },
+      sections: [
+        section("summary", "Summary", ["metric", "value"], [{ metric: "total_seconds", value: apps.reduce(function (sum, a) { return sum + a.total_seconds; }, 0) }]),
+        section("apps", "Top Apps", ["app_name", "total_seconds", "session_count"], apps),
+        section("categories", "Categories", ["category", "total_seconds"], cats),
+        section("trend", "Trend", ["date", "total_seconds"], trend),
+        section("heatmap", "Heatmap", ["weekday", "hour", "total_seconds"], heatmap),
+        section("sessions", "Sessions", ["app_name", "start_time", "end_time", "duration_seconds"], sessions),
+        section("browsing_history", "Browsing History", ["visit_time", "url", "title", "domain", "browser"], visits),
+        section("top_domains", "Top Domains", ["domain", "visit_count", "total_duration_seconds", "last_visit_time"], domains.map(function (d, i) { return { domain: d[0], visit_count: d[1], total_duration_seconds: d[2], last_visit_time: days[days.length - 1 - (i % 5)] + "T18:00:00" }; })),
+        section("input_typing_intensity", "Typing Intensity", ["timestamp", "keystrokes"], inputIntensity),
+        section("input_cursor_heatmap", "Cursor Heatmap", ["screen_id", "bin_x", "bin_y", "samples"], cursorBins),
+        section("input_top_keys", "Top Keys", ["key_code", "key_label", "count"], ["⌘", "Space", "E", "T", "I", "Return", "S", "A", "Backspace", "⇧"].map(function (key, i) { return { key_code: i + 1, key_label: key, count: 900 - i * 67 }; })),
+        section("input_top_words", "Top Words", ["word", "count"], ["project", "focus", "review", "today", "screen", "time", "build", "ship", "notes", "deep"].map(function (word, i) { return { word: word, count: 84 - i * 6 }; })),
+        section("input_raw_keystrokes", "Raw Keystrokes", ["timestamp", "bundle_id", "app_name", "key_code", "modifiers", "char", "is_word_boundary", "secure_input"], rawKeys),
+        section("input_raw_mouse_events", "Raw Mouse Events", ["timestamp", "bundle_id", "app_name", "kind", "button", "x", "y", "screen_id", "scroll_dx", "scroll_dy"], mouseEvents)
+      ]
+    };
+  }
+
+  function installObsidianDomHelpers() {
+    window.activeWindow = window;
+    window.activeDocument = document;
+    function applyCreateOptions(el, options) {
+      if (!options) return;
+      if (typeof options === "string") { el.className = options; return; }
+      if (options.cls) el.className = Array.isArray(options.cls) ? options.cls.join(" ") : options.cls;
+      if (options.text !== undefined) el.textContent = String(options.text);
+      if (options.attr) Object.keys(options.attr).forEach(function (key) { el.setAttribute(key, String(options.attr[key])); });
+    }
+    HTMLElement.prototype.empty = HTMLElement.prototype.empty || function () { this.replaceChildren(); };
+    HTMLElement.prototype.createDiv = HTMLElement.prototype.createDiv || function (options) { var el = document.createElement("div"); applyCreateOptions(el, options); this.appendChild(el); return el; };
+    HTMLElement.prototype.createSpan = HTMLElement.prototype.createSpan || function (options) { var el = document.createElement("span"); applyCreateOptions(el, options); this.appendChild(el); return el; };
+    HTMLElement.prototype.createEl = HTMLElement.prototype.createEl || function (tag, options) { var el = document.createElement(tag); applyCreateOptions(el, options); this.appendChild(el); return el; };
+    HTMLElement.prototype.addClass = HTMLElement.prototype.addClass || function (className) { String(className || "").split(/\s+/).filter(Boolean).forEach(this.classList.add.bind(this.classList)); };
+    HTMLElement.prototype.removeClass = HTMLElement.prototype.removeClass || function (className) { String(className || "").split(/\s+/).filter(Boolean).forEach(this.classList.remove.bind(this.classList)); };
+  }
+
+  function findViz(id) { return visualizations.find(function (item) { return item.id === id; }) || visualizations[0]; }
+  function filteredVisualizations() { return state.dataFilter === "all" ? visualizations : visualizations.filter(function (item) { return item.category === state.dataFilter; }); }
+  function slugToKey(slugs, slug) { return Object.keys(slugs).find(function (key) { return slugs[key] === slug; }); }
+
+  function readRouteState() {
+    var parts = window.location.pathname.split("/").filter(Boolean);
+    var idx = parts.indexOf("visualizations");
+    if (idx === -1 || parts.length <= idx + 1) return;
+    var dataFilter = slugToKey(dataFilterSlugs, parts[idx + 1]);
+    var vizId = parts[idx + 2];
+    var color = slugToKey(colorSchemeSlugs, parts[idx + 3]);
+    if (dataFilter) state.dataFilter = dataFilter;
+    if (vizId && findViz(vizId)) state.visualization = vizId;
+    if (color) state.colorScheme = color;
+  }
+
+  function saveState() {
+    try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_error) {}
+  }
+
+  function loadState() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+      if (saved && typeof saved === "object") Object.assign(state, saved);
+    } catch (_error) {}
+    readRouteState();
+  }
+
+  function pagePath(vizItem, dataFilter, colorScheme) {
+    return "/visualizations/" + dataFilterSlugs[dataFilter] + "/" + vizItem.id + "/" + colorSchemeSlugs[colorScheme] + "/";
+  }
+
+  function syncRoute(vizItem) {
+    if (!history.replaceState) return;
+    var next = pagePath(vizItem, state.dataFilter, state.colorScheme);
+    if (window.location.pathname !== next) history.replaceState(null, "", next);
+  }
+
+  function syncControls() {
+    app.dataFilter.value = state.dataFilter;
+    app.colorScheme.value = state.colorScheme;
+    fillVizSelect();
+    app.vizSelect.value = state.visualization;
+    app.themeLabel.textContent = colorSchemeOptions.find(function (p) { return p.id === state.colorScheme; })?.label || "Theme";
+    Array.from(app.themeOptions.querySelectorAll("button")).forEach(function (button) { button.setAttribute("aria-pressed", String(button.dataset.palette === state.colorScheme)); });
+  }
+
+  function fillVizSelect() {
+    var selected = state.visualization;
+    var items = filteredVisualizations();
+    if (!items.some(function (item) { return item.id === selected; })) {
+      selected = items[0]?.id || visualizations[0].id;
+      state.visualization = selected;
+    }
+    app.vizSelect.innerHTML = "";
+    items.forEach(function (item) {
+      var optionEl = document.createElement("option");
+      optionEl.value = item.id;
+      optionEl.textContent = item.label;
+      app.vizSelect.appendChild(optionEl);
+    });
+  }
+
+  function renderThemePicker() {
+    app.themeOptions.innerHTML = "";
+    colorSchemeOptions.forEach(function (item) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "theme-palette-button";
+      button.dataset.palette = item.id;
+      button.title = item.description;
+      button.setAttribute("aria-label", item.label + " palette");
+      button.innerHTML = '<span class="theme-palette-swatch" aria-hidden="true"><span></span><span></span><span></span></span>';
+      button.style.setProperty("--palette-accent", item.colors[0]);
+      button.style.setProperty("--palette-secondary", item.colors[1]);
+      button.style.setProperty("--palette-danger", item.colors[2]);
+      button.addEventListener("click", function () {
+        state.colorScheme = item.id;
+        render();
+      });
+      app.themeOptions.appendChild(button);
+    });
+  }
+
+  function configToBlock(config) {
+    var preferred = ["view", "metric", "title", "sections", "days", "date", "limit", "height", "tab", "browser", "groupBy", "format", "stats", "legend", "label", "bare"];
+    var keys = preferred.filter(function (key) { return config[key] !== undefined; });
+    Object.keys(config).forEach(function (key) { if (!keys.includes(key)) keys.push(key); });
+    return "```timemd\n" + keys.map(function (key) { return key + ": " + config[key]; }).join("\n") + "\n```";
+  }
+
+  function renderDocs(vizItem) {
+    var docs = visualizationDocs[vizItem.id] || doc(vizItem.description, "The selected time.md export sections.", []);
+    var options = commonOptions.concat(docs.options || []);
+    app.docs.innerHTML = "";
+    var header = document.createElement("div");
+    header.className = "docs-header";
+    header.innerHTML = '<span class="eyebrow">timemd code block docs</span><h3>' + escapeHtml(vizItem.label) + ' <code>' + escapeHtml(vizItem.config.view) + '</code></h3><p>' + escapeHtml(docs.summary) + '</p>';
+    app.docs.appendChild(header);
+    var meta = document.createElement("div");
+    meta.className = "docs-meta";
+    meta.innerHTML = '<div><span>Data source</span><strong>' + escapeHtml(docs.data) + '</strong></div><div><span>Category</span><strong>' + escapeHtml(categoryLabels[vizItem.category] || vizItem.category) + '</strong></div><div><span>Plugin view</span><strong>' + escapeHtml(vizItem.config.view) + '</strong></div><div><span>Palette</span><strong>' + escapeHtml(state.colorScheme) + '</strong></div>';
+    app.docs.appendChild(meta);
+    var section = document.createElement("section");
+    section.className = "docs-section";
+    section.innerHTML = '<h4>Supported block options</h4><div class="docs-table-wrap"><table class="docs-options"><thead><tr><th>Option</th><th>Values</th><th>Default</th><th>Description</th></tr></thead><tbody>' + options.map(function (opt) {
+      return '<tr><th><code>' + escapeHtml(opt.name) + '</code></th><td>' + escapeHtml(opt.values) + '</td><td>' + escapeHtml(opt.defaultValue) + '</td><td>' + escapeHtml(opt.description) + '</td></tr>';
+    }).join("") + '</tbody></table></div>';
+    app.docs.appendChild(section);
+  }
+
+  function renderStats(vizItem) {
+    app.stats.innerHTML = "";
+    var stats = [
+      ["Plugin source", "obsidian-timemd"],
+      ["Embed view", vizItem.config.view],
+      ["Sample range", "14 days"]
+    ];
+    stats.forEach(function (item) {
+      var box = document.createElement("div");
+      box.className = "timemd-stat-box";
+      box.innerHTML = '<div class="stat-value">' + escapeHtml(item[1]) + '</div><div class="stat-label">' + escapeHtml(item[0]) + '</div>';
+      app.stats.appendChild(box);
+    });
+  }
+
+  function applyPalette() {
+    document.body.dataset.vizPalette = state.colorScheme;
+    if (state.colorScheme === "blue") {
+      document.body.style.setProperty("--timemd-accent", "#3b82f6");
+      document.body.style.setProperty("--timemd-heatmap-rgb", "59, 130, 246");
+    } else if (state.colorScheme === "theme") {
+      document.body.style.removeProperty("--timemd-accent");
+      document.body.style.removeProperty("--timemd-heatmap-rgb");
+    }
+  }
+
+  function render() {
+    var plugin = window.TimeMdPluginVisualizations;
+    if (!plugin) return;
+    var vizItem = findViz(state.visualization);
+    state.visualization = vizItem.id;
+    saveState();
+    syncControls();
+    syncRoute(vizItem);
+    applyPalette();
+
+    app.currentCategory.textContent = categoryLabels[vizItem.category] || vizItem.category;
+    app.currentTitle.textContent = vizItem.label;
+    app.currentDescription.textContent = vizItem.description;
+    app.codeLabel.textContent = vizItem.id;
+    app.code.textContent = configToBlock(vizItem.config);
+    app.html.hidden = false;
+    app.html.innerHTML = "";
+    app.canvas.hidden = true;
+    app.error.hidden = true;
+    app.stage.classList.add("is-html-stage");
+
+    try {
+      var mount = document.createElement("div");
+      mount.className = "timemd-website-preview";
+      app.html.appendChild(mount);
+      store = store || plugin.createStore(sampleReport());
+      plugin.renderEmbed(mount, store, Object.assign({}, vizItem.config));
+    } catch (error) {
+      app.error.hidden = false;
+      app.error.textContent = error && error.stack ? error.stack : String(error);
+      console.error(error);
+    }
+
+    renderDocs(vizItem);
+    renderStats(vizItem);
+    app.reportIssue.href = "mailto:cody@isolated.tech?subject=" + encodeURIComponent("time.md visualization issue: " + vizItem.id) + "&body=" + encodeURIComponent("Visualization: " + vizItem.id + "\nView: " + vizItem.config.view + "\nPalette: " + state.colorScheme + "\nURL: " + location.href + "\n\nWhat looks off?\n");
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>'"]/g, function (char) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[char]; });
+  }
+
+  function boot() {
+    installObsidianDomHelpers();
+    app = {
+      root: document.querySelector("[data-viz-app]"),
+      currentCategory: document.querySelector("[data-current-category]"),
+      currentTitle: document.querySelector("[data-current-title]"),
+      currentDescription: document.querySelector("[data-current-description]"),
+      dataFilter: document.querySelector("[data-viz-data-filter]"),
+      vizSelect: document.querySelector("[data-viz-select]"),
+      colorScheme: document.querySelector("[data-viz-color-scheme]"),
+      themeOptions: document.querySelector("[data-viz-theme-options]"),
+      themeLabel: document.querySelector("[data-viz-theme-label]"),
+      stage: document.querySelector("[data-stage]"),
+      canvas: document.querySelector("[data-viz-canvas]"),
+      html: document.querySelector("[data-viz-html]"),
+      error: document.querySelector("[data-render-error]"),
+      stats: document.querySelector("[data-viz-stats]"),
+      docs: document.querySelector("[data-viz-docs]"),
+      code: document.querySelector("[data-viz-code]"),
+      codeLabel: document.querySelector("[data-code-label]"),
+      reportIssue: document.querySelector("[data-report-issue]")
+    };
+    if (!app.root) return;
+    loadState();
+    renderThemePicker();
+    app.dataFilter.addEventListener("change", function () { state.dataFilter = app.dataFilter.value; render(); });
+    app.vizSelect.addEventListener("change", function () { state.visualization = app.vizSelect.value; render(); });
+    app.colorScheme.addEventListener("change", function () { state.colorScheme = app.colorScheme.value; render(); });
+    window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 160); });
+    render();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
+  else boot();
+})();

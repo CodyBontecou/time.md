@@ -13,7 +13,7 @@ help:
 	@echo "  make uninstall-cli Remove timemd-mcp from ~/.local/bin"
 	@echo "  make clean         Clean build artifacts"
 	@echo ""
-	@echo "Release (Sparkle / GitHub Releases):"
+	@echo "Release (Sparkle / timemd.app):"
 	@echo "  make release-mac   Build, notarize, and ZIP for Sparkle release"
 	@echo "  make sign-update   Sign release ZIP for Sparkle auto-updates"
 	@echo "  make appcast-template  Show appcast.xml entry template"
@@ -187,8 +187,8 @@ release-mac:
 	@echo "Next steps:"
 	@echo "  1. Run 'make sign-update' to get the Sparkle signature"
 	@echo "  2. Update appcast.xml with the signature and file size"
-	@echo "  3. Create a GitHub release and upload the ZIP"
-	@echo "  4. Push appcast.xml to main branch"
+	@echo "  3. Create a GitHub release and upload the ZIP to trigger timemd.app publishing"
+	@echo "  4. Copy appcast.xml to site/appcast.xml, then deploy timemd.app"
 
 # Show appcast.xml template for new release
 appcast-template:
@@ -210,7 +210,7 @@ appcast-template:
 	@echo "                ]]>"
 	@echo "            </description>"
 	@echo "            <enclosure"
-	@echo "                url=\"https://github.com/codybontecou/time.md/releases/download/v$(VERSION)/time.md-v$(VERSION)-macOS.zip\""
+	@echo "                url=\"https://timemd.app/api/download-version?version=$(VERSION)\""
 	@echo "                length=\"$$(stat -f%z time.md-v$(VERSION)-macOS.zip 2>/dev/null || echo 'FILE_SIZE_BYTES')\""
 	@echo "                type=\"application/octet-stream\""
 	@echo "                sparkle:edSignature=\"YOUR_SIGNATURE_HERE\""

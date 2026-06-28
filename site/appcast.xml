@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <channel>
+        <title>time.md Updates</title>
+        <link>https://timemd.app</link>
+        <description>time.md macOS App Updates</description>
+        <language>en</language>
+
+        <item>
+            <title>Version 3.0.0</title>
+            <pubDate>Sun, 28 Jun 2026 16:34:16 +0000</pubDate>
+            <sparkle:version>30</sparkle:version>
+            <sparkle:shortVersionString>3.0.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>
+                <![CDATA[
+                    <h2>What's New in 3.0.0</h2>
+                    <h3>timemd.app distribution</h3>
+                    <ul>
+                        <li>Direct downloads and Sparkle update metadata now use the canonical timemd.app distribution path</li>
+                        <li>The appcast is served from timemd.app and points update assets through versioned timemd.app download URLs</li>
+                    </ul>
+                    <h3>Export controls and license clarity</h3>
+                    <ul>
+                        <li>Configurable base filenames for manual exports and Live Auto-Export files</li>
+                        <li>Live Auto-Export can be disabled while keeping the local JSON snapshot</li>
+                        <li>Live Auto-Export now honors the full selected section set, including Extensive exports with raw input sections</li>
+                        <li>Clearer one-time desktop license, free trial, and local-only data positioning</li>
+                    </ul>
+                ]]>
+            </description>
+            <enclosure
+                url="https://timemd.app/api/download-version?version=3.0.0"
+                length="25201131"
+                type="application/octet-stream"
+                sparkle:edSignature="Mec9WSQS6o3fha5JbvsfOmF/lQi7vApikh6iZazrOR4vnPmi0vYNLf/fGv2Yuk8UtvmJbQ7gmIgrq6/hRtSIDQ=="
+            />
+        </item>
+
+        <item>
+            <title>Version 2.5.0</title>
+            <pubDate>Fri, 15 May 2026 18:01:06 +0000</pubDate>
+            <sparkle:version>21</sparkle:version>
+            <sparkle:shortVersionString>2.5.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>
+                <![CDATA[
+                    <h2>What's New in 2.5.0</h2>
+                    <h3>Browser history and automation improvements</h3>
+                    <ul>
+                        <li>Firefox web history support, including standard local Firefox profile databases</li>
+                        <li>Automatic local screen-time snapshots refreshed without running an export</li>
+                        <li>Live formatted auto-export that follows your last selected export format, sections, and relative date range</li>
+                        <li>Global MCP server on/off switch in Settings</li>
+                    </ul>
+                    <h3>More direct web-history access</h3>
+                    <p>Web History now reads browser history databases directly again for direct-distribution builds, removing per-browser Apple Events prompts when Safari, Chrome, Firefox, Arc, Brave, or Edge becomes active.</p>
+                ]]>
+            </description>
+            <enclosure
+                url="https://timemd.app/api/download-version?version=2.5.0"
+                length="10902110"
+                type="application/octet-stream"
+                sparkle:edSignature="8/Z/5r8fKEd6Pq06x5SWfdFjS/0Ow+Rg8ushH/j6e4W2xO0d0odfMm1BIiU6Ya+Wqy9cdMVPhfkoAUJY7/11Cg=="
+            />
+        </item>
+
+        <item>
+            <title>Version 2.4.0</title>
+            <pubDate>Wed, 06 May 2026 12:44:22 +0000</pubDate>
+            <sparkle:version>20</sparkle:version>
+            <sparkle:shortVersionString>2.4.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>
+                <![CDATA[
+                    <h2>What's New in 2.4.0</h2>
+                    <h3>In-app auto-updates are here</h3>
+                    <ul>
+                        <li>Sparkle is now integrated into the app — future updates download and install in place</li>
+                        <li>New "Check for Updates…" item in the time.md menu</li>
+                        <li>Updates are signed with an ED25519 key and verified before installation</li>
+                    </ul>
+                    <p>This is the first release with Sparkle linked. Once you're on 2.4.0, every later release will be offered to you automatically.</p>
+                ]]>
+            </description>
+            <enclosure
+                url="https://timemd.app/api/download-version?version=2.4.0"
+                length="10563417"
+                type="application/octet-stream"
+                sparkle:edSignature="IICpcg/MUKtvRJk+3QlcBG6tsasx8rDJVy1NxNSIqbh6HpAk9Xx/AYa8MAQhJ9eY85sPpfGVkBfjGfLM0BxWCQ=="
+            />
+        </item>
+
+        <item>
+            <title>Version 2.2.0</title>
+            <pubDate>Tue, 05 May 2026 18:37:00 +0000</pubDate>
+            <sparkle:version>18</sparkle:version>
+            <sparkle:shortVersionString>2.2.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>
+                <![CDATA[
+                    <h2>What's New in 2.2.0</h2>
+                    <h3>time.md is now free</h3>
+                    <ul>
+                        <li>All paywall and subscription functionality has been removed</li>
+                        <li>No purchase, account, or trial required</li>
+                    </ul>
+                    <h3>Direct distribution</h3>
+                    <ul>
+                        <li>The app is no longer published to the Mac App Store</li>
+                        <li>Releases are notarized and distributed through timemd.app</li>
+                        <li>Auto-updates continue to be delivered through Sparkle</li>
+                    </ul>
+                    <h3>Why</h3>
+                    <p>The Mac App Store sandbox prevents reading other apps' history files, so web-history tracking can't ship through the store. Going direct lets us keep that feature and drop the paywall in the same release.</p>
+                ]]>
+            </description>
+            <enclosure
+                url="https://timemd.app/api/download-version?version=2.2.0"
+                length="9254133"
+                type="application/octet-stream"
+                sparkle:edSignature="wmUzSXX5gvs1NWD6ypc0A28DQP7wUi6gVFAALV46ht8YOAXroXACasBsHwIhKKd+vrriO9qUKJEj4Ws9khLGCA=="
+            />
+        </item>
+
+    </channel>
+</rss>

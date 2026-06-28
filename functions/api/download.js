@@ -32,8 +32,7 @@ export async function onRequestGet({ request, env }) {
       return new Response(object.body, { headers });
     }
 
-    const fallbackUrl = readEnv(env, 'TIME_MD_DOWNLOAD_URL', 'https://github.com/codybontecou/time.md/releases/latest');
-    return Response.redirect(fallbackUrl, 302);
+    return Response.redirect('https://github.com/codybontecou/time.md/releases/latest', 302);
   } catch (error) {
     console.error('Paid download error:', error);
     return jsonError(error.message || 'Unable to prepare download.', error.status || 500);

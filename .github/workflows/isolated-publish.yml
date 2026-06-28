@@ -1,16 +1,18 @@
 name: Publish to timemd.app
 
-# Drops a GitHub Release's .zip asset onto timemd.app via the @isolatedtech/cli.
+# Publishes a GitHub Release .zip asset to the timemd.app R2 release bucket.
 #
 # Setup (per app repo):
-#   1. Register the app once locally:  isolated init
-#   2. In GitHub repo settings add:
-#        Secrets  → ISOLATED_API_KEY         (from: isolated login → copy key)
-#        Secrets  → SPARKLE_ED_PRIVATE_KEY   (base64 of ~/.config/sparkle/ed25519_private.key)
-#        Secrets  → CLOUDFLARE_API_TOKEN     (optional; enables R2 ZIP upload for timemd.app downloads)
-#        Variables → CLOUDFLARE_ACCOUNT_ID   (optional; required with CLOUDFLARE_API_TOKEN)
-#        Variables → ISOLATED_APP_SLUG       (optional; defaults to repo name)
-#   3. Attach the built .zip to each GitHub Release (tag format: v1.2.3).
+#   1. In GitHub repo settings add:
+#        Secrets   → CLOUDFLARE_API_TOKEN    (R2 object edit permission)
+#        Variables → CLOUDFLARE_ACCOUNT_ID   (Cloudflare account id)
+#   2. Attach the built .zip to each GitHub Release (tag format: v1.2.3).
+#
+# Optional legacy metadata publish:
+#        Variables → ISOLATED_PUBLISH_ENABLED=true
+#        Variables → ISOLATED_APP_SLUG       (defaults to repo name)
+#        Secrets   → ISOLATED_API_KEY        (from: isolated login → copy key)
+#        Secrets   → SPARKLE_ED_PRIVATE_KEY  (base64 of ~/.config/sparkle/ed25519_private.key)
 
 on:
   release:
@@ -30,9 +32,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
-
-      - name: Install @isolatedtech/cli
-        run: npm install -g @isolatedtech/cli
 
       - name: Resolve release metadata
         id: meta
@@ -79,8 +78,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
-            echo "Skipping R2 upload; CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID not configured."
-            exit 0
+            echo "::error::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are required for timemd.app R2 release uploads."
+            exit 1
           fi
           ZIP=$(ls release/*.zip | head -n1)
           VERSION="${{ steps.meta.outputs.version }}"
@@ -91,12 +90,14 @@ jobs:
             --file "$ZIP" \
             --content-type application/zip
 
-      - name: Publish app metadata to timemd.app
+      - name: Publish legacy app metadata
+        if: ${{ vars.ISOLATED_PUBLISH_ENABLED == 'true' }}
         env:
           ISOLATED_API_KEY: ${{ secrets.ISOLATED_API_KEY }}
           SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
         run: |
           set -euo pipefail
+          npm install -g @isolatedtech/cli
           ZIP=$(ls release/*.zip | head -n1)
           SLUG="${{ vars.ISOLATED_APP_SLUG }}"
           SLUG="${SLUG:-${{ github.event.repository.name }}}"

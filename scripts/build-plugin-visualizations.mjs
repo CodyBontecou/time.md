@@ -12,6 +12,7 @@ const defaultPluginRepo = "/Users/codybontecou/projects/obsidian-plugin-hub/obsi
 const pluginRepo = path.resolve(process.env.TIMEMD_OBSIDIAN_PLUGIN_REPO || defaultPluginRepo);
 const pluginSrc = path.join(pluginRepo, "src");
 const outfile = path.join(siteRoot, "assets", "timemd-plugin-visualizations.js");
+const stylesOutfile = path.join(siteRoot, "assets", "timemd-plugin-styles.css");
 
 async function assertFile(file) {
   try {
@@ -42,6 +43,7 @@ async function loadEsbuild() {
 await assertFile(path.join(pluginSrc, "embed.ts"));
 await assertFile(path.join(pluginSrc, "store.ts"));
 await assertFile(path.join(pluginSrc, "charts.ts"));
+await assertFile(path.join(pluginRepo, "styles.css"));
 
 await fs.mkdir(path.dirname(outfile), { recursive: true });
 const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "timemd-viz-bundle-"));
@@ -151,6 +153,9 @@ await esbuild.build({
   }],
 });
 
+await fs.copyFile(path.join(pluginRepo, "styles.css"), stylesOutfile);
+
 await fs.rm(tmpDir, { recursive: true, force: true });
 console.log(`Bundled plugin visualizations from ${pluginRepo}`);
 console.log(`Wrote ${path.relative(projectRoot, outfile)}`);
+console.log(`Wrote ${path.relative(projectRoot, stylesOutfile)}`);

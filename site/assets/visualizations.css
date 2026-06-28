@@ -458,10 +458,6 @@ body {
 .html-preview { width: min(980px, 100%); min-height: 320px; }
 .html-preview .timemd-embed { width: 100%; }
 .code-panel { display: block; }
-.timemd-viz-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); border-top: 1px solid var(--color-gray-alpha-200); padding: var(--space-4); }
-.timemd-stat-box { border: 1px solid var(--color-gray-alpha-200); border-radius: var(--radius-sm); padding: var(--space-3); background: var(--color-gray-alpha-100); }
-.timemd-stat-box .stat-value { color: var(--color-primary); font-family: var(--font-mono); font-size: 20px; font-weight: 600; letter-spacing: -0.04em; line-height: 26px; }
-.timemd-stat-box .stat-label { margin-top: var(--space-1); color: var(--color-secondary); font-size: 12px; line-height: 16px; }
 .report-issue p { max-width: 720px; }
 .timemd-embed svg { max-width: 100%; height: auto; }
 .timemd-embed .timemd-history, .timemd-embed .timemd-reports, .timemd-embed .timemd-input { width: 100%; }
@@ -507,21 +503,6 @@ body {
   }
   .canvas-shell { overflow-x: hidden; }
   .html-preview { width: 100%; min-height: 0; padding: var(--space-2); }
-  .timemd-viz-stats {
-    display: flex;
-    grid-template-columns: none;
-    gap: var(--space-2);
-    overflow-x: auto;
-    padding: var(--space-2);
-    scroll-snap-type: x proximity;
-  }
-  .timemd-stat-box {
-    min-width: 136px;
-    padding: var(--space-2);
-    scroll-snap-align: start;
-  }
-  .timemd-stat-box .stat-value { font-size: 16px; line-height: 20px; overflow-wrap: anywhere; }
-  .timemd-stat-box .stat-label { font-size: 11px; line-height: 14px; }
   .code-panel { display: none; }
   .docs-options { min-width: 0; }
   .docs-options thead { display: none; }

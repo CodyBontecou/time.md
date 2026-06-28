@@ -361,21 +361,6 @@
     app.docs.appendChild(section);
   }
 
-  function renderStats(vizItem) {
-    app.stats.innerHTML = "";
-    var stats = [
-      ["Plugin source", "obsidian-timemd"],
-      ["Embed view", vizItem.config.view],
-      ["Sample range", "14 days"]
-    ];
-    stats.forEach(function (item) {
-      var box = document.createElement("div");
-      box.className = "timemd-stat-box";
-      box.innerHTML = '<div class="stat-value">' + escapeHtml(item[1]) + '</div><div class="stat-label">' + escapeHtml(item[0]) + '</div>';
-      app.stats.appendChild(box);
-    });
-  }
-
   function applyPalette() {
     // Keep palette selection scoped to the rendered timemd embed. The plugin
     // receives colorScheme in renderConfig below and applies the preset to the
@@ -422,7 +407,6 @@
     }
 
     renderDocs(vizItem);
-    renderStats(vizItem);
     app.reportIssue.href = "mailto:cody@isolated.tech?subject=" + encodeURIComponent("time.md visualization issue: " + vizItem.id) + "&body=" + encodeURIComponent("Visualization: " + vizItem.id + "\nView: " + vizItem.config.view + "\nPalette: " + state.colorScheme + "\nURL: " + location.href + "\n\nWhat looks off?\n");
   }
 
@@ -446,7 +430,6 @@
       canvas: document.querySelector("[data-viz-canvas]"),
       html: document.querySelector("[data-viz-html]"),
       error: document.querySelector("[data-render-error]"),
-      stats: document.querySelector("[data-viz-stats]"),
       docs: document.querySelector("[data-viz-docs]"),
       code: document.querySelector("[data-viz-code]"),
       codeLabel: document.querySelector("[data-code-label]"),

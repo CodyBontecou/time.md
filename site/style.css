@@ -1327,6 +1327,10 @@ button, input, textarea, select { font: inherit; }
   height: auto;
 }
 
+.plugin-render-card-real .timemd-stat-value {
+  white-space: normal;
+}
+
 .plugin-render-header {
   display: flex;
   align-items: baseline;

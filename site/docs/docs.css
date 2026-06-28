@@ -224,13 +224,32 @@ kbd {
 kbd { background: var(--surface); box-shadow: inset 0 -1px 0 var(--border); }
 
 .doc-grid,
-.doc-card-grid {
+.doc-card-grid,
+.docs-screenshot-grid {
   display: grid;
   gap: 16px;
   margin: 20px 0;
 }
 .doc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .doc-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.docs-screenshot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.docs-screenshot-grid figure {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.docs-screenshot-grid picture,
+.docs-screenshot-grid img { display: block; width: 100%; }
+.docs-screenshot-grid figcaption {
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+}
 
 .doc-card,
 .doc-callout,
@@ -400,6 +419,7 @@ a.doc-card:hover { background: var(--surface-alt); border-color: var(--border-ho
   .docs-layout { padding-left: 20px; padding-right: 20px; }
   .doc-grid,
   .doc-card-grid,
+  .docs-screenshot-grid,
   .doc-meta-grid { grid-template-columns: 1fr; }
   .footer-content { flex-direction: column; text-align: center; }
   .footer-brand,

@@ -27,111 +27,116 @@ struct MacOnboardingView: View {
             iconColor: .blue,
             tag: "02 / OVERVIEW",
             title: "Your day at a glance",
-            subtitle: "Total time, daily averages, peak hour, and a session timeline — all on one screen.",
+            subtitle: "Total time, daily averages, peak hour, top apps, and activity heatmaps — all on one screen.",
             features: [],
             screenshot: "OnboardingOverview"
         ),
         MacOnboardingPage(
-            icon: "chart.bar.xaxis",
-            iconColor: .blue,
-            tag: "03 / REVIEW",
-            title: "Compare & visualize",
-            subtitle: "Bar, pie, and trend charts grouped by app or category. Spot patterns with the activity heatmap.",
-            features: [],
-            screenshot: "OnboardingReview"
-        ),
-        MacOnboardingPage(
             icon: "list.bullet.rectangle",
             iconColor: .blue,
-            tag: "04 / DETAILS",
+            tag: "03 / DETAILS",
             title: "Every session, every switch",
-            subtitle: "Inspect individual sessions, top app transitions, and your peak context-switching hours.",
+            subtitle: "Inspect individual sessions, top app transitions, app filters, and peak context-switching hours.",
             features: [],
             screenshot: "OnboardingDetails"
         ),
         MacOnboardingPage(
             icon: "folder.fill",
             iconColor: .blue,
-            tag: "05 / PROJECTS",
+            tag: "04 / PROJECTS",
             title: "Roll apps into projects",
-            subtitle: "Group apps into categories like Productivity, Games, or Business — and see how your time splits.",
+            subtitle: "Group apps into categories like Productivity, Communication, or Design — and see how your time splits.",
             features: [],
             screenshot: "OnboardingProjects"
         ),
         MacOnboardingPage(
             icon: "wand.and.stars",
             iconColor: .blue,
-            tag: "06 / RULES",
-            title: "Smart auto-categorization",
+            tag: "05 / RULES",
+            title: "Keep categories clean",
             subtitle: "Map every app once with built-in suggestions. Coverage tracking shows what's still uncategorized.",
             features: [],
             screenshot: "OnboardingRules"
         ),
         MacOnboardingPage(
-            icon: "chart.line.uptrend.xyaxis",
+            icon: "shield.lefthalf.filled.badge.checkmark",
             iconColor: .blue,
-            tag: "07 / REPORTS",
-            title: "Trends & weekday patterns",
-            subtitle: "Time distribution over any range, weekday averages, and one-click export to CSV, JSON, or Markdown.",
+            tag: "06 / BLOCKING",
+            title: "Block distractions when you need focus",
+            subtitle: "Create simple on/off website and app blocks, run diagnostics, and turn everything off from one place.",
             features: [],
-            screenshot: "OnboardingReports"
+            screenshot: "OnboardingBlocking"
         ),
         MacOnboardingPage(
             icon: "globe",
             iconColor: .blue,
-            tag: "08 / WEB HISTORY",
+            tag: "07 / WEB HISTORY",
             title: "Where you spend time online",
-            subtitle: "Top domains, daily visit averages, and peak browsing hours — across Safari, Chrome, Firefox, Arc, Brave, and Edge.",
+            subtitle: "Top domains, visit timelines, daily averages, and peak browsing hours across local browser history.",
             features: [],
             screenshot: "OnboardingWebHistory"
         ),
         MacOnboardingPage(
+            icon: "dot.radiowaves.left.and.right",
+            iconColor: .blue,
+            tag: "08 / HERDR",
+            title: "Bring workspace activity into the timeline",
+            subtitle: "Import Herdr telemetry when enabled, then review focus sessions and workspace context beside screen time.",
+            features: [],
+            screenshot: "OnboardingHerdr"
+        ),
+        MacOnboardingPage(
+            icon: "chart.line.uptrend.xyaxis",
+            iconColor: .blue,
+            tag: "09 / REPORTS",
+            title: "Trends & weekday patterns",
+            subtitle: "Summarize any range with distribution charts, weekday averages, category tables, and quick exports.",
+            features: [],
+            screenshot: "OnboardingReports"
+        ),
+        MacOnboardingPage(
             icon: "square.and.arrow.up.fill",
             iconColor: .blue,
-            tag: "09 / EXPORT",
+            tag: "10 / EXPORT",
             title: "Your data, your format",
-            subtitle: "Pick exactly which sections, filters, and date ranges to export. CSV, JSON, or Markdown.",
+            subtitle: "Pick exactly which sections, filters, date ranges, and formats to export. CSV, JSON, YAML, Markdown, or Obsidian.",
             features: [],
             screenshot: "OnboardingExport"
         ),
         MacOnboardingPage(
+            icon: "gearshape.fill",
+            iconColor: .blue,
+            tag: "11 / SETTINGS",
+            title: "Make time.md fit your workflow",
+            subtitle: "Choose themes, visibility, browser sources, CLI/MCP integration, auto-export behavior, and local privacy controls.",
+            features: [],
+            screenshot: "OnboardingSettings"
+        ),
+        MacOnboardingPage(
             icon: "lock.shield.fill",
             iconColor: .blue,
-            tag: "10 / PRIVACY",
+            tag: "12 / PRIVACY",
             title: "Local-first, by design",
-            subtitle: "Tracks app switches in real-time. Your activity data stays on your Mac.",
+            subtitle: "Tracks app switches in real time. Your activity data stays on your Mac.",
             features: [
                 MacOnboardingFeature(icon: "bolt.fill", text: "Real-time tracking via macOS workspace events"),
                 MacOnboardingFeature(icon: "lock.fill", text: "Screen time, browser history, and exports stay local"),
-                MacOnboardingFeature(icon: "person.slash", text: "No account or sign-up required"),
+                MacOnboardingFeature(icon: "person.slash", text: "No app account or sign-up required"),
                 MacOnboardingFeature(icon: "key.fill", text: "Trial and license checks verify entitlement — not your activity"),
             ]
         ),
         MacOnboardingPage(
             icon: "shield.lefthalf.filled.badge.checkmark",
             iconColor: .blue,
-            tag: "11 / WEBSITE BLOCKING",
+            tag: "13 / OPTIONAL",
             title: "Optional one-time blocking setup",
-            subtitle: "Install a tiny macOS helper once so website cooldowns can update /etc/hosts and pf without asking for your password every time a domain changes.",
+            subtitle: "Install a tiny macOS helper once so website blocks can update /etc/hosts and pf without asking for your password every time a domain changes.",
             features: [
                 MacOnboardingFeature(icon: "lock.open.fill", text: "macOS asks for your password only during setup or helper upgrades"),
                 MacOnboardingFeature(icon: "list.bullet.rectangle", text: "time.md only manages its marked hosts block and pf anchor"),
                 MacOnboardingFeature(icon: "arrow.triangle.2.circlepath", text: "Future rule changes are applied automatically by the helper"),
             ],
             showsDomainHelperSetup: true
-        ),
-        MacOnboardingPage(
-            icon: "keyboard.badge.eye",
-            iconColor: .blue,
-            tag: "12 / OPTIONAL",
-            title: "Track typing & cursor (optional)",
-            subtitle: "Records every key press and mouse movement to power a cursor heatmap, top-typed-words view, and typing-intensity timeline. Stored only on your Mac. Off by default — you can enable it later in Settings → Input Tracking.",
-            features: [
-                MacOnboardingFeature(icon: "hand.raised.fill", text: "Off by default. Explicit opt-in required."),
-                MacOnboardingFeature(icon: "lock.fill", text: "Excludes 1Password, Bitwarden, password fields"),
-                MacOnboardingFeature(icon: "pause.circle.fill", text: "⌥⌘P pauses capture for 30 minutes"),
-                MacOnboardingFeature(icon: "trash.fill", text: "One-tap delete of all captured data"),
-            ]
         ),
     ]
 

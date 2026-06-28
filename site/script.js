@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   time.md — Marketing interactions
+   time.md marketing interactions
    Download links point to the signed release; trial and license CTAs create Stripe Checkout sessions through Cloudflare Pages Functions.
    ═══════════════════════════════════════════════ */
 
@@ -53,6 +53,63 @@ internalLinks.forEach((link) => {
   });
 });
 
+// Expandable product screenshot grids
+(() => {
+  const grids = document.querySelectorAll('.tour-screenshot-grid');
+  if (grids.length === 0) return;
+
+  grids.forEach((grid) => {
+    const figures = Array.from(grid.querySelectorAll('figure'));
+    if (figures.length === 0) return;
+
+    const labelFor = (figure) => {
+      const caption = figure.querySelector('figcaption');
+      return caption ? caption.textContent.trim() : 'screenshot';
+    };
+
+    const syncFigureState = (figure, isExpanded) => {
+      const label = labelFor(figure);
+      figure.classList.toggle('is-expanded', isExpanded);
+      figure.setAttribute('aria-expanded', String(isExpanded));
+      figure.setAttribute('aria-label', `${isExpanded ? 'Collapse' : 'Expand'} ${label} screenshot`);
+    };
+
+    const syncGridState = () => {
+      grid.classList.toggle('is-expanded', figures.some((figure) => figure.classList.contains('is-expanded')));
+    };
+
+    const setExpanded = (target) => {
+      const shouldCollapse = target.classList.contains('is-expanded');
+      figures.forEach((figure) => {
+        syncFigureState(figure, !shouldCollapse && figure === target);
+      });
+      syncGridState();
+    };
+
+    const collapseAll = () => {
+      figures.forEach((figure) => syncFigureState(figure, false));
+      syncGridState();
+    };
+
+    figures.forEach((figure) => {
+      figure.tabIndex = 0;
+      figure.setAttribute('role', 'button');
+      syncFigureState(figure, figure.classList.contains('is-expanded'));
+
+      figure.addEventListener('click', () => setExpanded(figure));
+      figure.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          setExpanded(figure);
+        }
+        if (event.key === 'Escape') collapseAll();
+      });
+    });
+
+    syncGridState();
+  });
+})();
+
 // Conversion links. Download anchors work without JavaScript; checkout CTAs POST to Pages Functions.
 (() => {
   const downloadLinks = document.querySelectorAll('[data-download-button]');
@@ -96,7 +153,7 @@ internalLinks.forEach((link) => {
     link.href = '/api/create-trial-checkout-session';
     link.addEventListener('click', (event) => {
       event.preventDefault();
-      startCheckout('/api/create-trial-checkout-session', 'time.md marketing portal', 'Opening Stripe Checkout for the free trial…');
+      startCheckout('/api/create-trial-checkout-session', 'time.md marketing page', 'Opening Stripe Checkout for the free trial…');
     });
   });
 
@@ -104,7 +161,7 @@ internalLinks.forEach((link) => {
     link.href = '/api/create-checkout-session';
     link.addEventListener('click', (event) => {
       event.preventDefault();
-      startCheckout('/api/create-checkout-session', 'time.md marketing portal', 'Opening Stripe Checkout for the one-time $19.99 license…');
+      startCheckout('/api/create-checkout-session', 'time.md marketing page', 'Opening Stripe Checkout for the one-time $19.99 license…');
     });
   });
 })();

@@ -226,6 +226,38 @@ final class DemoScreenTimeDataService: ScreenTimeDataServing {
                 }
             }
         }
+
+        // The live "Today" filter ends at the current time, so a demo opened in
+        // the morning should still look rich instead of waiting for fake 9–5
+        // sessions to begin. Backfill a believable current-day trail ending a
+        // few minutes ago.
+        var cursor = now.addingTimeInterval(-5 * 60)
+        let recentTodaySessions: [(app: String, minutes: Double)] = [
+            ("Xcode", 48),
+            ("Terminal", 18),
+            ("Safari", 31),
+            ("Slack", 12),
+            ("Figma", 36),
+            ("Linear", 20),
+            ("Arc", 24),
+            ("Messages", 8),
+            ("Notion", 22),
+            ("Spotify", 16)
+        ]
+        for (index, item) in recentTodaySessions.enumerated() {
+            var duration = item.minutes * 60
+            var start = cursor.addingTimeInterval(-duration)
+            if start < today {
+                start = today.addingTimeInterval(Double(index + 1) * 4 * 60)
+                duration = min(duration, max(0, cursor.timeIntervalSince(start) - 60))
+            }
+            if duration >= 5 * 60, start >= today, start <= now {
+                result.append(DemoUsageSession(appName: item.app, startTime: start, durationSeconds: duration))
+            }
+            cursor = start.addingTimeInterval(-Double(4 + (index % 3) * 3) * 60)
+            if cursor <= today { break }
+        }
+
         return result.sorted { $0.startTime < $1.startTime }
     }
 
@@ -474,8 +506,8 @@ final class DemoBrowsingHistoryService: BrowsingHistoryServing {
     private func makeVisits(startDate: Date, endDate: Date, browser: BrowserSource) -> [BrowsingVisit] {
         let browserForRows: BrowserSource = browser == .all ? .arc : browser
         let days = max(1, calendar.dateComponents([.day], from: calendar.startOfDay(for: startDate), to: calendar.startOfDay(for: endDate)).day ?? 1)
-        return (0..<min(days * 7, 260)).compactMap { index in
-            guard let visitTime = calendar.date(byAdding: .hour, value: -index * 3, to: endDate), visitTime >= startDate else { return nil }
+        return (0..<min(days * 64, 420)).compactMap { index in
+            guard let visitTime = calendar.date(byAdding: .minute, value: -index * 28, to: endDate), visitTime >= startDate else { return nil }
             let domain = domains[index % domains.count]
             let path = ["/docs", "/issues", "/pulls", "/dashboard", "/watch", "/search", "/guide"][index % 7]
             return BrowsingVisit(id: "demo-\(index)", url: "https://\(domain)\(path)", title: demoTitle(domain: domain, path: path), domain: domain, visitTime: visitTime, durationSeconds: Double(90 + ((index * 37) % 720)), browser: browserForRows)

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Permissions — time.md Docs</title>
+  <title>Permissions | time.md Docs</title>
   <meta name="description" content="Plain-English guide to time.md macOS permissions: Full Disk Access, Accessibility, Input Monitoring, website blocking helper, and trial/license network calls.">
   <link rel="icon" href="../favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
@@ -40,12 +40,12 @@
         <div>
           <div class="docs-eyebrow">PRIVACY / MACOS ACCESS</div>
           <h1 class="docs-title">PERMISSIONS,<br>IN PLAIN ENGLISH<span class="hero-dot">.</span></h1>
-          <p class="docs-subtitle">time.md asks macOS for access only when a feature needs it. This page explains what each permission enables, what it does not do, how to revoke it, and which small network calls are used for trial and license validation.</p>
+          <p class="docs-subtitle">time.md asks macOS for access only when a feature needs it. This page explains each permission, what it does not do, how to revoke it, and which network calls handle trial and license checks.</p>
         </div>
         <aside class="docs-hero-card">
           <h2>Permission snapshot</h2>
           <ul>
-            <li>Full Disk Access unlocks protected local files.</li>
+            <li>Full Disk Access lets time.md read protected local files.</li>
             <li>Input permissions are optional and only for Input Tracking.</li>
             <li>The website-blocking helper is optional and admin-gated.</li>
             <li>Trial/license network calls never include activity data.</li>
@@ -127,7 +127,7 @@
           </div>
           <div class="doc-callout">
             <strong>Rule of thumb</strong>
-            <p>If a permission sounds too broad, it is because macOS grants broad categories. time.md uses each permission for the specific local feature described here.</p>
+            <p>If a permission sounds broad, it is because macOS grants broad categories. time.md uses each permission for the local feature described here.</p>
           </div>
         </section>
 
@@ -162,7 +162,7 @@
 
         <section id="accessibility" class="doc-section">
           <h2>Accessibility</h2>
-          <p><strong>Plain English:</strong> Accessibility lets an app observe or control certain global UI events. time.md does not need Accessibility for the normal dashboard. It is relevant to optional input/event features on macOS configurations that require it.</p>
+          <p><strong>Plain English:</strong> Accessibility lets an app observe or control some global UI events. time.md does not need Accessibility for the normal dashboard. It matters only for optional input/event features on macOS configurations that require it.</p>
           <div class="doc-card-grid">
             <div class="doc-card">
               <span class="doc-card-number">OPTIONAL</span>
@@ -256,7 +256,7 @@
 
         <section id="network" class="doc-section">
           <h2>Trial, license, and Stripe network calls</h2>
-          <p>time.md has no account system and no in-app analytics. Network calls are limited to entitlement and update workflows.</p>
+          <p>time.md has no account system and no in-app analytics. Network calls are limited to entitlement and update checks.</p>
           <div class="doc-table-wrap">
             <table class="doc-table">
               <thead>

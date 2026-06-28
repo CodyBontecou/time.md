@@ -28,7 +28,7 @@
   };
 
   const shortSession = (value) => {
-    if (!value) return '—';
+    if (!value) return 'Pending';
     return value.length > 18 ? `${value.slice(0, 12)}…${value.slice(-6)}` : value;
   };
 
@@ -63,7 +63,7 @@
         downloadLink.rel = 'noopener';
       }
       const emailNote = payload.email_status === 'sent' ? ' License email sent.' : '';
-      setState('ready', `Payment verified. Download unlocked.${emailNote}`);
+      setState('ready', `Payment verified. Download is ready.${emailNote}`);
       setDownloadDisabled(false, 'Download');
     } catch (error) {
       setState('error', error.message);

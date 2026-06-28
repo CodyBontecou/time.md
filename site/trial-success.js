@@ -36,7 +36,7 @@
   };
 
   const shortSession = (value) => {
-    if (!value) return '—';
+    if (!value) return 'Pending';
     return value.length > 18 ? `${value.slice(0, 12)}…${value.slice(-6)}` : value;
   };
 

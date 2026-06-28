@@ -8,7 +8,7 @@ const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)
 
 // Scroll reveal with IntersectionObserver
 const revealElements = document.querySelectorAll(
-  '.feature-card, .step-card, .privacy-card, .usecase-card, .interface-point, .interface-showcase, .screenshot-card, .portal-panel, .checkout-card, .portal-step, .faq-item'
+  '.feature-card, .step-card, .privacy-card, .usecase-card, .interface-point, .interface-showcase, .screenshot-card, .portal-panel, .checkout-card, .portal-step, .obsidian-viz-highlight, .obsidian-viz-preview, .faq-item'
 );
 
 if (prefersReducedMotion || !('IntersectionObserver' in window)) {

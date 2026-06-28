@@ -1306,29 +1306,16 @@ button, input, textarea, select { font: inherit; }
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent-muted) 46%, transparent), transparent 48%), var(--surface);
 }
 
-.plugin-render-card-real {
-  min-height: 350px;
-  --font-monospace: var(--font-mono);
+.plugin-render-card-image {
+  overflow: hidden;
+  padding: 0;
+  background: #000;
 }
 
-.plugin-render-card-real .timemd-website-preview,
-.plugin-render-card-real .timemd-embed {
-  max-width: 100%;
-}
-
-.plugin-render-card-real .timemd-embed {
-  margin: 0;
-  box-shadow: none;
-}
-
-.plugin-render-card-real .timemd-chart {
+.plugin-render-card-image img {
+  display: block;
   width: 100%;
-  max-width: 100%;
   height: auto;
-}
-
-.plugin-render-card-real .timemd-stat-value {
-  white-space: normal;
 }
 
 .plugin-render-header {

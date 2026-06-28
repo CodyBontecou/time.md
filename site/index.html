@@ -25,7 +25,6 @@
   <link rel="manifest" href="site.webmanifest">
   <link rel="preload" href="style.css" as="style">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="assets/timemd-plugin-styles.css">
   <script src="theme.js"></script>
   <script type="application/ld+json">
   {
@@ -568,8 +567,10 @@
             <article class="obsidian-note-card">
               <p class="obsidian-note-date">June 28, 2026</p>
               <h3>Screen Time Review</h3>
-              <div class="timemd-code-fence"><span>```timemd</span><span>view: overview</span><span>days: 7</span><span>limit: 5</span><span>colorScheme: time-md</span><span>```</span></div>
-              <div class="plugin-render-card plugin-render-card-real" data-landing-viz-preview aria-label="Real time.md Obsidian visualization render"></div>
+              <div class="timemd-code-fence"><span>```timemd</span><span>view: distribution</span><span>stats: true</span><span>legend: true</span><span>label: true</span><span>colorScheme: time-md</span><span>```</span></div>
+              <div class="plugin-render-card plugin-render-card-image">
+                <img src="assets/img/visualization-distribution-preview.png" alt="time.md distribution visualization showing category totals in a donut chart" width="1712" height="1394" loading="lazy">
+              </div>
             </article>
           </div>
         </div>
@@ -765,7 +766,6 @@
     </div>
   </footer>
 
-  <script src="assets/timemd-plugin-visualizations.js"></script>
   <script src="script.js"></script>
 <!-- Cloudflare Web Analytics -->
 <script>

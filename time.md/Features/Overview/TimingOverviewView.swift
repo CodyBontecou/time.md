@@ -35,8 +35,6 @@ struct TimingOverviewView: View {
     @State private var hoveredTopAppName: String?
     @State private var hoveredWebHour: HourlyVisitCount?
 
-    private let webHistoryService = SQLiteBrowsingHistoryService()
-
     private var totalSeconds: Double {
         periodSummary?.totalSeconds ?? summary.totalSeconds
     }
@@ -1075,29 +1073,21 @@ struct TimingOverviewView: View {
             try await Task.sleep(nanoseconds: 750_000_000)
             guard webHistoryLoadID == requestID else { return }
 
-            let service = webHistoryService
-            let data = try await Task.detached(priority: .background) { [service, startDate, endDate] in
-                try await service.fetchCompositeHistoryFromWarmCache(
-                    browser: .all,
-                    startDate: startDate,
-                    endDate: endDate,
-                    searchText: "",
-                    visitsLimit: 0,
-                    topDomainsLimit: 8
-                )
-            }.value
+            let service = appEnvironment.browsingHistoryService
+            let data = try await service.fetchCompositeHistory(
+                browser: .all,
+                startDate: startDate,
+                endDate: endDate,
+                searchText: "",
+                visitsLimit: 0,
+                topDomainsLimit: 8
+            )
 
             guard webHistoryLoadID == requestID else { return }
             webHistoryError = nil
-            if let data {
-                webTopDomains = data.topDomains
-                webHourlyCounts = data.hourlyCounts
-                isWebHistoryDeferred = false
-            } else {
-                webTopDomains = []
-                webHourlyCounts = []
-                isWebHistoryDeferred = true
-            }
+            webTopDomains = data.topDomains
+            webHourlyCounts = data.hourlyCounts
+            isWebHistoryDeferred = false
             isWebHistoryLoading = false
         } catch is CancellationError {
             guard webHistoryLoadID == requestID else { return }

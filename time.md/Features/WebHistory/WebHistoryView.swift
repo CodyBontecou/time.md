@@ -33,6 +33,7 @@ private enum WebHistoryTab: String, CaseIterable, Identifiable {
 struct WebHistoryView: View {
     let filters: GlobalFilterStore
 
+    @Environment(\.appEnvironment) private var appEnvironment
     @State private var tab: WebHistoryTab = .timeline
     @State private var browserFilter: BrowserSource = .all
     @State private var searchText: String = ""
@@ -49,7 +50,6 @@ struct WebHistoryView: View {
     @State private var domainPages: [String: [PageSummary]] = [:]
     @State private var loadingDomains: Set<String> = []
 
-    private let service: BrowsingHistoryServing = SQLiteBrowsingHistoryService()
     private let browserSettings = BrowserSettingsStore.shared
     
     /// Show skeleton only on initial load, not on subsequent filter changes
@@ -94,11 +94,9 @@ struct WebHistoryView: View {
             // Move file system checks off main thread to avoid blocking navigation.
             // Data loading is handled by the keyed task below so changing the
             // browser filter here does not double-fire the expensive history queries.
-            let (installed, enabled) = await Task.detached(priority: .userInitiated) { [service, browserSettings] in
-                let installed = service.availableBrowsers()
-                let enabled = browserSettings.enabledBrowsers(from: installed)
-                return (installed, enabled)
-            }.value
+            let service = appEnvironment.browsingHistoryService
+            let installed = service.availableBrowsers()
+            let enabled = appEnvironment.mode == .demo ? installed : browserSettings.enabledBrowsers(from: installed)
             
             availableBrowsers = enabled.isEmpty ? installed : enabled
             
@@ -874,7 +872,7 @@ struct WebHistoryView: View {
         defer { loadingDomains.remove(domain) }
         
         do {
-            let pages = try await service.fetchPagesForDomain(
+            let pages = try await appEnvironment.browsingHistoryService.fetchPagesForDomain(
                 domain: domain,
                 browser: browserFilter,
                 startDate: filters.startDate,
@@ -1024,7 +1022,7 @@ struct WebHistoryView: View {
             let end = filters.endDate
             let browser = browserFilter
 
-            let data = try await service.fetchCompositeHistory(
+            let data = try await appEnvironment.browsingHistoryService.fetchCompositeHistory(
                 browser: browser,
                 startDate: start,
                 endDate: end,
@@ -1045,7 +1043,7 @@ struct WebHistoryView: View {
     private func loadVisits() async {
         do {
             loadError = nil
-            visits = try await service.fetchVisits(
+            visits = try await appEnvironment.browsingHistoryService.fetchVisits(
                 browser: browserFilter,
                 startDate: filters.startDate,
                 endDate: filters.endDate,

@@ -64,7 +64,7 @@
       }
       const emailNote = payload.email_status === 'sent' ? ' License email sent.' : '';
       setState('ready', `Payment verified. Download unlocked.${emailNote}`);
-      setDownloadDisabled(false, 'DOWNLOAD TIME.MD FOR macOS');
+      setDownloadDisabled(false, 'Download');
     } catch (error) {
       setState('error', error.message);
       if (licenseEl) licenseEl.textContent = 'Not available';

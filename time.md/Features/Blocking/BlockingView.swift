@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct BlockingView: View {
+    @Environment(\.appEnvironment) private var appEnvironment
     @State private var viewModel = BlockingViewModel()
     @State private var newTargetType: BlockTargetType = .domain
     @State private var newTargetValue = ""
@@ -26,8 +27,12 @@ struct BlockingView: View {
             }
         }
         .scrollIndicators(.never)
-        .task {
-            await reloadBlockingState(reconcileDomains: true)
+        .task(id: appEnvironment.mode) {
+            viewModel = BlockingViewModel(
+                store: appEnvironment.blockingRuleStore,
+                helperStatusProvider: appEnvironment.blockingHelperStatusProvider
+            )
+            await reloadBlockingState(reconcileDomains: appEnvironment.mode == .live)
         }
     }
 
@@ -43,7 +48,7 @@ struct BlockingView: View {
                 }
                 Spacer()
                 Button {
-                    Task { await reloadBlockingState(reconcileDomains: true) }
+                    Task { await reloadBlockingState(reconcileDomains: appEnvironment.mode == .live) }
                 } label: {
                     Label("Refresh", systemImage: "arrow.clockwise")
                 }
@@ -407,7 +412,9 @@ struct BlockingView: View {
             bulkActionStatus = error.localizedDescription
         }
         Task {
-            await reconcileDomainBlocks()
+            if appEnvironment.mode == .live {
+                await reconcileDomainBlocks()
+            }
             await reloadBlockingState()
             isRunningBulkAction = false
         }
@@ -416,7 +423,9 @@ struct BlockingView: View {
     private func afterRuleChange(affectedDomain: Bool) {
         Task {
             if affectedDomain {
-                await reconcileDomainBlocks()
+                if appEnvironment.mode == .live {
+                    await reconcileDomainBlocks()
+                }
                 await reloadBlockingState()
             } else {
                 await loadDiagnostics()
@@ -426,14 +435,18 @@ struct BlockingView: View {
 
     private func installOrUpgradeDomainHelper() {
         isInstallingHelper = true
-        helperSetupStatus = "macOS will ask once so time.md can install its website blocking helper."
+        helperSetupStatus = appEnvironment.mode == .demo
+            ? "Demo mode simulates the helper; no system files are changed."
+            : "macOS will ask once so time.md can install its website blocking helper."
         Task {
-            do {
-                _ = try await PrivilegedDomainBlockHelperClient.shared.installOrUpgrade(withConsent: .approvedForDomainBlocking)
-                helperSetupStatus = "Helper installed. Website blocks now apply without another password prompt."
-                await reconcileDomainBlocks()
-            } catch {
-                helperSetupStatus = error.localizedDescription
+            if appEnvironment.mode == .live {
+                do {
+                    _ = try await PrivilegedDomainBlockHelperClient.shared.installOrUpgrade(withConsent: .approvedForDomainBlocking)
+                    helperSetupStatus = "Helper installed. Website blocks now apply without another password prompt."
+                    await reconcileDomainBlocks()
+                } catch {
+                    helperSetupStatus = error.localizedDescription
+                }
             }
             isInstallingHelper = false
             await reloadBlockingState()
@@ -458,6 +471,10 @@ struct BlockingView: View {
     }
 
     private func loadDiagnostics() async {
+        guard appEnvironment.mode == .live else {
+            diagnosticsReport = nil
+            return
+        }
         diagnosticsReport = await diagnosticsService.report()
     }
 

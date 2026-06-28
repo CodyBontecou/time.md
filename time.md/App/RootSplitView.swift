@@ -5,6 +5,9 @@ import SwiftUI
 struct RootSplitView: View {
     let filters: GlobalFilterStore
     @Bindable var navigation: NavigationCoordinator
+    var onExitDemo: (() -> Void)? = nil
+    var onStartTrialFromDemo: (() -> Void)? = nil
+    @Environment(\.appEnvironment) private var appEnvironment
     @AppStorage(InputEventTracker.enabledKey) private var inputTrackingEnabled: Bool = false
     @AppStorage(HerdrTelemetryIngestor.enabledKey) private var herdrTelemetryEnabled: Bool = false
     @State private var pendingNavigationDestination: NavigationDestination?
@@ -13,6 +16,7 @@ struct RootSplitView: View {
     private var visibleDestinations: [NavigationDestination] {
         NavigationDestination.allCases.filter {
             $0 != .review
+                && ($0 != .settings || appEnvironment.mode == .live)
                 && ($0 != .input || inputTrackingEnabled)
                 && ($0 != .herdr || herdrTelemetryEnabled)
         }
@@ -42,6 +46,10 @@ struct RootSplitView: View {
                 .toolbar(removing: .sidebarToggle)
             } detail: {
                 VStack(spacing: 0) {
+                    if appEnvironment.mode == .demo {
+                        demoModeBanner
+                    }
+
                     Group {
                         switch navigation.selectedDestination ?? .overview {
                         case .overview:
@@ -102,6 +110,33 @@ struct RootSplitView: View {
                 }
             }
 
+        }
+    }
+
+    private var demoModeBanner: some View {
+        HStack(spacing: 12) {
+            Label("Demo Mode", systemImage: "play.circle.fill")
+                .font(.system(size: 12, weight: .bold, design: .monospaced))
+            Text("Sample data only. No tracking, blocking, helper setup, or browser files are touched.")
+                .font(BrutalTheme.captionMono)
+                .foregroundColor(BrutalTheme.textSecondary)
+            Spacer(minLength: 0)
+            Button("Start Trial") {
+                onStartTrialFromDemo?()
+            }
+            .buttonStyle(.borderedProminent)
+            Button("Exit Demo") {
+                onExitDemo?()
+            }
+            .buttonStyle(.bordered)
+        }
+        .padding(.horizontal, BrutalTheme.space8)
+        .padding(.vertical, 10)
+        .background(BrutalTheme.surface.opacity(0.82))
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(BrutalTheme.border.opacity(0.6))
+                .frame(height: 1)
         }
     }
 

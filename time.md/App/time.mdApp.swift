@@ -10,6 +10,7 @@ struct TimeMdApp: App {
     @State private var navigation = NavigationCoordinator()
     @State private var activationStore = LicenseActivationStore.shared
     @State private var appServicesStarted = false
+    @State private var isShowingDemo = false
     @State private var pendingDataRefreshWhileInactive = false
     @State private var dataRefreshTask: Task<Void, Never>?
     private let updaterController = SPUStandardUpdaterController(
@@ -30,6 +31,10 @@ struct TimeMdApp: App {
         AppVisibilityMode(rawValue: visibilityModeRaw) ?? .dockAndMenuBar
     }
 
+    private var currentAppEnvironment: AppEnvironment {
+        isShowingDemo ? .demo : .live
+    }
+
     private var menuBarVisibilityBinding: Binding<Bool> {
         Binding(
             get: { visibilityMode.showsMenuBar },
@@ -40,12 +45,23 @@ struct TimeMdApp: App {
     var body: some Scene {
         WindowGroup(id: "main") {
             Group {
-                if !hasCompletedMacOnboarding {
+                if isShowingDemo {
+                    RootSplitView(
+                        filters: filters,
+                        navigation: navigation,
+                        onExitDemo: { isShowingDemo = false },
+                        onStartTrialFromDemo: {
+                            hasCompletedMacOnboarding = true
+                            isShowingDemo = false
+                        }
+                    )
+                } else if !hasCompletedMacOnboarding {
                     MacOnboardingView(
                         isPresented: .init(
                             get: { !hasCompletedMacOnboarding },
                             set: { if !$0 { hasCompletedMacOnboarding = true } }
-                        )
+                        ),
+                        onStartDemo: { isShowingDemo = true }
                     )
                 } else if activationStore.isUnlockedForLaunch {
                     RootSplitView(filters: filters, navigation: navigation)
@@ -53,7 +69,7 @@ struct TimeMdApp: App {
                     LicenseActivationGateView()
                 }
             }
-            .environment(\.appEnvironment, .live)
+            .environment(\.appEnvironment, currentAppEnvironment)
             .environment(\.appNameDisplayMode, AppNameDisplayMode(rawValue: appNameDisplayMode) ?? .short)
             .environment(navigation)
             .environment(activationStore)
@@ -64,9 +80,11 @@ struct TimeMdApp: App {
                 await activationStore.prepareForLaunch()
                 PerformanceTrace.end("TimeMdApp.prepareForLaunch", startedAt: trace)
             }
-            .task(id: activationStore.isUnlockedForLaunch) {
-                PerformanceTrace.event("TimeMdApp unlock state task: unlocked=\(activationStore.isUnlockedForLaunch)")
-                if activationStore.isUnlockedForLaunch {
+            .task(id: "\(activationStore.isUnlockedForLaunch)-\(isShowingDemo)") {
+                PerformanceTrace.event("TimeMdApp unlock state task: unlocked=\(activationStore.isUnlockedForLaunch) demo=\(isShowingDemo)")
+                if isShowingDemo {
+                    stopAppServicesIfNeeded()
+                } else if activationStore.isUnlockedForLaunch {
                     await startAppServicesIfNeeded()
                 } else {
                     stopAppServicesIfNeeded()

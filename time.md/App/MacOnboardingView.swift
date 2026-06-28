@@ -9,6 +9,7 @@ import AppKit
 struct MacOnboardingView: View {
     @Environment(LicenseActivationStore.self) private var activationStore
     @Binding var isPresented: Bool
+    var onStartDemo: () -> Void = {}
     @State private var currentPage = 0
     @State private var animateIn = false
     @State private var isInstallingDomainHelper = false
@@ -27,6 +28,8 @@ struct MacOnboardingView: View {
             title: "time.md",
             subtitle: "Privacy-first screen time analytics for macOS.\nUnderstand your digital habits without compromising your data.",
             features: [],
+            screenshot: "OnboardingOverview",
+            alignsHeaderWithScreenshotSlides: true,
             usesAppIcon: true
         ),
         MacOnboardingPage(
@@ -130,7 +133,8 @@ struct MacOnboardingView: View {
                 MacOnboardingFeature(icon: "lock.fill", text: "Screen time, browser history, and exports stay on-device"),
                 MacOnboardingFeature(icon: "person.slash", text: "No app account or sign-up required"),
                 MacOnboardingFeature(icon: "key.fill", text: "Trial and license checks verify entitlement — not activity"),
-            ]
+            ],
+            alignsHeaderWithScreenshotSlides: true
         ),
         MacOnboardingPage(
             icon: "shield.lefthalf.filled.badge.checkmark",
@@ -143,6 +147,7 @@ struct MacOnboardingView: View {
                 MacOnboardingFeature(icon: "list.bullet.rectangle", text: "time.md only manages its marked hosts block and pf anchor"),
                 MacOnboardingFeature(icon: "arrow.triangle.2.circlepath", text: "Future rule changes are applied automatically by the helper"),
             ],
+            alignsHeaderWithScreenshotSlides: true,
             showsDomainHelperSetup: true
         ),
     ]
@@ -164,7 +169,7 @@ struct MacOnboardingView: View {
             // Page content
             Group {
                 if isOnPaywallSlide {
-                    MacOnboardingPaywallView()
+                    MacOnboardingPaywallView(onStartDemo: onStartDemo)
                 } else {
                     MacOnboardingPageView(page: pages[currentPage], isActive: true)
                 }
@@ -234,6 +239,7 @@ struct MacOnboardingView: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .keyboardShortcut(.defaultAction)
                 .disabled(isOnPaywallSlide && !activationStore.isUnlockedForLaunch)
             }
             .padding(.horizontal, 40)
@@ -248,6 +254,11 @@ struct MacOnboardingView: View {
             maxHeight: .infinity
         )
         .background(BrutalTheme.background)
+        .overlay(alignment: .topLeading) {
+            MacOnboardingBrandMark()
+                .padding(.leading, 32)
+                .padding(.top, 26)
+        }
         .onAppear {
             withAnimation(.easeOut(duration: 0.5)) {
                 animateIn = true
@@ -314,9 +325,15 @@ private struct MacOnboardingPageView: View {
     let page: MacOnboardingPage
     let isActive: Bool
 
+    private var usesScreenshotHeaderLayout: Bool {
+        page.screenshot != nil || page.alignsHeaderWithScreenshotSlides
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 0)
+            if !usesScreenshotHeaderLayout {
+                Spacer(minLength: 0)
+            }
 
             // Tag line
             Text(LocalizedStringKey(page.tag))
@@ -325,8 +342,8 @@ private struct MacOnboardingPageView: View {
                 .tracking(2)
                 .padding(.bottom, 14)
 
-            // Icon — hidden on screenshot slides; the screenshot is the visual.
-            if page.screenshot == nil {
+            // Icon — hidden on screenshot-style slides; the lower content is the visual.
+            if page.screenshot == nil && !page.alignsHeaderWithScreenshotSlides {
                 if page.usesAppIcon {
                     MacOnboardingAppIcon(size: 78)
                         .padding(.bottom, 20)
@@ -340,23 +357,23 @@ private struct MacOnboardingPageView: View {
 
             // Title
             Text(LocalizedStringKey(page.title))
-                .font(.system(size: page.screenshot == nil ? 32 : 28, weight: .black, design: .monospaced))
+                .font(.system(size: usesScreenshotHeaderLayout ? 28 : 32, weight: .black, design: .monospaced))
                 .foregroundColor(BrutalTheme.textPrimary)
                 .padding(.bottom, 8)
 
             // Subtitle
             Text(LocalizedStringKey(page.subtitle))
-                .font(.system(size: page.screenshot == nil ? 15 : 16, weight: .regular, design: .monospaced))
+                .font(.system(size: usesScreenshotHeaderLayout ? 16 : 15, weight: .regular, design: .monospaced))
                 .foregroundColor(BrutalTheme.textSecondary)
                 .multilineTextAlignment(.center)
                 .lineSpacing(5)
-                .frame(maxWidth: page.screenshot == nil ? 500 : 560)
-                .padding(.bottom, page.screenshot == nil ? 24 : 16)
+                .frame(maxWidth: usesScreenshotHeaderLayout ? 560 : 500)
+                .padding(.bottom, usesScreenshotHeaderLayout ? 16 : 24)
 
             // Screenshot — shown directly without extra window chrome or border.
             if let screenshot = page.screenshot {
                 ScreenshotCard(imageName: screenshot)
-                    .frame(maxWidth: 520, maxHeight: 300)
+                    .frame(maxWidth: 980, maxHeight: 560)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
@@ -364,7 +381,7 @@ private struct MacOnboardingPageView: View {
             if !page.features.isEmpty {
                 MacOnboardingFeatureList(page: page)
                     .frame(maxWidth: 560)
-                    .padding(.top, 2)
+                    .padding(.top, page.alignsHeaderWithScreenshotSlides ? 34 : 2)
             }
 
             Spacer(minLength: 0)
@@ -377,14 +394,13 @@ private struct MacOnboardingPageView: View {
 
 private struct MacOnboardingPaywallView: View {
     @Environment(LicenseActivationStore.self) private var activationStore
+    let onStartDemo: () -> Void
     @State private var activationKey = ""
 
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: 18) {
-                    Spacer(minLength: 0)
-
                     header
 
                     VStack(alignment: .leading, spacing: 14) {
@@ -392,6 +408,7 @@ private struct MacOnboardingPaywallView: View {
                             checkingState
                         } else {
                             trialCTA
+                            demoCTA
                             licenseKeySection
                         }
 
@@ -403,42 +420,34 @@ private struct MacOnboardingPaywallView: View {
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 40)
-                .padding(.vertical, 8)
+                .padding(.vertical, 0)
                 .frame(maxWidth: .infinity)
-                .frame(minHeight: proxy.size.height)
+                .frame(minHeight: proxy.size.height, alignment: .top)
             }
             .scrollIndicators(.never)
         }
     }
 
     private var header: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 0) {
             Text("14 / TRIAL OR LICENSE")
-                .font(.system(size: 10, weight: .heavy, design: .monospaced))
+                .font(.system(size: 12, weight: .heavy, design: .monospaced))
                 .foregroundColor(BrutalTheme.textTertiary)
                 .tracking(2)
+                .padding(.bottom, 14)
 
-            ZStack {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(BrutalTheme.accentMuted)
-                    .frame(width: 58, height: 58)
-                Image(systemName: iconName)
-                    .font(.system(size: 25, weight: .bold))
-                    .foregroundColor(BrutalTheme.accent)
-            }
+            Text("Start or activate time.md")
+                .font(.system(size: 28, weight: .black, design: .monospaced))
+                .foregroundColor(BrutalTheme.textPrimary)
+                .padding(.bottom, 8)
 
-            VStack(spacing: 7) {
-                Text("Start or activate time.md")
-                    .font(.system(size: 26, weight: .black, design: .monospaced))
-                    .foregroundColor(BrutalTheme.textPrimary)
-
-                Text("Use Stripe Checkout for a 14-day trial, or paste an existing trial/license key.")
-                    .font(.system(size: 13, weight: .regular, design: .monospaced))
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(4)
-                    .frame(maxWidth: 520)
-            }
+            Text("Use Stripe Checkout for a 14-day trial, or paste an existing trial/license key.")
+                .font(.system(size: 16, weight: .regular, design: .monospaced))
+                .foregroundColor(BrutalTheme.textSecondary)
+                .multilineTextAlignment(.center)
+                .lineSpacing(5)
+                .frame(maxWidth: 560)
+                .padding(.bottom, 16)
         }
     }
 
@@ -501,6 +510,50 @@ private struct MacOnboardingPaywallView: View {
                 RoundedRectangle(cornerRadius: BrutalTheme.largeCornerRadius, style: .continuous)
                     .fill(Color.accentColor)
             )
+        }
+        .buttonStyle(.plain)
+        .disabled(activationStore.phase.isBusy)
+    }
+
+    private var demoCTA: some View {
+        Button {
+            onStartDemo()
+        } label: {
+            HStack(spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Color.white.opacity(0.92))
+                        .frame(width: 42, height: 42)
+                    Image(systemName: "play.circle.fill")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundColor(BrutalTheme.background)
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Explore Demo Data")
+                        .font(.system(size: 15, weight: .bold, design: .monospaced))
+                        .foregroundColor(BrutalTheme.textPrimary)
+                    Text("Click through the real app with realistic sample activity. No permissions or license required.")
+                        .font(BrutalTheme.captionMono)
+                        .foregroundColor(BrutalTheme.textTertiary)
+                }
+
+                Spacer(minLength: 0)
+
+                Text("Safe preview")
+                    .font(BrutalTheme.captionMono)
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(
+                        Capsule(style: .continuous)
+                            .fill(Color.white.opacity(0.12))
+                    )
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity)
+            .background(panelBackground)
+            .overlay(panelBorder)
         }
         .buttonStyle(.plain)
         .disabled(activationStore.phase.isBusy)
@@ -616,21 +669,6 @@ private struct MacOnboardingPaywallView: View {
             if let message = activationStore.statusMessage, !message.isEmpty {
                 statusPill(message, tone: .neutral)
             }
-        }
-    }
-
-    private var iconName: String {
-        switch activationStore.phase {
-        case .failed:
-            return "xmark.seal.fill"
-        case .activated:
-            return "checkmark.seal.fill"
-        case .trialing:
-            return "timer.circle.fill"
-        case .startingTrial:
-            return "sparkles"
-        default:
-            return "key.fill"
         }
     }
 
@@ -755,6 +793,19 @@ private struct MacOnboardingFeatureList: View {
 
 // MARK: - App Icon
 
+private struct MacOnboardingBrandMark: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            MacOnboardingAppIcon(size: 24)
+
+            Text("time.md")
+                .font(.system(size: 12, weight: .bold, design: .monospaced))
+                .foregroundColor(BrutalTheme.textSecondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 private struct MacOnboardingAppIcon: View {
     let size: CGFloat
 
@@ -808,6 +859,7 @@ struct MacOnboardingPage {
     let features: [MacOnboardingFeature]
     /// Optional asset-catalog image rendered as a window-styled mockup.
     var screenshot: String? = nil
+    var alignsHeaderWithScreenshotSlides: Bool = false
     var showsDomainHelperSetup: Bool = false
     var usesAppIcon: Bool = false
 }

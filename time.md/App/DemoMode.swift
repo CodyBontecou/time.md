@@ -24,17 +24,17 @@ final class DemoScreenTimeDataService: ScreenTimeDataServing {
     init(now: Date = Date(), calendar: Calendar = .current) {
         self.calendar = calendar
         self.categoryByApp = [
-            "Xcode": "Development",
-            "Terminal": "Development",
-            "Safari": "Research",
-            "Arc": "Research",
-            "Slack": "Communication",
-            "Messages": "Communication",
-            "Figma": "Design",
-            "Linear": "Planning",
-            "Notion": "Planning",
-            "Spotify": "Entertainment",
-            "YouTube": "Entertainment"
+            "com.apple.Terminal": "Development",
+            "com.apple.Safari": "Research",
+            "com.apple.mail": "Communication",
+            "com.apple.MobileSMS": "Communication",
+            "com.apple.Notes": "Planning",
+            "com.apple.iCal": "Planning",
+            "com.apple.reminders": "Planning",
+            "com.apple.Preview": "Productivity",
+            "com.apple.Photos": "Creative",
+            "com.apple.Music": "Entertainment",
+            "com.apple.finder": "System"
         ]
         self.sessions = Self.makeSessions(now: now, calendar: calendar)
     }
@@ -198,7 +198,7 @@ final class DemoScreenTimeDataService: ScreenTimeDataServing {
         (0..<24).compactMap { offset in calendar.date(byAdding: .hour, value: -offset, to: endDate).map { IntensityPoint(date: $0, count: 80 + ((offset * 17) % 140)) } }.reversed()
     }
     func fetchInputTrackingScreenIDs(startDate: Date, endDate: Date) async throws -> [Int] { [1] }
-    func fetchInputTrackingBundleIDs(startDate: Date, endDate: Date) async throws -> [String] { ["com.apple.dt.Xcode", "company.thebrowser.Browser"] }
+    func fetchInputTrackingBundleIDs(startDate: Date, endDate: Date) async throws -> [String] { ["com.apple.Terminal", "com.apple.Safari", "com.apple.Notes"] }
     func fetchClickLocations(startDate: Date, endDate: Date, screenID: Int?, bundleID: String?, limit: Int) async throws -> [ClickLocation] {
         (0..<min(limit, 80)).map { ClickLocation(x: 420 + Double(($0 * 31) % 900), y: 180 + Double(($0 * 47) % 520), screenID: screenID ?? 1) }
     }
@@ -208,7 +208,19 @@ final class DemoScreenTimeDataService: ScreenTimeDataServing {
     func fetchRawMouseEventCount(startDate: Date, endDate: Date) async throws -> Int { 960 }
 
     private static func makeSessions(now: Date, calendar: Calendar) -> [DemoUsageSession] {
-        let apps = ["Xcode", "Terminal", "Safari", "Slack", "Figma", "Linear", "Notion", "Arc", "Messages", "Spotify", "YouTube"]
+        let apps = [
+            "com.apple.Terminal",
+            "com.apple.Safari",
+            "com.apple.mail",
+            "com.apple.MobileSMS",
+            "com.apple.Notes",
+            "com.apple.iCal",
+            "com.apple.reminders",
+            "com.apple.Preview",
+            "com.apple.Photos",
+            "com.apple.Music",
+            "com.apple.finder"
+        ]
         var result: [DemoUsageSession] = []
         let today = calendar.startOfDay(for: now)
         for dayOffset in -89...0 {
@@ -233,16 +245,16 @@ final class DemoScreenTimeDataService: ScreenTimeDataServing {
         // few minutes ago.
         var cursor = now.addingTimeInterval(-5 * 60)
         let recentTodaySessions: [(app: String, minutes: Double)] = [
-            ("Xcode", 48),
-            ("Terminal", 18),
-            ("Safari", 31),
-            ("Slack", 12),
-            ("Figma", 36),
-            ("Linear", 20),
-            ("Arc", 24),
-            ("Messages", 8),
-            ("Notion", 22),
-            ("Spotify", 16)
+            ("com.apple.Terminal", 48),
+            ("com.apple.Safari", 18),
+            ("com.apple.mail", 31),
+            ("com.apple.MobileSMS", 12),
+            ("com.apple.Notes", 36),
+            ("com.apple.iCal", 20),
+            ("com.apple.reminders", 24),
+            ("com.apple.Preview", 8),
+            ("com.apple.Photos", 22),
+            ("com.apple.Music", 16)
         ]
         for (index, item) in recentTodaySessions.enumerated() {
             var duration = item.minutes * 60
@@ -544,8 +556,8 @@ final class DemoBlockingRuleStore: BlockingRuleStoring, @unchecked Sendable {
 
     init(now: Date = Date()) {
         let youtube = try? BlockRule(target: BlockTarget(type: .domain, value: "youtube.com", displayName: "YouTube"), policy: BlockPolicy(baseDurationSeconds: 60, multiplier: 2, maxDurationSeconds: 4 * 60 * 60), enabled: true, enforcementMode: .domainNetwork, priority: 0, createdAt: now, updatedAt: now)
-        let slack = try? BlockRule(target: BlockTarget(type: .app, value: "Slack", displayName: "Slack"), policy: BlockPolicy(baseDurationSeconds: 5 * 60, multiplier: 2, maxDurationSeconds: 8 * 60 * 60), enabled: false, enforcementMode: .appFocus, priority: 0, createdAt: now, updatedAt: now)
-        self.rules = [youtube, slack].compactMap { $0 }
+        let messages = try? BlockRule(target: BlockTarget(type: .app, value: "com.apple.MobileSMS", displayName: "Messages"), policy: BlockPolicy(baseDurationSeconds: 5 * 60, multiplier: 2, maxDurationSeconds: 8 * 60 * 60), enabled: false, enforcementMode: .appFocus, priority: 0, createdAt: now, updatedAt: now)
+        self.rules = [youtube, messages].compactMap { $0 }
         self.states = []
         if let youtube {
             self.states = [(try? ManualBlockStateSynchronizer.manualState(for: youtube, now: now))].compactMap { $0 }

@@ -104,10 +104,14 @@ struct TimingDetailsView: View {
                             selectedApp = selectedApp == appName ? nil : appName
                             sessionLimit = pageSize
                         } label: {
-                            HStack(spacing: 4) {
+                            HStack(spacing: 5) {
+                                #if os(macOS)
+                                AppIconView(bundleID: appName, size: 14)
+                                #else
                                 Circle()
                                     .fill(BrutalTheme.color(for: appName))
                                     .frame(width: 6, height: 6)
+                                #endif
                                 AppNameText(appName)
                             }
                         }
@@ -275,21 +279,27 @@ struct TimingDetailsView: View {
 
                         ForEach(Array(transitions.prefix(8).enumerated()), id: \.element.id) { _, transition in
                             HStack(spacing: 4) {
+                                #if os(macOS)
+                                AppIconView(bundleID: transition.fromApp, size: 12)
+                                #endif
                                 AppNameText(transition.fromApp)
                                     .font(.system(size: 10, weight: .medium))
                                     .foregroundColor(BrutalTheme.textPrimary)
                                     .lineLimit(1)
-                                    .frame(maxWidth: 80, alignment: .trailing)
+                                    .frame(maxWidth: 62, alignment: .trailing)
 
                                 Image(systemName: "arrow.right")
                                     .font(.system(size: 8, weight: .bold))
                                     .foregroundColor(BrutalTheme.textTertiary)
 
+                                #if os(macOS)
+                                AppIconView(bundleID: transition.toApp, size: 12)
+                                #endif
                                 AppNameText(transition.toApp)
                                     .font(.system(size: 10, weight: .medium))
                                     .foregroundColor(BrutalTheme.textPrimary)
                                     .lineLimit(1)
-                                    .frame(maxWidth: 80, alignment: .leading)
+                                    .frame(maxWidth: 62, alignment: .leading)
 
                                 Spacer()
 

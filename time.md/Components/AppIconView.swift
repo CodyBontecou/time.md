@@ -11,8 +11,7 @@ struct AppIconView: View {
 
     var body: some View {
         Group {
-            if bundleID.contains("."),
-               let nsImage = AppIconProvider.shared.cachedIcon(for: bundleID) {
+            if let nsImage = AppIconProvider.shared.cachedIcon(for: bundleID) {
                 Image(nsImage: nsImage)
                     .resizable()
                     .aspectRatio(contentMode: .fit)

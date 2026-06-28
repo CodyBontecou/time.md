@@ -12,6 +12,53 @@ final class AppIconProvider {
     private var iconCache: [String: NSImage] = [:]
     private var missingIconCache: Set<String> = []
 
+    /// Demo data stores friendly app names instead of bundle IDs so the UI stays
+    /// readable in exports and filters. These aliases let the same icon resolver
+    /// show real installed app icons for that demo data everywhere `AppIconView`
+    /// is used.
+    private static let bundleIdentifierAliases: [String: [String]] = [
+        "Arc": ["company.thebrowser.Browser"],
+        "Figma": ["com.figma.Desktop"],
+        "Linear": ["com.linear"],
+        "Calendar": ["com.apple.iCal"],
+        "Finder": ["com.apple.finder"],
+        "Mail": ["com.apple.mail"],
+        "Messages": ["com.apple.MobileSMS"],
+        "Music": ["com.apple.Music"],
+        "Notes": ["com.apple.Notes"],
+        "Notion": ["notion.id"],
+        "Photos": ["com.apple.Photos"],
+        "Preview": ["com.apple.Preview"],
+        "Reminders": ["com.apple.reminders"],
+        "Safari": ["com.apple.Safari"],
+        "Slack": ["com.tinyspeck.slackmacgap"],
+        "Spotify": ["com.spotify.client"],
+        "Terminal": ["com.apple.Terminal"],
+        "Xcode": ["com.apple.dt.Xcode"]
+    ]
+
+    private static let applicationNameAliases: [String: [String]] = [
+        "Arc": ["Arc"],
+        "Figma": ["Figma"],
+        "Linear": ["Linear"],
+        "Calendar": ["Calendar"],
+        "Finder": ["Finder"],
+        "Mail": ["Mail"],
+        "Messages": ["Messages"],
+        "Music": ["Music"],
+        "Notes": ["Notes"],
+        "Notion": ["Notion"],
+        "Photos": ["Photos"],
+        "Preview": ["Preview"],
+        "Reminders": ["Reminders"],
+        "Safari": ["Safari"],
+        "Slack": ["Slack"],
+        "Spotify": ["Spotify"],
+        "Terminal": ["Terminal"],
+        "Xcode": ["Xcode"],
+        "YouTube": ["YouTube"]
+    ]
+
     private init() {}
 
     // MARK: - Display Name
@@ -61,7 +108,7 @@ final class AppIconProvider {
         var seen: Set<String> = []
         var warmed = 0
         for bundleID in bundleIDs where seen.insert(bundleID).inserted {
-            guard bundleID.contains("."), bundleID != "Other", bundleID != "Unknown" else { continue }
+            guard isResolvableAppIdentifier(bundleID), bundleID != "Other", bundleID != "Unknown" else { continue }
             guard warmed < limit else { break }
             guard nameCache[bundleID] == nil || (iconCache[bundleID] == nil && !missingIconCache.contains(bundleID)) else { continue }
 
@@ -121,10 +168,69 @@ final class AppIconProvider {
     }
 
     private func applicationURL(for bundleID: String) -> URL? {
-        if bundleID == Bundle.main.bundleIdentifier {
-            return Bundle.main.bundleURL
+        for candidate in bundleIdentifierCandidates(for: bundleID) {
+            if candidate == Bundle.main.bundleIdentifier {
+                return Bundle.main.bundleURL
+            }
+            if let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: candidate) {
+                return appURL
+            }
         }
-        return NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
+
+        for applicationName in applicationNameCandidates(for: bundleID) {
+            if let appURL = directApplicationURL(named: applicationName) {
+                return appURL
+            }
+        }
+
+        return nil
+    }
+
+    private func isResolvableAppIdentifier(_ identifier: String) -> Bool {
+        identifier.contains(".")
+            || Self.bundleIdentifierAliases[identifier] != nil
+            || Self.applicationNameAliases[identifier] != nil
+    }
+
+    private func bundleIdentifierCandidates(for identifier: String) -> [String] {
+        var candidates: [String] = []
+        if identifier.contains(".") {
+            candidates.append(identifier)
+        }
+        candidates.append(contentsOf: Self.bundleIdentifierAliases[identifier] ?? [])
+        return uniquePreservingOrder(candidates)
+    }
+
+    private func applicationNameCandidates(for identifier: String) -> [String] {
+        var candidates = Self.applicationNameAliases[identifier] ?? []
+        if !identifier.contains(".") {
+            candidates.insert(identifier, at: 0)
+        }
+        return uniquePreservingOrder(candidates)
+    }
+
+    private func directApplicationURL(named applicationName: String) -> URL? {
+        let appDirectoryName = applicationName.hasSuffix(".app") ? applicationName : "\(applicationName).app"
+        let homeApplications = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications")
+        let searchRoots = [
+            URL(fileURLWithPath: "/Applications", isDirectory: true),
+            URL(fileURLWithPath: "/System/Applications", isDirectory: true),
+            URL(fileURLWithPath: "/System/Applications/Utilities", isDirectory: true),
+            homeApplications
+        ]
+
+        for root in searchRoots {
+            let candidate = root.appendingPathComponent(appDirectoryName, isDirectory: true)
+            if FileManager.default.fileExists(atPath: candidate.path) {
+                return candidate
+            }
+        }
+        return nil
+    }
+
+    private func uniquePreservingOrder(_ values: [String]) -> [String] {
+        var seen: Set<String> = []
+        return values.filter { seen.insert($0).inserted }
     }
 
     private func resolveName(_ bundleID: String, bundle: Bundle) -> String {

@@ -16,9 +16,14 @@ struct RootSplitView: View {
     private var visibleDestinations: [NavigationDestination] {
         NavigationDestination.allCases.filter {
             $0 != .review
-                && ($0 != .settings || appEnvironment.mode == .live)
                 && ($0 != .input || inputTrackingEnabled)
                 && ($0 != .herdr || herdrTelemetryEnabled)
+        }
+    }
+
+    private var visibleSections: [NavigationSection] {
+        NavigationSection.visibleSections.filter { section in
+            visibleDestinations.contains { $0.section == section }
         }
     }
 
@@ -26,7 +31,7 @@ struct RootSplitView: View {
         ZStack {
             NavigationSplitView(columnVisibility: $navigation.sidebarVisibility) {
                 List(selection: $navigation.selectedDestination) {
-                    ForEach(NavigationSection.visibleSections) { section in
+                    ForEach(visibleSections) { section in
                         Section(section.rawValue) {
                             ForEach(visibleDestinations.filter { $0.section == section }) { destination in
                                 Label {
@@ -168,6 +173,7 @@ struct RootSplitView: View {
 
 private struct SettingsScaffoldView: View {
     let filters: GlobalFilterStore
+    @Environment(\.appEnvironment) private var appEnvironment
     @Environment(NavigationCoordinator.self) private var navigation
     @AppStorage("appNameDisplayMode") private var appNameDisplayModeRaw: String = AppNameDisplayMode.short.rawValue
     @AppStorage("insightTickerAutoScroll") private var insightTickerAutoScroll: Bool = true
@@ -419,42 +425,55 @@ private struct SettingsScaffoldView: View {
         }
     }
 
+    @ViewBuilder
     private var settingsMasonryLayout: some View {
-        HStack(alignment: .top, spacing: BrutalTheme.sectionSpacing) {
-            settingsColumn {
-                themeSection
-                appNameDisplaySection
-
-                if visibilityMode.showsMenuBar {
-                    menuBarSection
+        if appEnvironment.mode == .demo {
+            HStack(alignment: .top, spacing: BrutalTheme.sectionSpacing) {
+                settingsColumn {
+                    themeSection
+                    demoSettingsNoticeSection
                 }
 
-                InputTrackingSettingsSection()
+                Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+        } else {
+            HStack(alignment: .top, spacing: BrutalTheme.sectionSpacing) {
+                settingsColumn {
+                    themeSection
+                    appNameDisplaySection
 
-            settingsColumn {
-                insightTickerSection
-                browserSettingsSection
+                    if visibilityMode.showsMenuBar {
+                        menuBarSection
+                    }
 
-                cliIntegrationSection
-                herdrTelemetrySection
+                    InputTrackingSettingsSection()
+                }
+
+                settingsColumn {
+                    insightTickerSection
+                    browserSettingsSection
+
+                    cliIntegrationSection
+                    herdrTelemetrySection
+                }
+
+                settingsColumn {
+                    visibilitySection
+
+                    settingsBlock(
+                        number: 7,
+                        title: "DATA SOURCE",
+                        body: "Screen time is automatically saved to ~/Library/Application Support/time.md/screentime.db",
+                        footnote: "A readable JSON snapshot is also kept at ~/Library/Application Support/time.md/screen-time-snapshot.json. The Export screen can maintain an optional screen-time-auto file in your chosen CSV/JSON/Markdown/Obsidian format."
+                    )
+
+                    LicenseSettingsSection()
+                    mcpIntegrationSection
+                }
             }
-
-            settingsColumn {
-                visibilitySection
-
-                settingsBlock(
-                    number: 7,
-                    title: "DATA SOURCE",
-                    body: "Screen time is automatically saved to ~/Library/Application Support/time.md/screentime.db",
-                    footnote: "A readable JSON snapshot is also kept at ~/Library/Application Support/time.md/screen-time-snapshot.json. The Export screen can maintain an optional screen-time-auto file in your chosen CSV/JSON/Markdown/Obsidian format."
-                )
-
-                LicenseSettingsSection()
-                mcpIntegrationSection
-            }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     private func settingsColumn<Content: View>(@ViewBuilder content: () -> Content) -> some View {
@@ -462,6 +481,27 @@ private struct SettingsScaffoldView: View {
             content()
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private var demoSettingsNoticeSection: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(BrutalTheme.sectionLabel(2, "DEMO SETTINGS"))
+                    .font(BrutalTheme.headingFont)
+                    .foregroundColor(BrutalTheme.textSecondary)
+                    .tracking(1.5)
+
+                Label("Live-only settings are disabled in demo mode.", systemImage: "lock.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(BrutalTheme.textPrimary)
+
+                Text("Theme switching stays enabled so users can preview the app's visual styles. Browser access, input tracking, CLI install, license, MCP, Herdr, and data-source controls remain unavailable until live mode.")
+                    .font(BrutalTheme.bodyMono)
+                    .foregroundColor(BrutalTheme.textTertiary)
+                    .lineSpacing(3)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     private var themeSection: some View {

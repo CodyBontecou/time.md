@@ -38,6 +38,45 @@ if (nav) {
   }, { passive: true });
 }
 
+// Seamless hero ticker: clone the label group until the visible bar is always covered.
+(() => {
+  const track = document.querySelector('.ticker-track');
+  const sequence = track?.querySelector('[data-ticker-sequence]');
+  if (!track || !sequence) return;
+
+  let resizeFrame = null;
+
+  const rebuildTicker = () => {
+    track.querySelectorAll('[data-ticker-clone]').forEach((clone) => clone.remove());
+
+    const sequenceWidth = sequence.getBoundingClientRect().width;
+    if (!sequenceWidth) return;
+
+    const minimumTrackWidth = window.innerWidth * 2 + sequenceWidth;
+    let trackWidth = sequenceWidth;
+
+    while (trackWidth < minimumTrackWidth) {
+      const clone = sequence.cloneNode(true);
+      clone.removeAttribute('data-ticker-sequence');
+      clone.setAttribute('data-ticker-clone', '');
+      track.appendChild(clone);
+      trackWidth += sequenceWidth;
+    }
+
+    track.style.setProperty('--ticker-distance', `${sequenceWidth}px`);
+    track.style.setProperty('--ticker-duration', `${Math.max(18, sequenceWidth / 48)}s`);
+  };
+
+  const scheduleRebuild = () => {
+    if (resizeFrame) cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(rebuildTicker);
+  };
+
+  rebuildTicker();
+  window.addEventListener('resize', scheduleRebuild, { passive: true });
+  document.fonts?.ready.then(rebuildTicker).catch(() => {});
+})();
+
 // Smooth scroll for anchor links
 const internalLinks = document.querySelectorAll('a[href^="#"]');
 internalLinks.forEach((link) => {

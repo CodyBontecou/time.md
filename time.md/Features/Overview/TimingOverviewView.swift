@@ -617,6 +617,9 @@ struct TimingOverviewView: View {
             .padding(.trailing, insightTickerAutoScroll ? 40 : 0)
         }
         .frame(height: 36)
+        // Counteract RootSplitView's page padding so the ticker bleeds to the
+        // window edges and clips cards off-screen instead of leaving gutters.
+        .padding(.horizontal, -BrutalTheme.space8)
     }
 
     private func insightColor(_ sentiment: InsightSentiment) -> Color {

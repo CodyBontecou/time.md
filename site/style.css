@@ -489,8 +489,9 @@ button, input, textarea, select { font: inherit; }
 }
 
 .ticker-track {
+  --ticker-distance: 50%;
+  --ticker-duration: 28s;
   display: flex;
-  gap: 18px;
   width: max-content;
   padding: 9px 0;
   color: var(--text-tertiary);
@@ -498,10 +499,20 @@ button, input, textarea, select { font: inherit; }
   font-size: 12px;
   line-height: 16px;
   white-space: nowrap;
-  animation: ticker 28s linear infinite;
+  animation: ticker var(--ticker-duration) linear infinite;
+  will-change: transform;
 }
 
-@keyframes ticker { to { transform: translateX(-50%); } }
+.ticker-sequence {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: space-around;
+  min-width: 100vw;
+  gap: 18px;
+  padding-right: 18px;
+}
+
+@keyframes ticker { to { transform: translateX(calc(-1 * var(--ticker-distance))); } }
 
 .hero-content {
   max-width: min(1360px, calc(100vw - 48px));

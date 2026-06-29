@@ -428,9 +428,6 @@ private struct SettingsScaffoldView: View {
         } message: {
             Text("This removes only time.md's local web history archive. It does not change any browser's own history.")
         }
-        .onChange(of: dataSourceRefreshIntervalRaw) { _, _ in
-            applyDataSourceRefreshInterval()
-        }
     }
 
     @ViewBuilder
@@ -736,11 +733,6 @@ private struct SettingsScaffoldView: View {
             )
         }
         .buttonStyle(.plain)
-    }
-
-    private func applyDataSourceRefreshInterval() {
-        ScreenTimeAutoSaveWriter.shared.updateRefreshInterval()
-        WebHistoryArchiveScheduler.shared.updateForCurrentSettings()
     }
 
     private var menuBarSection: some View {
@@ -1716,7 +1708,7 @@ private struct GranularityPickerToolbar: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(filters.isCurrentPeriod ? "Viewing current period" : "Jump to today")
+            .help(filters.isCurrentPeriod ? "Viewing latest period" : "Jump to latest period")
 
             // Next period
             Button {
@@ -1731,7 +1723,7 @@ private struct GranularityPickerToolbar: View {
             }
             .buttonStyle(.plain)
             .disabled(filters.isCurrentPeriod)
-            .help(filters.isCurrentPeriod ? "Already at current period" : "Next \(filters.granularity.title)")
+            .help(filters.isCurrentPeriod ? "Already at latest period" : "Next \(filters.granularity.title)")
         }
         .padding(.horizontal, 8)
         .frame(height: dateNavigatorHeight)

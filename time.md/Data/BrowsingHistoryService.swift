@@ -103,7 +103,7 @@ private actor WebHistoryArchiveSyncCoordinator {
     private var tasks: [String: Task<Void, Error>] = [:]
     private var lastAttemptedSync: [String: Date] = [:]
     private var lastSuccessfulSync: [String: Date] = [:]
-    private let minimumSyncInterval: TimeInterval = 60
+    private var minimumSyncInterval: TimeInterval { DataSourceRefreshInterval.current.seconds }
 
     func run(key: String, operation: @escaping @Sendable () async throws -> Void) async throws {
         if let existing = tasks[key] {
@@ -162,7 +162,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
 
     private static let cacheLock = NSLock()
     private static var databaseCache: [String: CachedDatabase] = [:]
-    private static let cacheValidityDuration: TimeInterval = 60  // 60 seconds
+    private static var cacheValidityDuration: TimeInterval { DataSourceRefreshInterval.current.seconds }
     private static let archiveSyncVisitLimit = 50_000
     private static let viewTriggeredArchiveSyncLimit = 500
 

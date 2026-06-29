@@ -84,6 +84,26 @@ enum TimeGranularity: String, CaseIterable, Identifiable, Sendable {
         case .year: return String(localized: "Year")
         }
     }
+
+    /// Number of calendar days represented when this granularity is used as a
+    /// rolling dashboard range.
+    var rollingWindowDayCount: Int {
+        switch self {
+        case .day: return 1
+        case .week: return 7
+        case .month: return 30
+        case .year: return 365
+        }
+    }
+
+    var rollingWindowTitle: String {
+        switch self {
+        case .day: return String(localized: "Today")
+        case .week: return String(localized: "Last 7 Days")
+        case .month: return String(localized: "Last 30 Days")
+        case .year: return String(localized: "Last 365 Days")
+        }
+    }
 }
 
 /// Filter snapshot for querying data

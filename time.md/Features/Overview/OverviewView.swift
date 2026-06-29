@@ -57,7 +57,7 @@ struct OverviewView: View {
         }
     }
     
-    /// Dynamic comparison label based on current period (e.g., "vs day before", "vs previous week")
+    /// Dynamic comparison label based on current period (e.g., "vs day before", "vs previous 7 days")
     private var comparisonLabelForCurrentPeriod: String {
         let calendar = Calendar.current
         
@@ -71,27 +71,15 @@ struct OverviewView: View {
                 return "vs previous day"
             }
         case .week:
-            if filters.isCurrentPeriod {
-                return "vs last week"
-            } else {
-                return "vs previous week"
-            }
+            return "vs previous 7 days"
         case .month:
-            if filters.isCurrentPeriod {
-                return "vs last month"
-            } else {
-                return "vs previous month"
-            }
+            return "vs previous 30 days"
         case .year:
-            if filters.isCurrentPeriod {
-                return "vs last year"
-            } else {
-                return "vs previous year"
-            }
+            return "vs previous 365 days"
         }
     }
     
-    /// Dynamic context label based on current period (e.g., "yesterday", "that week")
+    /// Dynamic context label based on current period (e.g., "yesterday", "that range")
     private var contextLabelForCurrentPeriod: String {
         let calendar = Calendar.current
         
@@ -107,27 +95,11 @@ struct OverviewView: View {
                 return "on \(formatter.string(from: filters.startDate))"
             }
         case .week:
-            if filters.isCurrentPeriod {
-                return "this week"
-            } else {
-                return "that week"
-            }
+            return filters.isCurrentPeriod ? "the last 7 days" : "that 7-day range"
         case .month:
-            if filters.isCurrentPeriod {
-                return "this month"
-            } else {
-                let formatter = DateFormatter()
-                formatter.dateFormat = "MMM"
-                return "in \(formatter.string(from: filters.startDate))"
-            }
+            return filters.isCurrentPeriod ? "the last 30 days" : "that 30-day range"
         case .year:
-            if filters.isCurrentPeriod {
-                return "this year"
-            } else {
-                let formatter = DateFormatter()
-                formatter.dateFormat = "yyyy"
-                return "in \(formatter.string(from: filters.startDate))"
-            }
+            return filters.isCurrentPeriod ? "the last 365 days" : "that 365-day range"
         }
     }
 

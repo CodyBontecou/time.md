@@ -48,6 +48,15 @@ final class SharedModelsTests: XCTestCase {
         XCTAssertEqual(DeviceInfo.Platform.macOS.displayName, "Mac")
     }
 
+    // MARK: - TimeGranularity Tests
+
+    func testTimeGranularityRollingWindowDayCounts() {
+        XCTAssertEqual(TimeGranularity.day.rollingWindowDayCount, 1)
+        XCTAssertEqual(TimeGranularity.week.rollingWindowDayCount, 7)
+        XCTAssertEqual(TimeGranularity.month.rollingWindowDayCount, 30)
+        XCTAssertEqual(TimeGranularity.year.rollingWindowDayCount, 365)
+    }
+
     // MARK: - FilterSnapshot Tests
 
     func testFilterSnapshotDayCount() {

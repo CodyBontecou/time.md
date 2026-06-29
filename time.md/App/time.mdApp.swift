@@ -13,6 +13,7 @@ struct TimeMdApp: App {
     @State private var isShowingDemo = false
     @State private var pendingDataRefreshWhileInactive = false
     @State private var dataRefreshTask: Task<Void, Never>?
+    @State private var periodicDataRefreshTask: Task<Void, Never>?
     private let updaterController = SPUStandardUpdaterController(
         startingUpdater: true,
         updaterDelegate: nil,
@@ -21,6 +22,7 @@ struct TimeMdApp: App {
     @AppStorage("appNameDisplayMode") private var appNameDisplayMode: String = AppNameDisplayMode.short.rawValue
     @AppStorage(AppVisibilityMode.storageKey) private var visibilityModeRaw: String = AppVisibilityMode.dockAndMenuBar.rawValue
     @AppStorage(ThemePreset.storageKey) private var themePresetRaw: String = ThemePreset.timeMd.rawValue
+    @AppStorage(DataSourceRefreshInterval.storageKey) private var dataSourceRefreshIntervalRaw: String = DataSourceRefreshInterval.defaultValue.rawValue
     @AppStorage("hasCompletedMacOnboarding") private var hasCompletedMacOnboarding: Bool = false
 
     private var themePreset: ThemePreset {
@@ -29,6 +31,10 @@ struct TimeMdApp: App {
 
     private var visibilityMode: AppVisibilityMode {
         AppVisibilityMode(rawValue: visibilityModeRaw) ?? .dockAndMenuBar
+    }
+
+    private var dataSourceRefreshInterval: DataSourceRefreshInterval {
+        DataSourceRefreshInterval.storedValue(dataSourceRefreshIntervalRaw)
     }
 
     private var currentAppEnvironment: AppEnvironment {
@@ -98,6 +104,9 @@ struct TimeMdApp: App {
             }
             .onChange(of: visibilityModeRaw) { _, _ in
                 visibilityMode.apply()
+            }
+            .onChange(of: dataSourceRefreshIntervalRaw) { _, _ in
+                applyDataSourceRefreshInterval()
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
                 stopAppServicesIfNeeded()
@@ -182,6 +191,39 @@ struct TimeMdApp: App {
         }
     }
 
+    private func applyDataSourceRefreshInterval() {
+        guard appServicesStarted else { return }
+        ScreenTimeAutoSaveWriter.shared.updateRefreshInterval()
+        WebHistoryArchiveScheduler.shared.updateForCurrentSettings()
+        SQLiteBrowsingHistoryService.invalidateCache()
+        restartPeriodicDataRefresh()
+    }
+
+    private func restartPeriodicDataRefresh() {
+        periodicDataRefreshTask?.cancel()
+        guard appServicesStarted else {
+            periodicDataRefreshTask = nil
+            return
+        }
+
+        let interval = dataSourceRefreshInterval.seconds
+        periodicDataRefreshTask = Task { [filters] in
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
+                } catch {
+                    return
+                }
+
+                guard !Task.isCancelled else { return }
+                await MainActor.run {
+                    filters.triggerRefresh()
+                }
+            }
+        }
+        PerformanceTrace.event("TimeMdApp periodic data refresh interval set to \(Int(interval))s")
+    }
+
     /// Starts local-only data collectors after trial/license activation has
     /// unlocked the app. Onboarding and the trial/license gate can render before this,
     /// but screen time/browser/input collection stays disabled until entitlement
@@ -195,6 +237,7 @@ struct TimeMdApp: App {
         await initialSync()
         ActiveAppTracker.shared.start()
         ScreenTimeAutoSaveWriter.shared.start(dataService: AppEnvironment.live.dataService)
+        restartPeriodicDataRefresh()
         ScheduledExportEnvironment.runner.start()
         synchronizeBlockingRulesOnLaunch()
         WebsiteAccessEventSource.shared.start()
@@ -221,6 +264,8 @@ struct TimeMdApp: App {
         WebsiteAccessEventSource.shared.stop()
         AppBlockActivationWatcher.shared.stop()
         HerdrTelemetryAutoImporter.shared.stop()
+        periodicDataRefreshTask?.cancel()
+        periodicDataRefreshTask = nil
         appServicesStarted = false
     }
 

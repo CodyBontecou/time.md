@@ -72,33 +72,33 @@ struct PeriodSummary: Sendable {
         return ((totalSeconds - previousTotalSeconds) / previousTotalSeconds) * 100
     }
 
-    /// Human-readable label for the current period (e.g., "TODAY", "THIS WEEK").
+    /// Human-readable label for the current period (e.g., "TODAY", "LAST 7 DAYS").
     var periodLabel: String {
         switch granularity {
         case .day: return "TODAY"
-        case .week: return "THIS WEEK"
-        case .month: return "THIS MONTH"
-        case .year: return "THIS YEAR"
+        case .week: return "LAST 7 DAYS"
+        case .month: return "LAST 30 DAYS"
+        case .year: return "LAST 365 DAYS"
         }
     }
 
-    /// Human-readable comparison label (e.g., "vs yesterday", "vs last week").
+    /// Human-readable comparison label (e.g., "vs yesterday", "vs previous 7 days").
     var comparisonLabel: String {
         switch granularity {
         case .day: return "vs yesterday"
-        case .week: return "vs last week"
-        case .month: return "vs last month"
-        case .year: return "vs last year"
+        case .week: return "vs previous 7 days"
+        case .month: return "vs previous 30 days"
+        case .year: return "vs previous 365 days"
         }
     }
 
-    /// Short label for context (e.g., "today", "this week").
+    /// Short label for context (e.g., "today", "last 7 days").
     var contextLabel: String {
         switch granularity {
         case .day: return "today"
-        case .week: return "this week"
-        case .month: return "this month"
-        case .year: return "this year"
+        case .week: return "last 7 days"
+        case .month: return "last 30 days"
+        case .year: return "last 365 days"
         }
     }
 }

@@ -58,7 +58,7 @@ struct WebHistoryView: View {
     }
 
     private var reloadKey: String {
-        "\(hasResolvedBrowserAvailability)|\(filters.startDate.timeIntervalSince1970)|\(filters.endDate.timeIntervalSince1970)|\(browserFilter.rawValue)"
+        "\(hasResolvedBrowserAvailability)|\(filters.startDate.timeIntervalSince1970)|\(filters.endDate.timeIntervalSince1970)|\(browserFilter.rawValue)|\(filters.refreshToken)"
     }
 
     // MARK: Body

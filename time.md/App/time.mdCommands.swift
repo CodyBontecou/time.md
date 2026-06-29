@@ -99,17 +99,17 @@ struct TimeMdCommands: Commands {
             }
             .keyboardShortcut("t", modifiers: [.command, .shift])
             
-            Button("This Week") {
+            Button("Last 7 Days") {
                 setGranularity(.week)
             }
             .keyboardShortcut("w", modifiers: [.command, .shift])
             
-            Button("This Month") {
+            Button("Last 30 Days") {
                 setGranularity(.month)
             }
             .keyboardShortcut("m", modifiers: [.command, .shift])
             
-            Button("This Year") {
+            Button("Last 365 Days") {
                 setGranularity(.year)
             }
             .keyboardShortcut("y", modifiers: [.command, .shift])
@@ -182,9 +182,9 @@ struct TimeMdCommands: Commands {
  
  Time Range:
  ⇧⌘T         Today
- ⇧⌘W         This Week
- ⇧⌘M         This Month
- ⇧⌘Y         This Year
+ ⇧⌘W         Last 7 Days
+ ⇧⌘M         Last 30 Days
+ ⇧⌘Y         Last 365 Days
  ⌘[          Previous Period
  ⌘]          Next Period
  ⇧⌘J         Jump to Today

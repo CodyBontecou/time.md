@@ -14,9 +14,9 @@ final class GlobalFilterStore {
     /// Increment via `triggerRefresh()` after syncing new data into screentime.db.
     var refreshToken: Int = 0
 
-    /// True when the user is pinned to the latest period ("Today", "This Week", etc.).
+    /// True when the user is pinned to the latest rolling period ("Today", "Last 7 Days", etc.).
     /// Flips off when they step backward to inspect a past period, and back on when
-    /// they return to the current period. Used by `syncToCurrentPeriodIfFollowing()`
+    /// they return to the latest period. Used by `syncToCurrentPeriodIfFollowing()`
     /// to auto-advance the range on day-change / app-activation without yanking users
     /// away from a past date they're deliberately viewing.
     private(set) var isFollowingCurrent: Bool = true
@@ -121,135 +121,53 @@ final class GlobalFilterStore {
         refreshToken += 1
     }
 
-    /// Snap the date range to the current period matching the given granularity.
+    /// Snap the date range to the latest rolling period matching the given granularity.
     func adjustDateRange(for granularity: TimeGranularity) {
-        let calendar = Calendar.current
-        let now = Date.now
+        let range = currentRollingRange(for: granularity)
         isFollowingCurrent = true
-
-        switch granularity {
-        case .day:
-            startDate = calendar.startOfDay(for: now)
-            endDate = now
-        case .week:
-            if let weekInterval = calendar.dateInterval(of: .weekOfYear, for: now) {
-                startDate = weekInterval.start
-            } else {
-                startDate = calendar.startOfDay(for: now)
-            }
-            endDate = now
-        case .month:
-            if let monthInterval = calendar.dateInterval(of: .month, for: now) {
-                startDate = monthInterval.start
-            } else {
-                startDate = calendar.startOfDay(for: now)
-            }
-            endDate = now
-        case .year:
-            if let yearInterval = calendar.dateInterval(of: .year, for: now) {
-                startDate = yearInterval.start
-            } else {
-                startDate = calendar.startOfDay(for: now)
-            }
-            endDate = now
-        }
+        startDate = range.start
+        endDate = range.end
     }
 
     // MARK: - Time Navigation
 
-    /// Step backward by one period (day, week, month, or year).
+    /// Step backward by one rolling period (1, 7, 30, or 365 days).
     func stepBackward() {
         let calendar = Calendar.current
+        let dayCount = granularity.rollingWindowDayCount
         isFollowingCurrent = false
 
-        switch granularity {
-        case .day:
-            if let newStart = calendar.date(byAdding: .day, value: -1, to: startDate) {
-                startDate = calendar.startOfDay(for: newStart)
-                endDate = calendar.date(byAdding: .day, value: 1, to: startDate)!.addingTimeInterval(-1)
-            }
-        case .week:
-            if let newStart = calendar.date(byAdding: .weekOfYear, value: -1, to: startDate) {
-                startDate = newStart
-                endDate = calendar.date(byAdding: .weekOfYear, value: 1, to: startDate)!.addingTimeInterval(-1)
-            }
-        case .month:
-            if let newStart = calendar.date(byAdding: .month, value: -1, to: startDate) {
-                startDate = newStart
-                endDate = calendar.date(byAdding: .month, value: 1, to: startDate)!.addingTimeInterval(-1)
-            }
-        case .year:
-            if let newStart = calendar.date(byAdding: .year, value: -1, to: startDate) {
-                startDate = newStart
-                endDate = calendar.date(byAdding: .year, value: 1, to: startDate)!.addingTimeInterval(-1)
-            }
-        }
+        guard let newStart = calendar.date(byAdding: .day, value: -dayCount, to: startDate) else { return }
+        startDate = calendar.startOfDay(for: newStart)
+        endDate = completedRollingRangeEnd(startingAt: startDate, dayCount: dayCount)
     }
     
-    /// Step forward by one period (day, week, month, or year)
+    /// Step forward by one rolling period (1, 7, 30, or 365 days).
     func stepForward() {
         let calendar = Calendar.current
-        let now = Date.now
-        
-        switch granularity {
-        case .day:
-            if let newStart = calendar.date(byAdding: .day, value: 1, to: startDate) {
-                let newStartOfDay = calendar.startOfDay(for: newStart)
-                let todayStart = calendar.startOfDay(for: now)
-                
-                if newStartOfDay <= todayStart {
-                    startDate = newStartOfDay
-                    if newStartOfDay == todayStart {
-                        endDate = now
-                    } else {
-                        endDate = calendar.date(byAdding: .day, value: 1, to: startDate)!.addingTimeInterval(-1)
-                    }
-                }
-            }
-        case .week:
-            if let newStart = calendar.date(byAdding: .weekOfYear, value: 1, to: startDate),
-               let currentWeekStart = calendar.dateInterval(of: .weekOfYear, for: now)?.start,
-               newStart <= currentWeekStart {
-                startDate = newStart
-                if newStart == currentWeekStart {
-                    endDate = now
-                } else {
-                    endDate = calendar.date(byAdding: .weekOfYear, value: 1, to: startDate)!.addingTimeInterval(-1)
-                }
-            }
-        case .month:
-            if let newStart = calendar.date(byAdding: .month, value: 1, to: startDate),
-               let currentMonthStart = calendar.dateInterval(of: .month, for: now)?.start,
-               newStart <= currentMonthStart {
-                startDate = newStart
-                if newStart == currentMonthStart {
-                    endDate = now
-                } else {
-                    endDate = calendar.date(byAdding: .month, value: 1, to: startDate)!.addingTimeInterval(-1)
-                }
-            }
-        case .year:
-            if let newStart = calendar.date(byAdding: .year, value: 1, to: startDate),
-               let currentYearStart = calendar.dateInterval(of: .year, for: now)?.start,
-               newStart <= currentYearStart {
-                startDate = newStart
-                if newStart == currentYearStart {
-                    endDate = now
-                } else {
-                    endDate = calendar.date(byAdding: .year, value: 1, to: startDate)!.addingTimeInterval(-1)
-                }
-            }
+        let dayCount = granularity.rollingWindowDayCount
+        let currentRange = currentRollingRange(for: granularity)
+
+        guard let newStart = calendar.date(byAdding: .day, value: dayCount, to: startDate) else { return }
+        let newStartOfDay = calendar.startOfDay(for: newStart)
+
+        if newStartOfDay >= currentRange.start {
+            startDate = currentRange.start
+            endDate = currentRange.end
+        } else {
+            startDate = newStartOfDay
+            endDate = completedRollingRangeEnd(startingAt: startDate, dayCount: dayCount)
         }
 
         isFollowingCurrent = isCurrentPeriod
     }
 
-    /// Jump back to today/current period
+    /// Jump back to the latest rolling period.
     func goToToday() {
         adjustDateRange(for: granularity)
     }
 
-    /// Re-anchor the displayed range to the current period when the user is
+    /// Re-anchor the displayed range to the latest rolling period when the user is
     /// pinned to "latest". Called when the calendar day changes or the app
     /// becomes active, so leaving the window open overnight doesn't leave
     /// "Today" showing yesterday's data. No-op when the user has navigated
@@ -260,25 +178,14 @@ final class GlobalFilterStore {
         triggerRefresh()
     }
     
-    /// Whether the current view is showing the current period (today, this week, etc.)
+    /// Whether the current view is showing the latest rolling period.
     var isCurrentPeriod: Bool {
         let calendar = Calendar.current
-        let now = Date.now
-        
-        switch granularity {
-        case .day:
-            return calendar.isDateInToday(startDate)
-        case .week:
-            guard let currentWeekStart = calendar.dateInterval(of: .weekOfYear, for: now)?.start else { return false }
-            return calendar.isDate(startDate, inSameDayAs: currentWeekStart)
-        case .month:
-            return calendar.isDate(startDate, equalTo: now, toGranularity: .month)
-        case .year:
-            return calendar.isDate(startDate, equalTo: now, toGranularity: .year)
-        }
+        let currentRange = currentRollingRange(for: granularity)
+        return calendar.isDate(startDate, inSameDayAs: currentRange.start)
     }
     
-    /// Human-readable label for the current period
+    /// Human-readable label for the selected period.
     var periodLabel: String {
         let calendar = Calendar.current
         let now = Date.now
@@ -299,47 +206,47 @@ final class GlobalFilterStore {
                 return formatter.string(from: startDate)
             }
             
-        case .week:
-            let formatter = DateFormatter()
-            let weekEnd = calendar.date(byAdding: .day, value: 6, to: startDate) ?? endDate
-            
+        case .week, .month, .year:
             if isCurrentPeriod {
-                return "This Week"
-            } else if let lastWeekStart = calendar.date(byAdding: .weekOfYear, value: -1, to: calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now),
-                      calendar.isDate(startDate, inSameDayAs: lastWeekStart) {
-                return "Last Week"
-            } else if calendar.isDate(startDate, equalTo: now, toGranularity: .year) {
-                formatter.dateFormat = "MMM d"
-                return "\(formatter.string(from: startDate)) – \(formatter.string(from: weekEnd))"
-            } else {
-                formatter.dateFormat = "MMM d, yyyy"
-                return "\(formatter.string(from: startDate)) – \(formatter.string(from: weekEnd))"
+                return granularity.rollingWindowTitle
             }
-            
-        case .month:
-            let formatter = DateFormatter()
-            if isCurrentPeriod {
-                return "This Month"
-            } else if let lastMonthStart = calendar.date(byAdding: .month, value: -1, to: calendar.dateInterval(of: .month, for: now)?.start ?? now),
-                      calendar.isDate(startDate, equalTo: lastMonthStart, toGranularity: .month) {
-                return "Last Month"
-            } else if calendar.isDate(startDate, equalTo: now, toGranularity: .year) {
-                formatter.dateFormat = "MMMM"
-            } else {
-                formatter.dateFormat = "MMMM yyyy"
-            }
-            return formatter.string(from: startDate)
-            
-        case .year:
-            let formatter = DateFormatter()
-            formatter.dateFormat = "yyyy"
-            if isCurrentPeriod {
-                return "This Year"
-            } else if let lastYearStart = calendar.date(byAdding: .year, value: -1, to: calendar.dateInterval(of: .year, for: now)?.start ?? now),
-                      calendar.isDate(startDate, equalTo: lastYearStart, toGranularity: .year) {
-                return "Last Year"
-            }
-            return formatter.string(from: startDate)
+            return rollingRangeLabel
         }
+    }
+
+    private func currentRollingRange(for granularity: TimeGranularity, now: Date = Date.now) -> (start: Date, end: Date) {
+        let calendar = Calendar.current
+        let todayStart = calendar.startOfDay(for: now)
+        let dayOffset = -(granularity.rollingWindowDayCount - 1)
+        let start = calendar.date(byAdding: .day, value: dayOffset, to: todayStart) ?? todayStart
+        return (start, now)
+    }
+
+    private func completedRollingRangeEnd(startingAt start: Date, dayCount: Int) -> Date {
+        let calendar = Calendar.current
+        return calendar.date(byAdding: .day, value: dayCount, to: start)?.addingTimeInterval(-1) ?? start
+    }
+
+    private var rollingRangeLabel: String {
+        let calendar = Calendar.current
+        let formatter = DateFormatter()
+        let currentYear = calendar.component(.year, from: Date.now)
+        let startYear = calendar.component(.year, from: startDate)
+        let endYear = calendar.component(.year, from: endDate)
+
+        if startYear == endYear {
+            if startYear == currentYear {
+                formatter.dateFormat = "MMM d"
+                return "\(formatter.string(from: startDate)) – \(formatter.string(from: endDate))"
+            }
+
+            formatter.dateFormat = "MMM d"
+            let startText = formatter.string(from: startDate)
+            formatter.dateFormat = "MMM d, yyyy"
+            return "\(startText) – \(formatter.string(from: endDate))"
+        }
+
+        formatter.dateFormat = "MMM d, yyyy"
+        return "\(formatter.string(from: startDate)) – \(formatter.string(from: endDate))"
     }
 }

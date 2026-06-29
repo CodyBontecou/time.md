@@ -2132,19 +2132,12 @@ private extension SQLiteScreenTimeDataService {
 
 private extension SQLiteScreenTimeDataService {
     static func previousPeriodFilters(for filters: FilterSnapshot, calendar: Calendar = .current) -> FilterSnapshot {
-        let previousStart: Date
-        switch filters.granularity {
-        case .day:
-            previousStart = calendar.date(byAdding: .day, value: -1, to: filters.startDate) ?? filters.startDate
-        case .week:
-            previousStart = calendar.date(byAdding: .weekOfYear, value: -1, to: filters.startDate) ?? filters.startDate
-        case .month:
-            previousStart = calendar.date(byAdding: .month, value: -1, to: filters.startDate) ?? filters.startDate
-        case .year:
-            previousStart = calendar.date(byAdding: .year, value: -1, to: filters.startDate) ?? filters.startDate
-        }
+        let currentStart = calendar.startOfDay(for: filters.startDate)
+        let dayCount = filters.granularity.rollingWindowDayCount
+        let previousEnd = calendar.date(byAdding: .day, value: -1, to: currentStart) ?? currentStart
+        let previousStart = calendar.date(byAdding: .day, value: -(dayCount - 1), to: previousEnd) ?? previousEnd
 
-        return replacingRange(in: filters, start: previousStart, end: filters.startDate)
+        return replacingRange(in: filters, start: previousStart, end: previousEnd)
     }
 
     static func previousComparisonFilters(for filters: FilterSnapshot, calendar: Calendar = .current) -> FilterSnapshot? {

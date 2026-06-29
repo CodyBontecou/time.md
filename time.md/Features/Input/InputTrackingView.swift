@@ -139,7 +139,7 @@ struct CursorHeatmapView: View {
                 } else if let errorMessage {
                     Text(errorMessage)
                         .font(BrutalTheme.captionMono)
-                        .foregroundColor(.orange)
+                        .foregroundColor(BrutalTheme.warning)
                         .frame(maxWidth: .infinity, minHeight: 360)
                 } else if bins.isEmpty {
                     emptyState
@@ -336,7 +336,7 @@ private struct HeatmapCanvas: View {
                     )
                     context.fill(
                         Path(rect),
-                        with: .color(Color(red: 0.0, green: 0.6, blue: 1.0).opacity(0.15 + 0.85 * intensity))
+                        with: .color(BrutalTheme.accent.opacity(0.15 + 0.85 * intensity))
                     )
                 }
 
@@ -352,8 +352,8 @@ private struct HeatmapCanvas: View {
                     let dotY = yOffset + localY * scaleY
                     let dotRect = CGRect(x: dotX - radius, y: dotY - radius, width: radius * 2, height: radius * 2)
                     let dot = Path(ellipseIn: dotRect)
-                    context.fill(dot, with: .color(Color.red.opacity(0.45)))
-                    context.stroke(dot, with: .color(Color.red.opacity(0.85)), lineWidth: 0.5)
+                    context.fill(dot, with: .color(BrutalTheme.danger.opacity(0.45)))
+                    context.stroke(dot, with: .color(BrutalTheme.danger.opacity(0.85)), lineWidth: 0.5)
                 }
             }
         }
@@ -419,7 +419,7 @@ struct TopTypedWordsView: View {
                         Image(systemName: redacted ? "eye.slash.fill" : "eye.fill")
                         Toggle("Redact", isOn: $redacted)
                             .toggleStyle(.switch)
-                            .tint(.orange)
+                            .tint(BrutalTheme.warning)
                             .controlSize(.mini)
                             .labelsHidden()
                         Text("Redact words")
@@ -434,7 +434,7 @@ struct TopTypedWordsView: View {
                 } else if let errorMessage {
                     Text(errorMessage)
                         .font(BrutalTheme.captionMono)
-                        .foregroundColor(.orange)
+                        .foregroundColor(BrutalTheme.warning)
                 } else {
                     Group {
                         switch mode {
@@ -612,7 +612,7 @@ struct TypingIntensityTimelineView: View {
                 } else if let errorMessage {
                     Text(errorMessage)
                         .font(BrutalTheme.captionMono)
-                        .foregroundColor(.orange)
+                        .foregroundColor(BrutalTheme.warning)
                         .frame(maxWidth: .infinity, minHeight: 280)
                 } else if points.isEmpty {
                     Text("No keystroke data yet.")

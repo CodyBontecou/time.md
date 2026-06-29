@@ -115,12 +115,12 @@ struct InputTrackingSettingsSection: View {
                     .foregroundColor(BrutalTheme.textPrimary)
                 Text(masterStatusText)
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundColor(inputTrackingEnabled ? .green : BrutalTheme.textTertiary)
+                    .foregroundColor(inputTrackingEnabled ? BrutalTheme.positive : BrutalTheme.textTertiary)
             }
             Spacer()
             Toggle("", isOn: $inputTrackingEnabled)
                 .toggleStyle(.switch)
-                .tint(.green)
+                .tint(BrutalTheme.positive)
                 .labelsHidden()
         }
     }
@@ -148,7 +148,7 @@ struct InputTrackingSettingsSection: View {
             HStack(spacing: 10) {
                 Image(systemName: inputMonitoringGranted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(inputMonitoringGranted ? .green : .orange)
+                    .foregroundColor(inputMonitoringGranted ? BrutalTheme.positive : BrutalTheme.warning)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Input Monitoring")
@@ -156,7 +156,7 @@ struct InputTrackingSettingsSection: View {
                         .foregroundColor(BrutalTheme.textPrimary)
                     Text(inputMonitoringGranted ? "Granted — events flowing." : "Required to listen for keyboard and mouse events.")
                         .font(.system(size: 10, weight: .medium, design: .monospaced))
-                        .foregroundColor(inputMonitoringGranted ? BrutalTheme.textTertiary : .orange)
+                        .foregroundColor(inputMonitoringGranted ? BrutalTheme.textTertiary : BrutalTheme.warning)
                 }
 
                 Spacer()
@@ -217,7 +217,7 @@ struct InputTrackingSettingsSection: View {
             }
             Text(keystrokeLevel.summary)
                 .font(BrutalTheme.captionMono)
-                .foregroundColor(keystrokeLevel == .fullContent ? .orange : BrutalTheme.textTertiary)
+                .foregroundColor(keystrokeLevel == .fullContent ? BrutalTheme.warning : BrutalTheme.textTertiary)
                 .lineSpacing(2)
         }
         .padding(.horizontal, 10)
@@ -312,7 +312,7 @@ struct InputTrackingSettingsSection: View {
                     let remaining = Int(pausedUntil.timeIntervalSinceNow / 60)
                     Text("⏸ Paused — resumes in \(max(0, remaining)) min")
                         .font(.system(size: 10, weight: .medium, design: .monospaced))
-                        .foregroundColor(.orange)
+                        .foregroundColor(BrutalTheme.warning)
                 } else {
                     Text("Press anywhere on macOS to pause capture")
                         .font(.system(size: 10, weight: .medium, design: .monospaced))
@@ -326,7 +326,7 @@ struct InputTrackingSettingsSection: View {
                 }
                 .font(.system(size: 11, weight: .semibold, design: .monospaced))
                 .buttonStyle(.bordered)
-                .tint(.green)
+                .tint(BrutalTheme.positive)
             } else {
                 Button("Pause Now") {
                     InputEventTracker.shared.pause()
@@ -356,7 +356,7 @@ struct InputTrackingSettingsSection: View {
                 }
             }
             .buttonStyle(.bordered)
-            .tint(.red)
+            .tint(BrutalTheme.danger)
             Spacer()
         }
         .alert("Delete all keystroke + mouse data?", isPresented: $deleteConfirmation) {

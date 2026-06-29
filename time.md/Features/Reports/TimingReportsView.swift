@@ -146,19 +146,19 @@ struct TimingReportsView: View {
                 title: "TOTAL TIME",
                 value: DurationFormatter.short(totalSeconds),
                 subtitle: filters.rangeLabel,
-                color: .blue
+                color: BrutalTheme.accent
             )
             reportStatCard(
                 title: "APPS TRACKED",
                 value: "\(topApps.count)",
                 subtitle: "\(topCategories.count) categories",
-                color: .purple
+                color: BrutalTheme.accentHover
             )
             reportStatCard(
                 title: "TOP APP",
                 value: periodSummary.map { AppNameDisplay.displayName(for: $0.topAppName, mode: appNameDisplayMode) } ?? "N/A",
                 subtitle: periodSummary.map { DurationFormatter.short($0.topAppSeconds) } ?? "",
-                color: .green
+                color: BrutalTheme.positive
             )
         }
     }

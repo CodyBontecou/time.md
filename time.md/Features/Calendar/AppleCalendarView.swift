@@ -48,7 +48,7 @@ struct BlockLayoutInfo {
 // MARK: - Calendar Theme (Adaptive Light/Dark Mode)
 
 enum CalendarColors {
-    static let todayRed = Color.red
+    static var todayRed: Color { BrutalTheme.danger }
     static let gridLine = Color.primary.opacity(0.08)
     static let gridLineFaint = Color.primary.opacity(0.05)
     static let hourText = Color.secondary
@@ -57,7 +57,7 @@ enum CalendarColors {
     static let dayNumberDefault = Color.primary
     static let dayNumberMuted = Color.secondary
     static let weekdayLabel = Color.secondary
-    static let currentTimeLine = Color.red
+    static var currentTimeLine: Color { BrutalTheme.danger }
 }
 
 // MARK: - Helpers

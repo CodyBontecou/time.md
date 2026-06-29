@@ -197,7 +197,7 @@ struct SessionsView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "timer")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(.orange)
+                            .foregroundColor(BrutalTheme.warning)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: focused.label)
                                 .font(.system(size: 14, weight: .bold))
@@ -243,7 +243,7 @@ struct SessionsView: View {
                         )
                         .foregroundStyle(
                             .linearGradient(
-                                colors: [.teal.opacity(0.7), .blue.opacity(0.7)],
+                                colors: [BrutalTheme.neutralSignal.opacity(0.7), BrutalTheme.accent.opacity(0.7)],
                                 startPoint: .bottom,
                                 endPoint: .top
                             )
@@ -371,7 +371,7 @@ struct SessionsView: View {
                         )
                         .foregroundStyle(
                             .linearGradient(
-                                colors: [.red.opacity(0.4), .red.opacity(0.8)],
+                                colors: [BrutalTheme.danger.opacity(0.4), BrutalTheme.danger.opacity(0.8)],
                                 startPoint: .bottom,
                                 endPoint: .top
                             )
@@ -412,10 +412,10 @@ struct SessionsView: View {
 
             GlassCard {
                 HStack(spacing: 24) {
-                    statPill(icon: "arrow.triangle.swap", label: "Total Switches", value: "\(totalSwitches)", tint: .red)
+                    statPill(icon: "arrow.triangle.swap", label: "Total Switches", value: "\(totalSwitches)", tint: BrutalTheme.danger)
                     if let peak = peakHour, peak.avgSwitches > 0 {
-                        statPill(icon: "arrow.up", label: "Peak Hour", value: hourLabel(peak.hour), tint: .orange)
-                        statPill(icon: "chart.bar.fill", label: "Peak Avg", value: String(format: "%.1f", peak.avgSwitches), tint: .purple)
+                        statPill(icon: "arrow.up", label: "Peak Hour", value: hourLabel(peak.hour), tint: BrutalTheme.warning)
+                        statPill(icon: "chart.bar.fill", label: "Peak Avg", value: String(format: "%.1f", peak.avgSwitches), tint: BrutalTheme.accentHover)
                     }
                     Spacer()
                 }
@@ -470,7 +470,7 @@ struct SessionsView: View {
 
                                 Text("\(transition.count)×")
                                     .font(.system(size: 11, weight: .bold, design: .monospaced))
-                                    .foregroundColor(.orange)
+                                    .foregroundColor(BrutalTheme.warning)
                             }
                             .padding(.vertical, 2)
 
@@ -490,10 +490,10 @@ struct SessionsView: View {
 
             GlassCard {
                 HStack(spacing: 24) {
-                    statPill(icon: "arrow.triangle.swap", label: "Total Transitions", value: "\(totalTransitions)", tint: .orange)
-                    statPill(icon: "list.number", label: "Unique Pairs", value: "\(appTransitions.count)", tint: .teal)
+                    statPill(icon: "arrow.triangle.swap", label: "Total Transitions", value: "\(totalTransitions)", tint: BrutalTheme.warning)
+                    statPill(icon: "list.number", label: "Unique Pairs", value: "\(appTransitions.count)", tint: BrutalTheme.neutralSignal)
                     if let top = topTransition {
-                        statPill(icon: "arrow.up", label: "Most Frequent", value: "\(top.count)×", tint: .purple)
+                        statPill(icon: "arrow.up", label: "Most Frequent", value: "\(top.count)×", tint: BrutalTheme.accentHover)
                     }
                     Spacer()
                 }
@@ -535,15 +535,15 @@ struct SessionsView: View {
     private func barStyle(for bucket: SessionBucket) -> AnyShapeStyle {
         if let selectedBucketLabel {
             return selectedBucketLabel == bucket.label
-                ? AnyShapeStyle(.orange.gradient)
+                ? AnyShapeStyle(BrutalTheme.warning.gradient)
                 : AnyShapeStyle(.gray.opacity(0.3))
         }
         if let hoveredBucketLabel {
             return hoveredBucketLabel == bucket.label
-                ? AnyShapeStyle(.orange.gradient)
-                : AnyShapeStyle(.orange.opacity(0.4))
+                ? AnyShapeStyle(BrutalTheme.warning.gradient)
+                : AnyShapeStyle(BrutalTheme.warning.opacity(0.4))
         }
-        return AnyShapeStyle(.orange.gradient)
+        return AnyShapeStyle(BrutalTheme.warning.gradient)
     }
 
     private func updateHover(locationX: CGFloat, proxy: ChartProxy, geometry: GeometryProxy) {

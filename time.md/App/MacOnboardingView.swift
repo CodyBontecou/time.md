@@ -23,7 +23,7 @@ struct MacOnboardingView: View {
     private let pages: [MacOnboardingPage] = [
         MacOnboardingPage(
             icon: "clock.badge.checkmark.fill",
-            iconColor: .blue,
+            iconColor: BrutalTheme.accent,
             tag: "01 / WELCOME",
             title: "time.md",
             subtitle: "Privacy-first screen time analytics for macOS.\nUnderstand your digital habits without compromising your data.",
@@ -34,7 +34,7 @@ struct MacOnboardingView: View {
         ),
         MacOnboardingPage(
             icon: "chart.pie.fill",
-            iconColor: .blue,
+            iconColor: BrutalTheme.accent,
             tag: "02 / OVERVIEW",
             title: "Your day at a glance",
             subtitle: "Total time, daily averages, peak hour, top apps, and activity heatmaps — all on one screen.",
@@ -43,7 +43,7 @@ struct MacOnboardingView: View {
         ),
         MacOnboardingPage(
             icon: "list.bullet.rectangle",
-            iconColor: .blue,
+            iconColor: BrutalTheme.accent,
             tag: "03 / DETAILS",
             title: "Every session, every switch",
             subtitle: "Inspect individual sessions, top app transitions, app filters, and peak context-switching hours.",
@@ -52,7 +52,7 @@ struct MacOnboardingView: View {
         ),
         MacOnboardingPage(
             icon: "folder.fill",
-            iconColor: .blue,
+            iconColor: BrutalTheme.accent,
             tag: "04 / PROJECTS",
             title: "Roll apps into projects",
             subtitle: "Group apps into categories like Productivity, Communication, or Design — and see how your time splits.",
@@ -61,7 +61,7 @@ struct MacOnboardingView: View {
         ),
         MacOnboardingPage(
             icon: "wand.and.stars",
-            iconColor: .blue,
+            iconColor: BrutalTheme.accent,
             tag: "05 / RULES",
             title: "Keep categories clean",
             subtitle: "Map every app once with built-in suggestions. Coverage tracking shows what's still uncategorized.",
@@ -70,7 +70,7 @@ struct MacOnboardingView: View {
         ),
         MacOnboardingPage(
             icon: "shield.lefthalf.filled.badge.checkmark",
-            iconColor: .blue,
+            iconColor: BrutalTheme.accent,
             tag: "06 / BLOCKING",
             title: "Block distractions when you need focus",
             subtitle: "Create simple on/off website and app blocks, run diagnostics, and turn everything off from one place.",
@@ -79,7 +79,7 @@ struct MacOnboardingView: View {
         ),
         MacOnboardingPage(
             icon: "globe",
-            iconColor: .blue,
+            iconColor: BrutalTheme.accent,
             tag: "07 / WEB HISTORY",
             title: "Where you spend time online",
             subtitle: "Top domains, visit timelines, daily averages, and peak browsing hours across local browser history.",
@@ -88,7 +88,7 @@ struct MacOnboardingView: View {
         ),
         MacOnboardingPage(
             icon: "dot.radiowaves.left.and.right",
-            iconColor: .blue,
+            iconColor: BrutalTheme.accent,
             tag: "08 / HERDR",
             title: "Bring workspace activity into the timeline",
             subtitle: "Import Herdr telemetry when enabled, then review focus sessions and workspace context beside screen time.",
@@ -97,7 +97,7 @@ struct MacOnboardingView: View {
         ),
         MacOnboardingPage(
             icon: "chart.line.uptrend.xyaxis",
-            iconColor: .blue,
+            iconColor: BrutalTheme.accent,
             tag: "09 / REPORTS",
             title: "Trends & weekday patterns",
             subtitle: "Summarize any range with distribution charts, weekday averages, category tables, and quick exports.",
@@ -106,7 +106,7 @@ struct MacOnboardingView: View {
         ),
         MacOnboardingPage(
             icon: "square.and.arrow.up.fill",
-            iconColor: .blue,
+            iconColor: BrutalTheme.accent,
             tag: "10 / EXPORT",
             title: "Your data, your format",
             subtitle: "Pick exactly which sections, filters, date ranges, and formats to export. CSV, JSON, YAML, Markdown, or Obsidian.",
@@ -115,7 +115,7 @@ struct MacOnboardingView: View {
         ),
         MacOnboardingPage(
             icon: "gearshape.fill",
-            iconColor: .blue,
+            iconColor: BrutalTheme.accent,
             tag: "11 / SETTINGS",
             title: "Make time.md fit your workflow",
             subtitle: "Choose themes, visibility, browser sources, CLI integration, auto-export behavior, and local privacy controls.",
@@ -124,7 +124,7 @@ struct MacOnboardingView: View {
         ),
         MacOnboardingPage(
             icon: "lock.shield.fill",
-            iconColor: .blue,
+            iconColor: BrutalTheme.accent,
             tag: "12 / PRIVACY",
             title: "Local-first, by design",
             subtitle: "time.md tracks app switches in real time while keeping activity data on your Mac.",
@@ -138,7 +138,7 @@ struct MacOnboardingView: View {
         ),
         MacOnboardingPage(
             icon: "shield.lefthalf.filled.badge.checkmark",
-            iconColor: .blue,
+            iconColor: BrutalTheme.accent,
             tag: "13 / OPTIONAL",
             title: "Optional one-time blocking setup",
             subtitle: "Install a tiny macOS helper once so website blocks can update /etc/hosts and pf without asking for your password every time a domain changes.",
@@ -753,7 +753,7 @@ private struct MacOnboardingPaywallView: View {
         var foreground: Color {
             switch self {
             case .neutral: return BrutalTheme.textSecondary
-            case .success: return .green
+            case .success: return BrutalTheme.positive
             case .error: return BrutalTheme.danger
             }
         }
@@ -761,7 +761,7 @@ private struct MacOnboardingPaywallView: View {
         var background: Color {
             switch self {
             case .neutral: return BrutalTheme.neutralSurface.opacity(0.72)
-            case .success: return Color.green.opacity(0.12)
+            case .success: return BrutalTheme.positive.opacity(0.12)
             case .error: return BrutalTheme.dangerMuted.opacity(0.82)
             }
         }
@@ -845,7 +845,7 @@ private struct MacOnboardingAppIcon: View {
     private var fallbackIcon: some View {
         Image(systemName: "clock.badge.checkmark.fill")
             .font(.system(size: size * 0.62, weight: .thin))
-            .foregroundStyle(.blue)
+            .foregroundStyle(BrutalTheme.accent)
             .frame(width: size, height: size)
     }
 }

@@ -79,7 +79,7 @@ struct RootSplitView: View {
                         case .input:
                             tracedDestination(.input) { InputTrackingView(filters: filters) }
                         case .herdr:
-                            tracedDestination(.herdr) { HerdrTelemetryView() }
+                            tracedDestination(.herdr) { HerdrTelemetryView(filters: filters) }
                         case .reports:
                             tracedDestination(.reports) { TimingReportsView(filters: filters) }
                         case .export:
@@ -200,7 +200,6 @@ private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
     case integrations
     case support
     case licenseTrial
-    case advanced
 
     var id: String { rawValue }
 
@@ -212,7 +211,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
             return .dataCollection
         case .cliAccess, .inputTracking, .herdrTelemetry:
             return .automation
-        case .integrations, .support, .licenseTrial, .advanced:
+        case .integrations, .support, .licenseTrial:
             return .system
         }
     }
@@ -233,7 +232,6 @@ private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .integrations: return "Integrations"
         case .support: return "Support"
         case .licenseTrial: return "License & Trial"
-        case .advanced: return "Advanced"
         }
     }
 
@@ -253,7 +251,6 @@ private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .integrations: return "Review connected local integrations."
         case .support: return "Get help from Discord or email support."
         case .licenseTrial: return "Manage activation, trial, and seats."
-        case .advanced: return "Adjust advanced behavior and diagnostics."
         }
     }
 
@@ -273,7 +270,6 @@ private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .integrations: return "puzzlepiece.extension"
         case .support: return "questionmark.bubble"
         case .licenseTrial: return "lock"
-        case .advanced: return "gearshape"
         }
     }
 }
@@ -332,7 +328,6 @@ private struct SettingsScaffoldView: View {
     @State private var didEnsureHerdrPluginConfig = false
     @State private var selectedSettingsPane: SettingsPane = .appearance
     @State private var settingsSearchText: String = ""
-    @State private var showAdvancedSettings = false
 
     private var settingsOptionColumns: [GridItem] {
         [
@@ -744,8 +739,6 @@ private struct SettingsScaffoldView: View {
             supportPanel
         case .licenseTrial:
             LicenseSettingsSection()
-        case .advanced:
-            advancedSettingsPanel
         }
     }
 
@@ -756,7 +749,6 @@ private struct SettingsScaffoldView: View {
             insightTickerPanel
             visibilityListPanel
             statusPanel
-            advancedSettingsPanel
             settingsRestartNotice
         }
     }
@@ -996,48 +988,6 @@ private struct SettingsScaffoldView: View {
                     color: activationStore.isUnlockedForLaunch ? BrutalTheme.positive : BrutalTheme.warning,
                     destination: .licenseTrial
                 )
-            }
-        }
-    }
-
-    private var advancedSettingsPanel: some View {
-        settingsPanel {
-            VStack(alignment: .leading, spacing: 0) {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.15)) {
-                        showAdvancedSettings.toggle()
-                    }
-                } label: {
-                    HStack(alignment: .center, spacing: 12) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Advanced")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundColor(BrutalTheme.textPrimary)
-                            Text("Adjust advanced behavior and integrations.")
-                                .font(BrutalTheme.copyFont)
-                                .foregroundColor(BrutalTheme.textSecondary)
-                        }
-
-                        Spacer(minLength: 0)
-
-                        Text(showAdvancedSettings ? "Hide Advanced" : "Show Advanced")
-                            .font(BrutalTheme.labelFont)
-                            .foregroundColor(BrutalTheme.textSecondary)
-                        Image(systemName: showAdvancedSettings ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(BrutalTheme.textSecondary)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-
-                if showAdvancedSettings {
-                    VStack(alignment: .leading, spacing: 12) {
-                        settingsDivider
-                        deviceInfoSection
-                    }
-                    .padding(.top, 10)
-                }
             }
         }
     }
@@ -1611,7 +1561,7 @@ private struct SettingsScaffoldView: View {
                     HStack(spacing: 8) {
                         Image(systemName: insightTickerAutoScroll ? "play.fill" : "hand.draw.fill")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(insightTickerAutoScroll ? .green : .orange)
+                            .foregroundColor(insightTickerAutoScroll ? BrutalTheme.positive : BrutalTheme.warning)
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(insightTickerAutoScroll ? "Auto-scroll" : "Manual scroll")
@@ -1625,7 +1575,7 @@ private struct SettingsScaffoldView: View {
                     }
                 }
                 .toggleStyle(.switch)
-                .tint(.green)
+                .tint(BrutalTheme.positive)
 
                 Text("When auto-scroll is enabled, hover over the ticker to pause it.")
                     .font(BrutalTheme.captionMono)
@@ -1846,7 +1796,7 @@ private struct SettingsScaffoldView: View {
                             }
                         ))
                         .toggleStyle(.switch)
-                        .tint(.green)
+                        .tint(BrutalTheme.positive)
                         .labelsHidden()
                     }
 
@@ -1924,7 +1874,7 @@ private struct SettingsScaffoldView: View {
                 
                 Text(isInstalled ? (isEnabled ? "Tracking enabled" : "Tracking disabled") : "Not installed")
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundColor(isInstalled ? (isEnabled ? .green : .orange) : BrutalTheme.textTertiary)
+                    .foregroundColor(isInstalled ? (isEnabled ? BrutalTheme.positive : BrutalTheme.warning) : BrutalTheme.textTertiary)
             }
             
             Spacer()
@@ -1936,7 +1886,7 @@ private struct SettingsScaffoldView: View {
                     set: { browserSettings.setEnabled(browser, enabled: $0) }
                 ))
                 .toggleStyle(.switch)
-                .tint(.green)
+                .tint(BrutalTheme.positive)
                 .labelsHidden()
             } else {
                 // Show "N/A" for uninstalled browsers
@@ -2067,7 +2017,7 @@ private struct SettingsScaffoldView: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(.orange)
+                .foregroundColor(BrutalTheme.warning)
                 .frame(width: 20)
 
             VStack(alignment: .leading, spacing: 4) {
@@ -2098,10 +2048,10 @@ private struct SettingsScaffoldView: View {
         .padding(.vertical, 10)
         .background(
             RoundedRectangle(cornerRadius: 8)
-                .fill(Color.orange.opacity(0.08))
+                .fill(BrutalTheme.warningMuted.opacity(0.72))
                 .overlay(
                     RoundedRectangle(cornerRadius: 8)
-                        .stroke(Color.orange.opacity(0.25), lineWidth: 1)
+                        .stroke(BrutalTheme.warning.opacity(0.25), lineWidth: 1)
                 )
         )
     }
@@ -2227,7 +2177,7 @@ private struct SettingsScaffoldView: View {
             } else {
                 Text("Bundled skills folder missing. Rebuild or reinstall time.md.")
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundColor(.orange)
+                    .foregroundColor(BrutalTheme.warning)
             }
         }
         .padding(.top, 4)
@@ -2252,9 +2202,9 @@ private struct SettingsScaffoldView: View {
 
     private var cliStatusColor: Color {
         switch cliInstallStatus {
-        case .installed: return .green
-        case .notInstalled: return .orange
-        case .conflict, .missingBinary: return .red
+        case .installed: return BrutalTheme.positive
+        case .notInstalled: return BrutalTheme.warning
+        case .conflict, .missingBinary: return BrutalTheme.danger
         }
     }
 
@@ -2337,7 +2287,7 @@ private struct SettingsScaffoldView: View {
         HStack(spacing: 12) {
             Image(systemName: herdrTelemetryEnabled ? "dot.radiowaves.left.and.right" : "dot.radiowaves.left.and.right")
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundColor(herdrTelemetryEnabled ? .green : .orange)
+                .foregroundColor(herdrTelemetryEnabled ? BrutalTheme.positive : BrutalTheme.warning)
                 .frame(width: 22)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -2347,7 +2297,7 @@ private struct SettingsScaffoldView: View {
 
                 Text(herdrTelemetryEnabled ? "On · Herdr activity is imported automatically" : "Off · time.md will not consume Herdr activity")
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundColor(herdrTelemetryEnabled ? .green : .orange)
+                    .foregroundColor(herdrTelemetryEnabled ? BrutalTheme.positive : BrutalTheme.warning)
                     .lineLimit(2)
             }
 
@@ -2360,7 +2310,7 @@ private struct SettingsScaffoldView: View {
                 }
             ))
             .toggleStyle(.switch)
-            .tint(.green)
+            .tint(BrutalTheme.positive)
             .labelsHidden()
         }
         .padding(.horizontal, 12)
@@ -2370,7 +2320,7 @@ private struct SettingsScaffoldView: View {
                 .fill(BrutalTheme.surface.opacity(0.5))
                 .overlay(
                     RoundedRectangle(cornerRadius: 8)
-                        .stroke(herdrTelemetryEnabled ? BrutalTheme.accent.opacity(0.3) : Color.orange.opacity(0.35), lineWidth: 1)
+                        .stroke(herdrTelemetryEnabled ? BrutalTheme.accent.opacity(0.3) : BrutalTheme.warning.opacity(0.35), lineWidth: 1)
                 )
         )
     }
@@ -2384,9 +2334,9 @@ private struct SettingsScaffoldView: View {
 
             if let status = herdrTelemetryStatus {
                 VStack(alignment: .leading, spacing: 4) {
-                    herdrStatusLine(label: "State", value: status.isEnabled ? "Enabled" : "Disabled", color: status.isEnabled ? .green : .orange)
-                    herdrStatusLine(label: "Herdr", value: herdrCLIStatusText, color: herdrExecutablePath == nil ? .orange : .green)
-                    herdrStatusLine(label: "Events", value: status.eventFileExists ? "Ready · \(byteCountString(status.eventFileSize)) available" : "Waiting for Herdr activity", color: status.eventFileExists ? .green : .orange)
+                    herdrStatusLine(label: "State", value: status.isEnabled ? "Enabled" : "Disabled", color: status.isEnabled ? BrutalTheme.positive : BrutalTheme.warning)
+                    herdrStatusLine(label: "Herdr", value: herdrCLIStatusText, color: herdrExecutablePath == nil ? BrutalTheme.warning : BrutalTheme.positive)
+                    herdrStatusLine(label: "Events", value: status.eventFileExists ? "Ready · \(byteCountString(status.eventFileSize)) available" : "Waiting for Herdr activity", color: status.eventFileExists ? BrutalTheme.positive : BrutalTheme.warning)
                     herdrStatusLine(label: "Imported", value: "\(status.totalImportedEvents) total events", color: BrutalTheme.textTertiary)
                     herdrStatusLine(label: "Last sync", value: herdrLastImportText(status), color: BrutalTheme.textTertiary)
 
@@ -2411,7 +2361,7 @@ private struct SettingsScaffoldView: View {
             if let herdrStatusMessage {
                 Text(herdrStatusMessage)
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundColor(herdrStatusMessage.lowercased().contains("failed") || herdrStatusMessage.lowercased().contains("not found") ? .red : BrutalTheme.textTertiary)
+                    .foregroundColor(herdrStatusMessage.lowercased().contains("failed") || herdrStatusMessage.lowercased().contains("not found") ? BrutalTheme.danger : BrutalTheme.textTertiary)
                     .textSelection(.enabled)
                     .lineLimit(5)
                     .truncationMode(.middle)
@@ -2606,42 +2556,6 @@ private struct SettingsScaffoldView: View {
         return URL(fileURLWithPath: path).lastPathComponent.isEmpty ? path : URL(fileURLWithPath: path).lastPathComponent
     }
 
-    // MARK: - Device Info Section
-
-    private var deviceInfoSection: some View {
-        let device = DeviceInfo.current()
-        
-        return GlassCard {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(BrutalTheme.sectionLabel(11, "THIS DEVICE"))
-                    .font(BrutalTheme.headingFont)
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .tracking(1.5)
-                
-                HStack(spacing: 12) {
-                    Image(systemName: device.platform.icon)
-                        .font(.system(size: 24))
-                        .foregroundColor(BrutalTheme.accent)
-                    
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: device.name)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(BrutalTheme.textPrimary)
-                        
-                        Text("\(device.model) • \(device.platform.displayName) \(device.osVersion)")
-                            .font(.system(size: 11, weight: .medium, design: .monospaced))
-                            .foregroundColor(BrutalTheme.textSecondary)
-                    }
-                }
-                
-                Text("Device ID: \(device.id.prefix(8))...")
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundColor(BrutalTheme.textTertiary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-    
     private func settingsBlock(number: Int, title: String, body: LocalizedStringKey, footnote: LocalizedStringKey?) -> some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {

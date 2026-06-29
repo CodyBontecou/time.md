@@ -190,14 +190,15 @@ enum HerdrTelemetryStore {
         return rows
     }
 
-    nonisolated static func dashboardData(repoLimit: Int = 8, dayLimit: Int = 14, traceLimit: Int = 10) throws -> HerdrTelemetryDashboardData {
+    nonisolated static func dashboardData(filters: FilterSnapshot? = nil, repoLimit: Int = 8, dayLimit: Int = 14, traceLimit: Int = 10) throws -> HerdrTelemetryDashboardData {
         DataAccessContext.warnIfUnscopedQuery("HerdrTelemetryStore.dashboardData")
         let db = try openReadOnly()
         defer { sqlite3_close(db) }
 
-        let totalEvents = try queryInt(db: db, sql: "SELECT COUNT(*) FROM herdr_events")
-        let focusTotals = try queryFocusTotals(db: db)
-        let traceTotals = try queryTraceTotals(db: db)
+        let range = dateRange(from: filters)
+        let totalEvents = try queryEventCount(db: db, range: range)
+        let focusTotals = try queryFocusTotals(db: db, range: range)
+        let traceTotals = try queryTraceTotals(db: db, range: range)
 
         return HerdrTelemetryDashboardData(
             totalEvents: totalEvents,
@@ -207,9 +208,9 @@ enum HerdrTelemetryStore {
             messageCount: traceTotals.messages,
             toolCallCount: traceTotals.toolCalls,
             tokenCount: traceTotals.tokens,
-            repoFocus: try queryRepoFocus(db: db, limit: repoLimit),
-            dailyFocus: try queryDailyFocus(db: db, limit: dayLimit),
-            recentTraces: try queryRecentTraces(db: db, limit: traceLimit)
+            repoFocus: try queryRepoFocus(db: db, range: range, limit: repoLimit),
+            dailyFocus: try queryDailyFocus(db: db, range: range, limit: dayLimit),
+            recentTraces: try queryRecentTraces(db: db, range: range, limit: traceLimit)
         )
     }
 
@@ -404,42 +405,75 @@ enum HerdrTelemetryStore {
         return db
     }
 
-    nonisolated private static func queryInt(db: OpaquePointer, sql: String) throws -> Int {
+    nonisolated private static func queryInt(db: OpaquePointer, sql: String, bindings: [String] = []) throws -> Int {
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let statement = stmt else {
             throw sqliteError(db: db, path: "herdr_events")
         }
         defer { sqlite3_finalize(statement) }
+        bindTexts(statement, bindings)
 
         guard sqlite3_step(statement) == SQLITE_ROW else { return 0 }
         return Int(sqlite3_column_int64(statement, 0))
     }
 
-    nonisolated private static func queryFocusTotals(db: OpaquePointer) throws -> (seconds: Double, intervals: Int) {
-        let sql = "SELECT COALESCE(SUM(duration_seconds), 0), COUNT(*) FROM herdr_focus_intervals"
+    nonisolated private static func queryEventCount(db: OpaquePointer, range: QueryDateRange?) throws -> Int {
+        guard let range else {
+            return try queryInt(db: db, sql: "SELECT COUNT(*) FROM herdr_events")
+        }
+        return try queryInt(
+            db: db,
+            sql: """
+            SELECT COUNT(*)
+            FROM herdr_events
+            WHERE julianday(emitted_at) >= julianday(?) AND julianday(emitted_at) < julianday(?)
+            """,
+            bindings: [range.startISO, range.endISO]
+        )
+    }
+
+    nonisolated private static func queryFocusTotals(db: OpaquePointer, range: QueryDateRange?) throws -> (seconds: Double, intervals: Int) {
+        let sql: String
+        let bindings: [String]
+        if let range {
+            sql = """
+            SELECT COALESCE(SUM(\(overlapSecondsSQL)), 0), COUNT(*)
+            FROM herdr_focus_intervals
+            WHERE \(overlapWhereSQL)
+            """
+            bindings = [range.endISO, range.startISO, range.startISO, range.endISO]
+        } else {
+            sql = "SELECT COALESCE(SUM(duration_seconds), 0), COUNT(*) FROM herdr_focus_intervals"
+            bindings = []
+        }
+
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let statement = stmt else {
             throw sqliteError(db: db, path: "herdr_focus_intervals")
         }
         defer { sqlite3_finalize(statement) }
+        bindTexts(statement, bindings)
 
         guard sqlite3_step(statement) == SQLITE_ROW else { return (0, 0) }
         return (sqlite3_column_double(statement, 0), Int(sqlite3_column_int64(statement, 1)))
     }
 
-    nonisolated private static func queryTraceTotals(db: OpaquePointer) throws -> (traces: Int, messages: Int, toolCalls: Int, tokens: Int) {
+    nonisolated private static func queryTraceTotals(db: OpaquePointer, range: QueryDateRange?) throws -> (traces: Int, messages: Int, toolCalls: Int, tokens: Int) {
+        let whereClause = range == nil ? "" : "WHERE julianday(emitted_at) >= julianday(?) AND julianday(emitted_at) < julianday(?)"
         let sql = """
         SELECT COUNT(*),
                COALESCE(SUM(message_count), 0),
                COALESCE(SUM(tool_call_count), 0),
                COALESCE(SUM(COALESCE(total_tokens, estimated_tokens, 0)), 0)
         FROM herdr_agent_trace_summaries
+        \(whereClause)
         """
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let statement = stmt else {
             throw sqliteError(db: db, path: "herdr_agent_trace_summaries")
         }
         defer { sqlite3_finalize(statement) }
+        if let range { bindTexts(statement, [range.startISO, range.endISO]) }
 
         guard sqlite3_step(statement) == SQLITE_ROW else { return (0, 0, 0, 0) }
         return (
@@ -450,14 +484,17 @@ enum HerdrTelemetryStore {
         )
     }
 
-    nonisolated private static func queryRepoFocus(db: OpaquePointer, limit: Int) throws -> [HerdrRepoFocusSummary] {
+    nonisolated private static func queryRepoFocus(db: OpaquePointer, range: QueryDateRange?, limit: Int) throws -> [HerdrRepoFocusSummary] {
         guard limit > 0 else { return [] }
+        let secondsExpression = range == nil ? "duration_seconds" : overlapSecondsSQL
+        let rangeCondition = range == nil ? "" : "AND \(overlapWhereSQL)"
         let sql = """
-        SELECT repo_root, SUM(duration_seconds), COUNT(*)
+        SELECT repo_root, SUM(\(secondsExpression)) AS focus_seconds, COUNT(*)
         FROM herdr_focus_intervals
         WHERE repo_root IS NOT NULL AND repo_root != ''
+        \(rangeCondition)
         GROUP BY repo_root
-        ORDER BY SUM(duration_seconds) DESC
+        ORDER BY focus_seconds DESC
         LIMIT ?
         """
         var stmt: OpaquePointer?
@@ -465,7 +502,12 @@ enum HerdrTelemetryStore {
             throw sqliteError(db: db, path: "herdr_focus_intervals")
         }
         defer { sqlite3_finalize(statement) }
-        sqlite3_bind_int(statement, 1, Int32(min(limit, Int(Int32.max))))
+        if let range {
+            bindTexts(statement, [range.endISO, range.startISO, range.startISO, range.endISO])
+            sqlite3_bind_int(statement, 5, Int32(min(limit, Int(Int32.max))))
+        } else {
+            sqlite3_bind_int(statement, 1, Int32(min(limit, Int(Int32.max))))
+        }
 
         var rows: [HerdrRepoFocusSummary] = []
         while sqlite3_step(statement) == SQLITE_ROW {
@@ -479,13 +521,16 @@ enum HerdrTelemetryStore {
         return rows
     }
 
-    nonisolated private static func queryDailyFocus(db: OpaquePointer, limit: Int) throws -> [HerdrDailyFocusSummary] {
+    nonisolated private static func queryDailyFocus(db: OpaquePointer, range: QueryDateRange?, limit: Int) throws -> [HerdrDailyFocusSummary] {
         guard limit > 0 else { return [] }
+        let secondsExpression = range == nil ? "duration_seconds" : overlapSecondsSQL
+        let whereClause = range == nil ? "" : "WHERE \(overlapWhereSQL)"
         let sql = """
-        SELECT SUBSTR(started_at, 1, 10), SUM(duration_seconds)
+        SELECT date(started_at, 'localtime'), SUM(\(secondsExpression))
         FROM herdr_focus_intervals
-        GROUP BY SUBSTR(started_at, 1, 10)
-        ORDER BY SUBSTR(started_at, 1, 10) DESC
+        \(whereClause)
+        GROUP BY date(started_at, 'localtime')
+        ORDER BY date(started_at, 'localtime') DESC
         LIMIT ?
         """
         var stmt: OpaquePointer?
@@ -493,7 +538,12 @@ enum HerdrTelemetryStore {
             throw sqliteError(db: db, path: "herdr_focus_intervals")
         }
         defer { sqlite3_finalize(statement) }
-        sqlite3_bind_int(statement, 1, Int32(min(limit, Int(Int32.max))))
+        if let range {
+            bindTexts(statement, [range.endISO, range.startISO, range.startISO, range.endISO])
+            sqlite3_bind_int(statement, 5, Int32(min(limit, Int(Int32.max))))
+        } else {
+            sqlite3_bind_int(statement, 1, Int32(min(limit, Int(Int32.max))))
+        }
 
         var rows: [HerdrDailyFocusSummary] = []
         while sqlite3_step(statement) == SQLITE_ROW {
@@ -503,12 +553,14 @@ enum HerdrTelemetryStore {
         return rows.reversed()
     }
 
-    nonisolated private static func queryRecentTraces(db: OpaquePointer, limit: Int) throws -> [HerdrRecentTraceSummary] {
+    nonisolated private static func queryRecentTraces(db: OpaquePointer, range: QueryDateRange?, limit: Int) throws -> [HerdrRecentTraceSummary] {
         guard limit > 0 else { return [] }
+        let whereClause = range == nil ? "" : "WHERE julianday(emitted_at) >= julianday(?) AND julianday(emitted_at) < julianday(?)"
         let sql = """
         SELECT id, emitted_at, repo_root, agent, provider, model, message_count, tool_call_count,
                COALESCE(total_tokens, estimated_tokens), total_tokens IS NOT NULL
         FROM herdr_agent_trace_summaries
+        \(whereClause)
         ORDER BY emitted_at DESC
         LIMIT ?
         """
@@ -517,7 +569,12 @@ enum HerdrTelemetryStore {
             throw sqliteError(db: db, path: "herdr_agent_trace_summaries")
         }
         defer { sqlite3_finalize(statement) }
-        sqlite3_bind_int(statement, 1, Int32(min(limit, Int(Int32.max))))
+        if let range {
+            bindTexts(statement, [range.startISO, range.endISO])
+            sqlite3_bind_int(statement, 3, Int32(min(limit, Int(Int32.max))))
+        } else {
+            sqlite3_bind_int(statement, 1, Int32(min(limit, Int(Int32.max))))
+        }
 
         var rows: [HerdrRecentTraceSummary] = []
         while sqlite3_step(statement) == SQLITE_ROW {
@@ -538,9 +595,37 @@ enum HerdrTelemetryStore {
         return rows
     }
 
+    private struct QueryDateRange: Sendable {
+        let startISO: String
+        let endISO: String
+    }
+
+    nonisolated private static let overlapSecondsSQL = "MAX(0, (MIN(julianday(ended_at), julianday(?)) - MAX(julianday(started_at), julianday(?))) * 86400.0)"
+    nonisolated private static let overlapWhereSQL = "julianday(ended_at) > julianday(?) AND julianday(started_at) < julianday(?)"
+
+    nonisolated private static func dateRange(from filters: FilterSnapshot?) -> QueryDateRange? {
+        guard let filters else { return nil }
+        let start = filters.startDate
+        let end = filters.endDate > start ? filters.endDate : start.addingTimeInterval(0.001)
+        return QueryDateRange(startISO: utcTimestamp(start), endISO: utcTimestamp(end))
+    }
+
+    nonisolated private static func utcTimestamp(_ date: Date) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        return formatter.string(from: date)
+    }
+
     nonisolated private static func bindText(_ statement: OpaquePointer, _ index: Int32, _ value: String) {
         let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
         sqlite3_bind_text(statement, index, value, -1, transient)
+    }
+
+    nonisolated private static func bindTexts(_ statement: OpaquePointer, _ values: [String]) {
+        for (offset, value) in values.enumerated() {
+            bindText(statement, Int32(offset + 1), value)
+        }
     }
 
     nonisolated private static func bindOptionalText(_ statement: OpaquePointer, _ index: Int32, _ value: String?) {

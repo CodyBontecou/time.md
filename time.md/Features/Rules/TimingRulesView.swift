@@ -121,10 +121,10 @@ struct TimingRulesView: View {
                     Text("Unmapped only (\(unmappedCount))")
                         .font(.system(size: 11, weight: .medium))
                 }
-                .foregroundColor(showUnmappedOnly ? .orange : BrutalTheme.textSecondary)
+                .foregroundColor(showUnmappedOnly ? BrutalTheme.warning : BrutalTheme.textSecondary)
             }
             .toggleStyle(.switch)
-            .tint(.orange)
+            .tint(BrutalTheme.warning)
 
             Spacer()
 
@@ -263,7 +263,7 @@ struct TimingRulesView: View {
                         } label: {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 10, weight: .bold))
-                                .foregroundColor(.green)
+                                .foregroundColor(BrutalTheme.positive)
                         }
                         .buttonStyle(.plain)
 
@@ -272,7 +272,7 @@ struct TimingRulesView: View {
                         } label: {
                             Image(systemName: "xmark")
                                 .font(.system(size: 10, weight: .bold))
-                                .foregroundColor(.red)
+                                .foregroundColor(BrutalTheme.danger)
                         }
                         .buttonStyle(.plain)
                     }
@@ -322,7 +322,7 @@ struct TimingRulesView: View {
                         } label: {
                             Image(systemName: "trash")
                                 .font(.system(size: 10))
-                                .foregroundColor(.red.opacity(0.6))
+                                .foregroundColor(BrutalTheme.danger.opacity(0.6))
                         }
                         .buttonStyle(.plain)
                     }
@@ -405,7 +405,7 @@ struct TimingRulesView: View {
                             RoundedRectangle(cornerRadius: 4)
                                 .fill(BrutalTheme.surface.opacity(0.5))
                             RoundedRectangle(cornerRadius: 4)
-                                .fill(coverage > 80 ? Color.green : (coverage > 50 ? Color.orange : Color.red))
+                                .fill(coverageColor(coverage))
                                 .frame(width: geo.size.width * coverage / 100)
                         }
                     }
@@ -413,7 +413,7 @@ struct TimingRulesView: View {
 
                     Text(String(format: "%.0f%% coverage", coverage))
                         .font(BrutalTheme.captionMono)
-                        .foregroundColor(coverage > 80 ? .green : (coverage > 50 ? .orange : .red))
+                        .foregroundColor(coverageColor(coverage))
                 }
             }
 
@@ -453,6 +453,12 @@ struct TimingRulesView: View {
     }
 
     // MARK: - Actions
+
+    private func coverageColor(_ coverage: Double) -> Color {
+        if coverage > 80 { return BrutalTheme.positive }
+        if coverage > 50 { return BrutalTheme.warning }
+        return BrutalTheme.danger
+    }
 
     private func saveRule(appName: String) async {
         guard !editCategory.isEmpty else { return }

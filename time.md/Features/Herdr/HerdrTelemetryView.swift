@@ -2,6 +2,8 @@ import Charts
 import SwiftUI
 
 struct HerdrTelemetryView: View {
+    let filters: GlobalFilterStore
+
     @AppStorage(HerdrTelemetryIngestor.enabledKey) private var herdrTelemetryEnabled: Bool = false
 
     @State private var data: HerdrTelemetryDashboardData?
@@ -46,9 +48,18 @@ struct HerdrTelemetryView: View {
         }
         .scrollIndicators(.never)
         .scrollClipDisabled()
-        .onScreenTask(.herdr, id: herdrTelemetryEnabled) {
+        .onScreenTask(.herdr, id: taskID) {
             await autoRefreshLoop()
         }
+    }
+
+    private var taskID: String {
+        [
+            herdrTelemetryEnabled ? "enabled" : "disabled",
+            filters.rangeLabel,
+            filters.granularity.rawValue,
+            String(filters.refreshToken)
+        ].joined(separator: "|")
     }
 
     private var headerSection: some View {
@@ -80,7 +91,7 @@ struct HerdrTelemetryView: View {
         HStack(spacing: 10) {
             Text(herdrTelemetryEnabled ? (isSyncing ? "Syncing…" : "Auto-syncs every 30s") : "Off")
                 .font(.system(size: 10, weight: .medium, design: .monospaced))
-                .foregroundColor(herdrTelemetryEnabled ? BrutalTheme.textTertiary : .orange)
+                .foregroundColor(herdrTelemetryEnabled ? BrutalTheme.textTertiary : BrutalTheme.warning)
 
             Toggle("Enabled", isOn: Binding(
                 get: { herdrTelemetryEnabled },
@@ -89,7 +100,7 @@ struct HerdrTelemetryView: View {
                 }
             ))
             .toggleStyle(.switch)
-            .tint(.green)
+            .tint(BrutalTheme.positive)
         }
     }
 
@@ -128,29 +139,35 @@ struct HerdrTelemetryView: View {
             value: DurationFormatter.short(data.totalFocusSeconds),
             detail: "HERDR PANES",
             icon: "timer",
-            color: .blue
+            color: BrutalTheme.accent
         )
         herdrStatCard(
             title: "APPS / REPOS",
             value: "\(data.repoFocus.count)",
             detail: "WITH WORK TIME",
             icon: "folder.fill",
-            color: .purple
+            color: themedSummaryIconColor(4, fallback: BrutalTheme.accentHover)
         )
         herdrStatCard(
             title: "INTERVALS",
             value: "\(data.focusIntervalCount)",
             detail: "FOCUS SWITCHES",
             icon: "arrow.left.arrow.right",
-            color: .green
+            color: BrutalTheme.positive
         )
         herdrStatCard(
             title: "CACHE",
             value: "LIGHT",
             detail: "FOCUS ONLY",
             icon: "internaldrive.fill",
-            color: .orange
+            color: BrutalTheme.warning
         )
+    }
+
+    private func themedSummaryIconColor(_ index: Int, fallback: Color) -> Color {
+        let colors = BrutalTheme.appColors
+        guard colors.indices.contains(index) else { return fallback }
+        return colors[index]
     }
 
     private func herdrStatCard(title: String, value: String, detail: String, icon: String, color: Color) -> some View {
@@ -253,8 +270,8 @@ struct HerdrTelemetryView: View {
                 cardHeader("CONNECTION", icon: "dot.radiowaves.left.and.right")
 
                 if let status {
-                    statusRow("State", status.isEnabled ? "Enabled" : "Disabled", status.isEnabled ? .green : .orange)
-                    statusRow("Event file", status.eventFileExists ? "Ready · \(ByteCountFormatter.string(fromByteCount: status.eventFileSize, countStyle: .file))" : "Waiting", status.eventFileExists ? .green : .orange)
+                    statusRow("State", status.isEnabled ? "Enabled" : "Disabled", status.isEnabled ? BrutalTheme.positive : BrutalTheme.warning)
+                    statusRow("Event file", status.eventFileExists ? "Ready · \(ByteCountFormatter.string(fromByteCount: status.eventFileSize, countStyle: .file))" : "Waiting", status.eventFileExists ? BrutalTheme.positive : BrutalTheme.warning)
                     statusRow("Intervals", "\(status.totalImportedEvents) imported", BrutalTheme.textTertiary)
                     statusRow("Last sync", lastSyncText(status), BrutalTheme.textTertiary)
                 }
@@ -442,13 +459,22 @@ struct HerdrTelemetryView: View {
 
     @MainActor
     private func loadCachedDashboard() async throws {
+        let snapshot = currentFilterSnapshot()
         async let statusLoad = HerdrTelemetryIngestor.shared.status(isEnabled: herdrTelemetryEnabled)
         async let dashboardLoad: HerdrTelemetryDashboardData = Task.detached(priority: .userInitiated) {
-            try HerdrTelemetryStore.dashboardData()
+            try HerdrTelemetryStore.dashboardData(filters: snapshot)
         }.value
         status = await statusLoad
         data = try await dashboardLoad
         loadError = nil
+    }
+
+    private func currentFilterSnapshot() -> FilterSnapshot {
+        var snapshot = filters.snapshot
+        if filters.isCurrentPeriod {
+            snapshot.endDate = Date.now
+        }
+        return snapshot
     }
 
     private func shortRepoPath(_ path: String) -> String {

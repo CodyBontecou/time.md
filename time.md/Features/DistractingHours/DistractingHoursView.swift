@@ -377,7 +377,7 @@ struct DistractingHoursView: View {
                         HStack(spacing: 8) {
                             Image(systemName: "square.grid.3x3.fill")
                                 .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(.indigo)
+                                .foregroundColor(BrutalTheme.accentHover)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text("SELECTED CELLS")
                                     .font(.system(size: 9, weight: .bold, design: .monospaced))
@@ -391,7 +391,7 @@ struct DistractingHoursView: View {
                         HStack(spacing: 8) {
                             Image(systemName: "clock.fill")
                                 .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(.teal)
+                                .foregroundColor(BrutalTheme.neutralSignal)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text("TOTAL TIME")
                                     .font(.system(size: 9, weight: .bold, design: .monospaced))

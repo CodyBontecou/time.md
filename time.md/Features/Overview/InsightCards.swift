@@ -18,7 +18,7 @@ struct TodayDeltaCard: View {
             HStack(spacing: 6) {
                 Image(systemName: "clock.fill")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.blue)
+                    .foregroundColor(BrutalTheme.accent)
                 Text(LocalizedStringKey(periodLabel))
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundColor(BrutalTheme.textTertiary)
@@ -42,7 +42,7 @@ struct TodayDeltaCard: View {
                     Text(String(format: "%.0f%% %@", abs(deltaPercent), comparisonLabel))
                         .font(.system(size: 11, weight: .medium))
                 }
-                .foregroundColor(isUp ? BrutalTheme.danger : .green)
+                .foregroundColor(isUp ? BrutalTheme.danger : BrutalTheme.positive)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -67,7 +67,7 @@ struct SparklineCard: View {
             HStack(spacing: 6) {
                 Image(systemName: "chart.xyaxis.line")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.teal)
+                    .foregroundColor(BrutalTheme.neutralSignal)
                 Text(title.uppercased())
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundColor(BrutalTheme.textTertiary)
@@ -86,14 +86,14 @@ struct SparklineCard: View {
                             x: .value("Date", point.date),
                             y: .value("Time", point.totalSeconds)
                         )
-                        .foregroundStyle(.teal.opacity(0.2).gradient)
+                        .foregroundStyle(BrutalTheme.neutralSignal.opacity(0.2).gradient)
                         .interpolationMethod(.catmullRom)
 
                         LineMark(
                             x: .value("Date", point.date),
                             y: .value("Time", point.totalSeconds)
                         )
-                        .foregroundStyle(.teal)
+                        .foregroundStyle(BrutalTheme.neutralSignal)
                         .lineStyle(StrokeStyle(lineWidth: 2))
                         .interpolationMethod(.catmullRom)
                     }
@@ -146,7 +146,7 @@ struct HourlyTrendCard: View {
             HStack(spacing: 6) {
                 Image(systemName: "clock.fill")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.teal)
+                    .foregroundColor(BrutalTheme.neutralSignal)
                 Text("HOURLY USAGE")
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundColor(BrutalTheme.textTertiary)
@@ -165,14 +165,14 @@ struct HourlyTrendCard: View {
                             x: .value("Hour", point.date),
                             y: .value("Seconds", point.totalSeconds)
                         )
-                        .foregroundStyle(.teal.opacity(0.2).gradient)
+                        .foregroundStyle(BrutalTheme.neutralSignal.opacity(0.2).gradient)
                         .interpolationMethod(.catmullRom)
                         
                         LineMark(
                             x: .value("Hour", point.date),
                             y: .value("Seconds", point.totalSeconds)
                         )
-                        .foregroundStyle(.teal)
+                        .foregroundStyle(BrutalTheme.neutralSignal)
                         .lineStyle(StrokeStyle(lineWidth: 2))
                         .interpolationMethod(.catmullRom)
                     }
@@ -188,7 +188,7 @@ struct HourlyTrendCard: View {
                             y: .value("Seconds", hoveredPoint.totalSeconds)
                         )
                         .symbolSize(40)
-                        .foregroundStyle(.teal)
+                        .foregroundStyle(BrutalTheme.neutralSignal)
                     }
                 }
                 .chartYScale(domain: 0...(hourlyPoints.map(\.totalSeconds).max() ?? 0) * 1.15)
@@ -263,7 +263,7 @@ struct HourlyTrendCard: View {
                             .foregroundColor(BrutalTheme.textTertiary)
                         Text(DurationFormatter.short(hoveredPoint.totalSeconds))
                             .font(.system(size: 10, weight: .bold, design: .monospaced))
-                            .foregroundColor(.teal)
+                            .foregroundColor(BrutalTheme.neutralSignal)
                     }
                     .transition(.opacity)
                 }
@@ -299,7 +299,7 @@ struct PeakHourCard: View {
             HStack(spacing: 6) {
                 Image(systemName: "sun.max.fill")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.orange)
+                    .foregroundColor(BrutalTheme.warning)
                 Text("PEAK HOUR")
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundColor(BrutalTheme.textTertiary)
@@ -332,7 +332,7 @@ struct AppsUsedCard: View {
             HStack(spacing: 6) {
                 Image(systemName: "square.grid.2x2.fill")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.indigo)
+                    .foregroundColor(BrutalTheme.accentHover)
                 Text("APPS USED")
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundColor(BrutalTheme.textTertiary)
@@ -368,7 +368,7 @@ struct TopAppSpotlightCard: View {
             HStack(spacing: 6) {
                 Image(systemName: "star.fill")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.yellow)
+                    .foregroundColor(BrutalTheme.warning)
                 Text("TOP APP")
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundColor(BrutalTheme.textTertiary)
@@ -401,7 +401,7 @@ struct LongestSessionCard: View {
             HStack(spacing: 6) {
                 Image(systemName: "timer")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.red)
+                    .foregroundColor(BrutalTheme.danger)
                 Text("LONGEST SESSION")
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundColor(BrutalTheme.textTertiary)
@@ -446,7 +446,7 @@ struct MiniHeatmapCard: View {
             HStack(spacing: 6) {
                 Image(systemName: "square.grid.3x3.fill")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.cyan)
+                    .foregroundColor(BrutalTheme.neutralSignal)
                 Text("ACTIVITY MAP")
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundColor(BrutalTheme.textTertiary)
@@ -499,7 +499,7 @@ struct CalendarPreviewCard: View {
             HStack(spacing: 6) {
                 Image(systemName: "calendar")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.pink)
+                    .foregroundColor(BrutalTheme.accentHover)
                 Text("CALENDAR")
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundColor(BrutalTheme.textTertiary)
@@ -709,7 +709,7 @@ private struct MonthPreview: View {
                             let isToday = todayDay == day
                             
                             RoundedRectangle(cornerRadius: 1)
-                                .fill(isToday ? Color.red : (hasData ? BrutalTheme.accent : Color.gray.opacity(0.15)))
+                                .fill(isToday ? BrutalTheme.danger : (hasData ? BrutalTheme.accent : Color.gray.opacity(0.15)))
                                 .frame(width: cellSize, height: cellSize)
                         } else {
                             Color.clear
@@ -764,7 +764,7 @@ private struct YearPreview: View {
                         let isCurrent = isCurrentYear && currentMonth == month
                         
                         RoundedRectangle(cornerRadius: 2)
-                            .fill(isCurrent ? Color.red : (hasData ? BrutalTheme.accent : Color.gray.opacity(0.15)))
+                            .fill(isCurrent ? BrutalTheme.danger : (hasData ? BrutalTheme.accent : Color.gray.opacity(0.15)))
                             .frame(width: cellSize, height: cellSize)
                             .overlay(alignment: .center) {
                                 Text(monthAbbrev(month))

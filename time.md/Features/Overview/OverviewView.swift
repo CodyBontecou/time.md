@@ -162,12 +162,12 @@ struct OverviewView: View {
                                 .font(.system(size: 11, weight: .bold, design: .monospaced))
                                 .contentTransition(.numericText(value: abs(pct)))
                         }
-                        .foregroundColor(isUp ? .red : .green)
+                        .foregroundColor(isUp ? BrutalTheme.danger : BrutalTheme.positive)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
                         .background(
                             Capsule()
-                                .fill((isUp ? Color.red : Color.green).opacity(0.12))
+                                .fill((isUp ? BrutalTheme.danger : BrutalTheme.positive).opacity(0.12))
                         )
                         .transition(.scale.combined(with: .opacity))
                         .help("vs. previous period")
@@ -543,8 +543,8 @@ struct OverviewView: View {
 
     private func insightColor(_ sentiment: InsightSentiment) -> Color {
         switch sentiment {
-        case .positive: .green
-        case .negative: .red
+        case .positive: BrutalTheme.positive
+        case .negative: BrutalTheme.danger
         case .neutral: .gray
         }
     }

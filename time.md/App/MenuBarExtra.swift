@@ -44,14 +44,14 @@ struct TimeMdMenuBarExtra: View {
                 ForEach(activeBlocks.prefix(3), id: \.state.target) { block in
                     HStack(spacing: 8) {
                         Image(systemName: block.state.target.type == .domain ? "globe" : "shield.fill")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(BrutalTheme.warning)
                         Text(block.state.target.displayName ?? block.state.target.value)
                             .lineLimit(1)
                         Spacer()
                         Text(formatDuration(block.remainingSeconds))
                             .font(.caption)
                             .monospacedDigit()
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(BrutalTheme.warning)
                     }
                     .font(.callout)
                 }

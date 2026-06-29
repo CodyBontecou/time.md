@@ -93,7 +93,7 @@ struct MiniMonthCalendarView: View {
                         .frame(width: cellSize, height: cellSize)
                 } else if isSelected {
                     Circle()
-                        .fill(Color.blue.opacity(0.15))
+                        .fill(BrutalTheme.accent.opacity(0.15))
                         .frame(width: cellSize, height: cellSize)
                 }
 

@@ -155,10 +155,10 @@ struct TimingOverviewView: View {
             Text(String(format: "%.0f%%", abs(pct)))
                 .font(.system(size: 11, weight: .bold, design: .monospaced))
         }
-        .foregroundColor(isUp ? .red : .green)
+        .foregroundColor(isUp ? BrutalTheme.danger : BrutalTheme.positive)
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
-        .background(Capsule().fill((isUp ? Color.red : Color.green).opacity(0.12)))
+        .background(Capsule().fill((isUp ? BrutalTheme.danger : BrutalTheme.positive).opacity(0.12)))
         .help("vs. previous period")
     }
 
@@ -624,8 +624,8 @@ struct TimingOverviewView: View {
 
     private func insightColor(_ sentiment: InsightSentiment) -> Color {
         switch sentiment {
-        case .positive: .green
-        case .negative: .red
+        case .positive: BrutalTheme.positive
+        case .negative: BrutalTheme.danger
         case .neutral: .gray
         }
     }

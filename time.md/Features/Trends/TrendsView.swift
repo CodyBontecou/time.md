@@ -323,14 +323,14 @@ struct TrendsView: View {
                     x: .value("Date", point.date),
                     y: .value("Seconds", point.totalSeconds)
                 )
-                .foregroundStyle(.teal.opacity(0.2).gradient)
+                .foregroundStyle(BrutalTheme.neutralSignal.opacity(0.2).gradient)
                 .interpolationMethod(.catmullRom)
 
                 LineMark(
                     x: .value("Date", point.date),
                     y: .value("Seconds", point.totalSeconds)
                 )
-                .foregroundStyle(.teal)
+                .foregroundStyle(BrutalTheme.neutralSignal)
                 .lineStyle(StrokeStyle(lineWidth: 2))
                 .interpolationMethod(.catmullRom)
             }
@@ -348,7 +348,7 @@ struct TrendsView: View {
                     y: .value("Seconds", hoveredPoint.totalSeconds)
                 )
                 .symbolSize(60)
-                .foregroundStyle(.teal)
+                .foregroundStyle(BrutalTheme.neutralSignal)
             }
         }
         .chartYScale(domain: 0...(trend.map(\.totalSeconds).max() ?? 0) * 1.1)

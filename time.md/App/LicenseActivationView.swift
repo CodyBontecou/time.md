@@ -251,7 +251,7 @@ struct LicenseActivationGateView: View {
         var foreground: Color {
             switch self {
             case .neutral: return BrutalTheme.textSecondary
-            case .success: return .green
+            case .success: return BrutalTheme.positive
             case .error: return BrutalTheme.danger
             }
         }
@@ -259,7 +259,7 @@ struct LicenseActivationGateView: View {
         var background: Color {
             switch self {
             case .neutral: return Color.primary.opacity(0.06)
-            case .success: return Color.green.opacity(0.12)
+            case .success: return BrutalTheme.positive.opacity(0.12)
             case .error: return BrutalTheme.danger.opacity(0.12)
             }
         }
@@ -377,7 +377,7 @@ struct LicenseSettingsSection: View {
     }
 
     private var statusColor: Color {
-        if activationStore.isPaidActivated || activationStore.isTrialActive { return .green }
+        if activationStore.isPaidActivated || activationStore.isTrialActive { return BrutalTheme.positive }
         return BrutalTheme.warning
     }
 }

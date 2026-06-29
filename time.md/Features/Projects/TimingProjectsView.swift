@@ -304,7 +304,7 @@ struct TimingProjectsView: View {
                         await loadData()
                     }
                 }
-                .foregroundColor(.red)
+                .foregroundColor(BrutalTheme.danger)
                 .buttonStyle(.plain)
 
                 Spacer()

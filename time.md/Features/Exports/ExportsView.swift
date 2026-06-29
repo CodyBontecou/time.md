@@ -1434,7 +1434,7 @@ struct ExportsView: View {
                         } label: {
                             Text("Remove")
                                 .font(.system(size: 11, weight: .semibold))
-                                .foregroundColor(.red.opacity(0.85))
+                                .foregroundColor(BrutalTheme.danger.opacity(0.85))
                         }
                         .buttonStyle(.plain)
                     }
@@ -1498,7 +1498,7 @@ struct ExportsView: View {
                         Text("Extensive auto-exports can include raw input event rows and may create large files.")
                     }
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(.orange.opacity(0.9))
+                    .foregroundColor(BrutalTheme.warning.opacity(0.9))
                 }
             }
         }
@@ -1573,7 +1573,7 @@ struct ExportsView: View {
 
             if let last = s.lastRunAt {
                 let icon = (s.lastRunSuccess ?? false) ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
-                let color: Color = (s.lastRunSuccess ?? false) ? .green : .orange
+                let color: Color = (s.lastRunSuccess ?? false) ? BrutalTheme.positive : BrutalTheme.warning
                 HStack(spacing: 6) {
                     Image(systemName: icon)
                         .font(.system(size: 10, weight: .semibold))
@@ -1695,7 +1695,7 @@ struct ExportsView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 20, weight: .semibold))
-                            .foregroundColor(.green)
+                            .foregroundColor(BrutalTheme.positive)
 
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Export Complete")
@@ -1730,7 +1730,7 @@ struct ExportsView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.system(size: 20, weight: .semibold))
-                            .foregroundColor(.red)
+                            .foregroundColor(BrutalTheme.danger)
 
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Export Failed")
@@ -1982,7 +1982,7 @@ struct ExportsView: View {
                 VStack(spacing: 12) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 24, weight: .semibold))
-                        .foregroundColor(.red)
+                        .foregroundColor(BrutalTheme.danger)
 
                     Text("Preview Failed")
                         .font(.system(size: 14, weight: .bold))
@@ -2029,7 +2029,7 @@ struct ExportsView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(
                                 RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
-                                    .fill(Color.orange.opacity(0.08))
+                                    .fill(BrutalTheme.warningMuted.opacity(0.72))
                             )
                         }
 

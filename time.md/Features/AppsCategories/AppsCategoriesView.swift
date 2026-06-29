@@ -91,7 +91,7 @@ struct AppsCategoriesView: View {
         }
         .scrollClipDisabled()
         .scrollIndicators(.never)
-        .task(id: reloadKey) {
+        .onScreenTask(.projects, id: reloadKey) {
             await load()
         }
     }

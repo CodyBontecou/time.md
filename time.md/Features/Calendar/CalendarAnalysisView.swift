@@ -105,10 +105,10 @@ struct CalendarAnalysisView: View {
                     .strokeBorder(BrutalTheme.border, lineWidth: BrutalTheme.borderWidth)
             )
         }
-        .task(id: monthTaskID) {
+        .onScreenTask(.reports, id: monthTaskID) {
             await loadMonth()
         }
-        .task(id: selectedDayTaskID) {
+        .onScreenTask(.reports, id: selectedDayTaskID) {
             await loadDayDetail()
         }
     }

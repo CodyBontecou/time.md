@@ -157,7 +157,7 @@ struct CalendarWeekTimelineView: View {
         }
         .animation(.easeInOut(duration: 0.25), value: showSkeleton)
         .animation(.easeInOut(duration: 0.2), value: selectedBlockKey)
-        .task(id: weekStart) {
+        .onScreenTask(.reports, id: weekStart) {
             await loadWeekData()
         }
         .onChange(of: selectedBlockKey) { _, _ in

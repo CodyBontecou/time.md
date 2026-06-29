@@ -90,12 +90,14 @@ struct WebHistoryView: View {
         }
         .scrollClipDisabled()
         .scrollIndicators(.never)
-        .task {
+        .onScreenTask(.webHistory) {
             // Move file system checks off main thread to avoid blocking navigation.
             // Data loading is handled by the keyed task below so changing the
             // browser filter here does not double-fire the expensive history queries.
             let service = appEnvironment.browsingHistoryService
-            let installed = service.availableBrowsers()
+            let installed = await Task.detached(priority: .utility) {
+                service.availableBrowsers()
+            }.value
             let enabled = appEnvironment.mode == .demo ? installed : browserSettings.enabledBrowsers(from: installed)
             
             availableBrowsers = enabled.isEmpty ? installed : enabled
@@ -105,7 +107,7 @@ struct WebHistoryView: View {
             }
             hasResolvedBrowserAvailability = true
         }
-        .task(id: reloadKey) {
+        .onScreenTask(.webHistory, id: reloadKey) {
             guard hasResolvedBrowserAvailability else { return }
             domainPages.removeAll()
             expandedDomains.removeAll()

@@ -113,6 +113,7 @@ enum HerdrTelemetryStore {
     }
 
     nonisolated static func importEvents(_ events: [HerdrTelemetryEventRecord]) throws -> HerdrTelemetryStoreImportResult {
+        DataAccessContext.warnIfUnscopedQuery("HerdrTelemetryStore.importEvents")
         guard !events.isEmpty else { return HerdrTelemetryStoreImportResult() }
 
         let db = try openReadWrite()
@@ -148,12 +149,14 @@ enum HerdrTelemetryStore {
     }
 
     nonisolated static func totalEventCount() throws -> Int {
+        DataAccessContext.warnIfUnscopedQuery("HerdrTelemetryStore.totalEventCount")
         let db = try openReadOnly()
         defer { sqlite3_close(db) }
         return try queryInt(db: db, sql: "SELECT COUNT(*) FROM herdr_events")
     }
 
     nonisolated static func recentRepoFocus(limit: Int = 5) throws -> [HerdrRepoFocusSummary] {
+        DataAccessContext.warnIfUnscopedQuery("HerdrTelemetryStore.recentRepoFocus")
         guard limit > 0 else { return [] }
 
         let db = try openReadOnly()
@@ -188,6 +191,7 @@ enum HerdrTelemetryStore {
     }
 
     nonisolated static func dashboardData(repoLimit: Int = 8, dayLimit: Int = 14, traceLimit: Int = 10) throws -> HerdrTelemetryDashboardData {
+        DataAccessContext.warnIfUnscopedQuery("HerdrTelemetryStore.dashboardData")
         let db = try openReadOnly()
         defer { sqlite3_close(db) }
 

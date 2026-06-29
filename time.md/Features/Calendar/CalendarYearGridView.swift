@@ -40,7 +40,7 @@ struct CalendarYearGridView: View {
         }
         .scrollClipDisabled()
         .scrollIndicators(.never)
-        .task(id: year) {
+        .onScreenTask(.reports, id: year) {
             await loadYearData()
         }
     }

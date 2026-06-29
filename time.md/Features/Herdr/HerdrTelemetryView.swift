@@ -46,7 +46,7 @@ struct HerdrTelemetryView: View {
         }
         .scrollIndicators(.never)
         .scrollClipDisabled()
-        .task(id: herdrTelemetryEnabled) {
+        .onScreenTask(.herdr, id: herdrTelemetryEnabled) {
             await autoRefreshLoop()
         }
     }

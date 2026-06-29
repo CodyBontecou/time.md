@@ -85,7 +85,9 @@ struct TimeMdApp: App {
                 if isShowingDemo {
                     stopAppServicesIfNeeded()
                 } else if activationStore.isUnlockedForLaunch {
-                    await startAppServicesIfNeeded()
+                    await DataAccessContext.withScope(.background("app-services")) {
+                        await startAppServicesIfNeeded()
+                    }
                 } else {
                     stopAppServicesIfNeeded()
                 }
@@ -230,8 +232,10 @@ struct TimeMdApp: App {
         // Browser history snapshots can be large, so keep them off the initial
         // Overview navigation path.
         Task.detached(priority: .background) {
-            try? await Task.sleep(nanoseconds: 10_000_000_000)
-            SQLiteBrowsingHistoryService().prefetchDatabases()
+            await DataAccessContext.withScope(.background("browser-history-prefetch")) {
+                try? await Task.sleep(nanoseconds: 10_000_000_000)
+                SQLiteBrowsingHistoryService().prefetchDatabases()
+            }
         }
 
         // Start periodic local snapshots for opt-in web history persistence.
@@ -241,15 +245,19 @@ struct TimeMdApp: App {
         // sibling DB so the dashboard temp-copy doesn't carry their bulk.
         // Idempotent — gated by a UserDefaults flag inside HistoryStore.
         Task.detached(priority: .utility) {
-            _ = try? HistoryStore.inputTrackingDatabaseURL()
+            await DataAccessContext.withScope(.background("input-database-migration")) {
+                _ = try? HistoryStore.inputTrackingDatabaseURL()
+            }
         }
 
         if UserDefaults.standard.bool(forKey: HerdrTelemetryIngestor.enabledKey) {
             Task.detached(priority: .utility) {
-                do {
-                    _ = try await HerdrTelemetryIngestor.shared.importNewEvents()
-                } catch {
-                    NSLog("[TimeMdApp] Failed to import Herdr telemetry on launch: \(error.localizedDescription)")
+                await DataAccessContext.withScope(.background("herdr-launch-import")) {
+                    do {
+                        _ = try await HerdrTelemetryIngestor.shared.importNewEvents()
+                    } catch {
+                        NSLog("[TimeMdApp] Failed to import Herdr telemetry on launch: \(error.localizedDescription)")
+                    }
                 }
             }
         }

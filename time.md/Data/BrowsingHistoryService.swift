@@ -150,6 +150,8 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
 
     private static let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
+    nonisolated init() {}
+
     // MARK: - Database cache (avoids repeated copying)
 
     private struct CachedDatabase {
@@ -201,23 +203,25 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
     /// active Web History view, not while the app is trying to gain focus.
     func prefetchDatabases(includeArchiveSnapshot: Bool = false) {
         Task.detached(priority: .background) {
-            let service = SQLiteBrowsingHistoryService()
-            let browsers = service.availableBrowsers().filter { $0 != .all }
+            await DataAccessContext.withScope(.background("browser-history-prefetch")) {
+                let service = SQLiteBrowsingHistoryService()
+                let browsers = service.availableBrowsers().filter { $0 != .all }
 
-            for browser in browsers {
-                do {
-                    try Task.checkCancellation()
-                    _ = try service.getCachedDatabases(for: browser)
-                    try await Task.sleep(nanoseconds: 150_000_000)
-                } catch is CancellationError {
-                    return
-                } catch {
-                    // Silently ignore errors during prefetch
+                for browser in browsers {
+                    do {
+                        try Task.checkCancellation()
+                        _ = try service.getCachedDatabases(for: browser)
+                        try await Task.sleep(nanoseconds: 150_000_000)
+                    } catch is CancellationError {
+                        return
+                    } catch {
+                        // Silently ignore errors during prefetch
+                    }
                 }
-            }
 
-            if includeArchiveSnapshot, WebHistoryArchiveStore.isEnabled {
-                await service.snapshotRecentHistoryForPersistence(days: 90)
+                if includeArchiveSnapshot, WebHistoryArchiveStore.isEnabled {
+                    await service.snapshotRecentHistoryForPersistence(days: 90)
+                }
             }
         }
     }
@@ -240,22 +244,22 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
 
     // MARK: - Database paths
 
-    private static var safariHistoryURL: URL {
+    nonisolated private static var safariHistoryURL: URL {
         realHomeDirectory()
             .appendingPathComponent("Library/Safari/History.db")
     }
 
-    private static var chromeHistoryURL: URL {
+    nonisolated private static var chromeHistoryURL: URL {
         realHomeDirectory()
             .appendingPathComponent("Library/Application Support/Google/Chrome/Default/History")
     }
 
-    private static var firefoxProfilesDirectory: URL {
+    nonisolated private static var firefoxProfilesDirectory: URL {
         realHomeDirectory()
             .appendingPathComponent("Library/Application Support/Firefox/Profiles")
     }
 
-    private static func firefoxHistoryURLs() -> [URL] {
+    nonisolated private static func firefoxHistoryURLs() -> [URL] {
         let profilesDirectory = firefoxProfilesDirectory
         guard let profileDirectories = try? FileManager.default.contentsOfDirectory(
             at: profilesDirectory,
@@ -293,14 +297,14 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         }
     }
 
-    private static func firefoxProfileSortScore(_ profileName: String) -> Int {
+    nonisolated private static func firefoxProfileSortScore(_ profileName: String) -> Int {
         if profileName.contains("default-release") { return 0 }
         if profileName.contains("default") { return 1 }
         if profileName.contains("release") { return 2 }
         return 3
     }
 
-    private static var arcHistoryURL: URL {
+    nonisolated private static var arcHistoryURL: URL {
         // Arc stores history in the Default profile or Profile 1
         let appSupport = realHomeDirectory()
             .appendingPathComponent("Library/Application Support/Arc/User Data")
@@ -314,19 +318,20 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         return appSupport.appendingPathComponent("Profile 1/History")
     }
 
-    private static var braveHistoryURL: URL {
+    nonisolated private static var braveHistoryURL: URL {
         realHomeDirectory()
             .appendingPathComponent("Library/Application Support/BraveSoftware/Brave-Browser/Default/History")
     }
 
-    private static var edgeHistoryURL: URL {
+    nonisolated private static var edgeHistoryURL: URL {
         realHomeDirectory()
             .appendingPathComponent("Library/Application Support/Microsoft Edge/Default/History")
     }
 
     // MARK: - Available browsers
 
-    func availableBrowsers() -> [BrowserSource] {
+    nonisolated func availableBrowsers() -> [BrowserSource] {
+        DataAccessContext.warnIfUnscopedQuery("BrowsingHistory.availableBrowsers")
         var sources = installedBrowsers()
         if WebHistoryArchiveStore.isEnabled,
            let archived = try? WebHistoryArchiveStore.archivedBrowsersSync() {
@@ -340,7 +345,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         return sources
     }
 
-    private func installedBrowsers() -> [BrowserSource] {
+    nonisolated private func installedBrowsers() -> [BrowserSource] {
         var sources: [BrowserSource] = []
         if FileManager.default.fileExists(atPath: Self.safariHistoryURL.path) {
             sources.append(.safari)
@@ -372,6 +377,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         searchText: String,
         limit: Int
     ) async throws -> [BrowsingVisit] {
+        DataAccessContext.warnIfUnscopedQuery("BrowsingHistory.fetchVisits")
         if WebHistoryArchiveStore.isEnabled {
             scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
             return try await fetchArchivedVisits(
@@ -411,6 +417,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         endDate: Date,
         limit: Int
     ) async throws -> [DomainSummary] {
+        DataAccessContext.warnIfUnscopedQuery("BrowsingHistory.fetchTopDomains")
         if WebHistoryArchiveStore.isEnabled {
             scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
             return try await fetchArchivedTopDomains(
@@ -465,6 +472,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         startDate: Date,
         endDate: Date
     ) async throws -> [DailyVisitCount] {
+        DataAccessContext.warnIfUnscopedQuery("BrowsingHistory.fetchDailyVisitCounts")
         if WebHistoryArchiveStore.isEnabled {
             scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
             return try await fetchArchivedDailyVisitCounts(
@@ -500,6 +508,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         startDate: Date,
         endDate: Date
     ) async throws -> [HourlyVisitCount] {
+        DataAccessContext.warnIfUnscopedQuery("BrowsingHistory.fetchHourlyVisitCounts")
         if WebHistoryArchiveStore.isEnabled {
             scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
             return try await fetchArchivedHourlyVisitCounts(
@@ -534,6 +543,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         visitsLimit: Int,
         topDomainsLimit: Int
     ) async throws -> BrowsingHistoryComposite {
+        DataAccessContext.warnIfUnscopedQuery("BrowsingHistory.fetchCompositeHistory")
         if WebHistoryArchiveStore.isEnabled {
             scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
 
@@ -797,6 +807,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         endDate: Date,
         limit: Int
     ) async throws -> [PageSummary] {
+        DataAccessContext.warnIfUnscopedQuery("BrowsingHistory.fetchPagesForDomain")
         if WebHistoryArchiveStore.isEnabled {
             scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
             return try await fetchArchivedPagesForDomain(

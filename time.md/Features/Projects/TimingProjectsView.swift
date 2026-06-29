@@ -51,7 +51,7 @@ struct TimingProjectsView: View {
         }
         .scrollIndicators(.never)
         .scrollClipDisabled()
-        .task(id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)") {
+        .onScreenTask(.projects, id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)") {
             await loadData()
         }
         .onChange(of: searchText) { _, _ in

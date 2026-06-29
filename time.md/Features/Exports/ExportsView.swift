@@ -108,7 +108,7 @@ struct ExportsView: View {
         .sheet(isPresented: $showCategoryPicker) {
             categoryPickerSheet
         }
-        .task {
+        .onScreenTask(.export) {
             hydrateScheduleStateFromStore()
             await loadAvailableData()
         }

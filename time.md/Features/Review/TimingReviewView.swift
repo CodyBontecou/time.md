@@ -56,7 +56,7 @@ struct TimingReviewView: View {
         }
         .scrollIndicators(.never)
         .scrollClipDisabled()
-        .task(id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)") {
+        .onScreenTask(.review, id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)") {
             await loadData()
         }
     }

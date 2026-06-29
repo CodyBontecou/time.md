@@ -105,7 +105,7 @@ The snapshot refreshes on launch, after recorded sessions, at day changes, and p
 
 ### Command-Line Access
 
-The bundled helper also works as a normal CLI, so scripts and agents can query local data without using MCP. In the app, open **Settings → CLI Access → Install** to add `timemd` to `~/.local/bin`.
+The bundled `timemd` CLI lets Terminal, scripts, and coding agents query local time.md data directly. In the app, open **Settings → CLI Access → Install** to add `timemd` to `~/.local/bin`.
 
 From source, you can install the same symlink with:
 
@@ -122,7 +122,7 @@ timemd sessions --since today --app-name Slack --limit 50
 timemd sql 'SELECT app_name, SUM(duration_seconds) AS seconds FROM usage GROUP BY app_name ORDER BY seconds DESC LIMIT 10'
 ```
 
-Run `timemd help` or `timemd list-tools` for the full catalog. The bundled binary is still named `timemd-mcp` internally and still starts the stdio MCP server when launched with no arguments for backwards compatibility.
+Run `timemd help` or `timemd list-commands` for the full command catalog. All command output is JSON so it can be piped into `jq`, checked into automation, or handed to an agent. See [docs/cli.md](docs/cli.md) for install details, command examples, SQL mode, and agent usage patterns. Agent-facing SKILL.md files live in [skills/](skills/) and are bundled inside the app at `time.md.app/Contents/Resources/skills`.
 
 ### Key Components
 

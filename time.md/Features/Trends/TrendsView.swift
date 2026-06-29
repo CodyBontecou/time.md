@@ -285,7 +285,7 @@ struct TrendsView: View {
         }
         .scrollClipDisabled()
         .scrollIndicators(.never)
-        .task(id: reloadKey) {
+        .onScreenTask(.reports, id: reloadKey) {
             await loadTrend()
         }
         .onChange(of: selectedHour) { _, _ in

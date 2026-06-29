@@ -229,10 +229,10 @@ struct CalendarDayTimelineView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: showSkeleton)
-        .task(id: cal.startOfDay(for: date)) {
+        .onScreenTask(.reports, id: cal.startOfDay(for: date)) {
             await loadDayData()
         }
-        .task(id: monthTaskID) {
+        .onScreenTask(.reports, id: monthTaskID) {
             await loadMonthTotals()
         }
         .onChange(of: date) { _, _ in

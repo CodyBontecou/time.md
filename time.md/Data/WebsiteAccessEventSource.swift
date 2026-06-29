@@ -247,6 +247,12 @@ final class WebsiteAccessEventSource: @unchecked Sendable {
 
     @discardableResult
     func pollOnce(browser: BrowserSource = .all) async -> [BlockPolicyDecision] {
+        await DataAccessContext.withScopeIfNeeded(.background("website-access-poll")) {
+            await pollOnceScoped(browser: browser)
+        }
+    }
+
+    private func pollOnceScoped(browser: BrowserSource) async -> [BlockPolicyDecision] {
         guard Self.isEnabled else { return [] }
         guard shouldPollBrowserHistory() else { return [] }
         if !beginPolling() { return [] }

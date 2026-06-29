@@ -154,7 +154,7 @@ struct CursorHeatmapView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .task(id: filterTaskID) {
+        .onScreenTask(.input, id: filterTaskID) {
             await load()
         }
     }
@@ -460,7 +460,7 @@ struct TopTypedWordsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .task(id: filterTaskID) {
+        .onScreenTask(.input, id: filterTaskID) {
             await load()
         }
         .onChange(of: mode) { _, _ in
@@ -632,7 +632,7 @@ struct TypingIntensityTimelineView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .task(id: filterTaskID) {
+        .onScreenTask(.input, id: filterTaskID) {
             await load()
         }
     }

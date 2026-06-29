@@ -189,7 +189,7 @@ struct CalendarView: View {
         }
         .scrollClipDisabled()
         .scrollIndicators(.never)
-        .task(id: monthTaskID) {
+        .onScreenTask(.reports, id: monthTaskID) {
             await loadMonth()
         }
     }

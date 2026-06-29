@@ -63,7 +63,7 @@ struct TimingReportsView: View {
         }
         .scrollIndicators(.never)
         .scrollClipDisabled()
-        .task(id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)") {
+        .onScreenTask(.reports, id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)") {
             await loadData()
         }
         .alert("Export failed", isPresented: Binding(

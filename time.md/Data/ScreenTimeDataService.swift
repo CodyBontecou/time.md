@@ -2844,6 +2844,7 @@ private enum SQLiteRunner {
         parameters: [SQLiteBinding],
         map: (OpaquePointer) throws -> T
     ) throws -> [T] {
+        DataAccessContext.warnIfUnscopedQuery("SQLiteRunner.query")
         var statementPointer: OpaquePointer?
 
         let prepare = sqlite3_prepare_v2(db, sql, -1, &statementPointer, nil)
@@ -2882,7 +2883,8 @@ private enum SQLiteRunner {
         let compactSQL = sql
             .split(whereSeparator: { $0.isWhitespace })
             .joined(separator: " ")
-        PerformanceTrace.event(String(format: "SLOW SQLite %.1fms rows=%d sql=%@", elapsedMS, rowCount, String(compactSQL.prefix(500))))
+        let scope = DataAccessContext.currentScope?.description ?? "unscoped"
+        PerformanceTrace.event(String(format: "SLOW SQLite %.1fms rows=%d scope=%@ sql=%@", elapsedMS, rowCount, scope, String(compactSQL.prefix(500))))
     }
 
     static func scalarDouble(db: OpaquePointer, sql: String, parameters: [SQLiteBinding]) throws -> Double? {

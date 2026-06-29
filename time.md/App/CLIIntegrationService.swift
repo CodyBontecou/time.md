@@ -1,8 +1,7 @@
 import Foundation
 
 /// Installs the bundled time.md command-line helper into a user-writable PATH
-/// directory. The helper binary is still named `timemd-mcp` in the app bundle
-/// for backwards compatibility, but users should invoke it as `timemd`.
+/// directory. The app bundle ships the executable as `timemd`.
 @MainActor
 final class CLIIntegrationService {
     static let shared = CLIIntegrationService()
@@ -11,31 +10,50 @@ final class CLIIntegrationService {
         case missingBinary
         case notInstalled
         case installed
-        case partial(installedCommands: [String])
         case conflict(path: String)
     }
 
-    nonisolated static let primaryCommand = "timemd"
-    nonisolated static let legacyCommand = "timemd-mcp"
-
-    private let commands = [primaryCommand, legacyCommand]
+    nonisolated static let command = "timemd"
 
     private init() {}
 
     var bundledBinaryPath: String? {
-        MCPIntegrationService.shared.bundledBinaryPath
+        guard let resourceURL = Bundle.main.resourceURL else { return nil }
+        let url = resourceURL.appendingPathComponent(Self.command)
+        guard FileManager.default.isExecutableFile(atPath: url.path) else { return nil }
+        return url.path
+    }
+
+    var bundledSkillsDirectory: URL? {
+        guard let resourceURL = Bundle.main.resourceURL else { return nil }
+        let url = resourceURL.appendingPathComponent("skills", isDirectory: true)
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory),
+              isDirectory.boolValue else { return nil }
+        return url
     }
 
     var installDirectory: URL {
         realHomeDirectory().appendingPathComponent(".local/bin", isDirectory: true)
     }
 
-    var primaryCommandPath: URL {
-        installDirectory.appendingPathComponent(Self.primaryCommand)
+    var commandPath: URL {
+        installDirectory.appendingPathComponent(Self.command)
     }
 
     var pathSnippet: String {
         "echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> ~/.zshrc && source ~/.zshrc"
+    }
+
+    func agentSkillsInstallPrompt(skillsDirectory: URL) -> String {
+        """
+        I use time.md and want you to install its agent skills for future CLI-based screen-time analysis.
+
+        The bundled skills folder is:
+        \(skillsDirectory.path)
+
+        Please inspect that folder, read skills/README.md and each SKILL.md, then install or symlink the skill directories into the appropriate skills/custom-instructions location for this agent environment. Keep the skills agent-agnostic, preserve the folder names, and do not modify the original files inside the time.md app bundle. After installing, tell me where you placed them and how I can verify they are available.
+        """
     }
 
     var isInstallDirectoryOnPATH: Bool {
@@ -53,22 +71,14 @@ final class CLIIntegrationService {
     func status() -> InstallStatus {
         guard bundledBinaryPath != nil else { return .missingBinary }
 
-        var installed: [String] = []
-        for command in commands {
-            let url = installDirectory.appendingPathComponent(command)
-            switch linkState(at: url) {
-            case .missing:
-                continue
-            case .owned:
-                installed.append(command)
-            case .conflict:
-                return .conflict(path: url.path)
-            }
+        switch linkState(at: commandPath) {
+        case .missing:
+            return .notInstalled
+        case .owned:
+            return .installed
+        case .conflict:
+            return .conflict(path: commandPath.path)
         }
-
-        if installed.count == commands.count { return .installed }
-        if !installed.isEmpty { return .partial(installedCommands: installed) }
-        return .notInstalled
     }
 
     func install() throws {
@@ -81,34 +91,29 @@ final class CLIIntegrationService {
             withIntermediateDirectories: true
         )
 
-        for command in commands {
-            let url = installDirectory.appendingPathComponent(command)
-            switch linkState(at: url) {
-            case .missing:
-                break
-            case .owned:
-                try FileManager.default.removeItem(at: url)
-            case .conflict:
-                throw CLIInstallError.conflict(path: url.path)
-            }
-            try FileManager.default.createSymbolicLink(
-                at: url,
-                withDestinationURL: URL(fileURLWithPath: bundledBinaryPath)
-            )
+        switch linkState(at: commandPath) {
+        case .missing:
+            break
+        case .owned:
+            try FileManager.default.removeItem(at: commandPath)
+        case .conflict:
+            throw CLIInstallError.conflict(path: commandPath.path)
         }
+
+        try FileManager.default.createSymbolicLink(
+            at: commandPath,
+            withDestinationURL: URL(fileURLWithPath: bundledBinaryPath)
+        )
     }
 
     func uninstall() throws {
-        for command in commands {
-            let url = installDirectory.appendingPathComponent(command)
-            switch linkState(at: url) {
-            case .missing:
-                continue
-            case .owned:
-                try FileManager.default.removeItem(at: url)
-            case .conflict:
-                throw CLIInstallError.conflict(path: url.path)
-            }
+        switch linkState(at: commandPath) {
+        case .missing:
+            return
+        case .owned:
+            try FileManager.default.removeItem(at: commandPath)
+        case .conflict:
+            throw CLIInstallError.conflict(path: commandPath.path)
         }
     }
 
@@ -140,13 +145,6 @@ final class CLIIntegrationService {
             return .owned
         }
 
-        // Treat symlinks to older/dev copies of the same helper as repairable.
-        // This lets Sparkle updates and source builds repoint the command
-        // without failing on a stale, previously installed symlink.
-        if standardizedDestinationURL.lastPathComponent == "timemd-mcp" {
-            return .owned
-        }
-
         return .conflict
     }
 }
@@ -158,7 +156,7 @@ enum CLIInstallError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missingBinary:
-            return "The bundled timemd-mcp binary was not found. Rebuild or reinstall time.md."
+            return "The bundled timemd binary was not found. Rebuild or reinstall time.md."
         case .conflict(let path):
             return "A different file already exists at \(path). Remove it or choose a different install location."
         }

@@ -1,6 +1,6 @@
 import Foundation
 
-enum NavigationDestination: String, CaseIterable, Identifiable {
+enum NavigationDestination: String, CaseIterable, Identifiable, Sendable {
     case overview
     case review
     case details

@@ -58,7 +58,7 @@ struct TimingDetailsView: View {
                 }
             }
         }
-        .task(id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)\(selectedApp ?? "all")\(sessionLimit)") {
+        .onScreenTask(.details, id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)\(selectedApp ?? "all")\(sessionLimit)") {
             await loadData()
         }
     }

@@ -70,7 +70,7 @@ struct TimingRulesView: View {
         }
         .scrollIndicators(.never)
         .scrollClipDisabled()
-        .task(id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)") {
+        .onScreenTask(.rules, id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)") {
             await loadData()
         }
     }

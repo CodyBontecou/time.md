@@ -1,8 +1,8 @@
 import Foundation
 
-/// Declarative list of MCP tools exposed by timemd-mcp. Each entry is a raw
-/// dictionary matching the shape required by the MCP `tools/list` response
-/// (`name`, `description`, `inputSchema`).
+/// Declarative catalog of JSON-producing `timemd` commands. The command runner
+/// reuses these names, descriptions, and input schemas for help/catalog output
+/// and argument dispatch.
 enum Tools {
     static func all() -> [[String: Any]] {
         [

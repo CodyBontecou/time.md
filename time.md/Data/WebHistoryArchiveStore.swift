@@ -113,7 +113,7 @@ enum WebHistoryArchiveStore {
         }.value
     }
 
-    static func archivedBrowsersSync() throws -> [BrowserSource] {
+    nonisolated static func archivedBrowsersSync() throws -> [BrowserSource] {
         let db = try openReadOnly()
         defer { sqlite3_close(db) }
 

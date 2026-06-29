@@ -59,9 +59,9 @@ final class Database {
     /// Directory containing the time.md databases.
     ///
     /// The app's canonical direct-distribution store is
-    /// `~/Library/Application Support/time.md`. MCP runs as a standalone helper,
-    /// so it resolves the same POSIX home directory and keeps env overrides for
-    /// development/diagnostics.
+    /// `~/Library/Application Support/time.md`. The CLI runs as a standalone
+    /// helper, so it resolves the same POSIX home directory and keeps env
+    /// overrides for development/diagnostics.
     private static let appDataDir: String = {
         let env = ProcessInfo.processInfo.environment
 

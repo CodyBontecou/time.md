@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CLI | time.md Docs</title>
+  <meta name="description" content="Install the time.md CLI and query local screen time data from Terminal, scripts, and coding agents.">
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+  <script src="../theme.js"></script>
+</head>
+<body>
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="../index.html" class="nav-logo">
+        <img src="../app-icon.png" alt="time.md" class="nav-icon">
+        <span class="nav-wordmark">time.md</span>
+      </a>
+      <div class="nav-links">
+        <a href="../index.html#portal">PORTAL</a>
+        <a href="index.html">DOCS</a>
+      </div>
+      <a class="nav-cta" href="../index.html#download">DOWNLOAD</a>
+    </div>
+  </nav>
+
+  <main class="docs-page">
+    <header class="docs-hero">
+      <div class="docs-hero-inner">
+        <div>
+          <div class="docs-eyebrow">Advanced Feature</div>
+          <h1>CLI</h1>
+          <p>Query your local time.md database from Terminal, scripts, and coding agents.</p>
+        </div>
+        <div class="docs-hero-card">
+          <strong>Local read access</strong>
+          <p>The CLI reads local SQLite databases on demand. It does not upload your activity data to time.md.</p>
+          <a class="btn btn-secondary" href="#privacy">Review boundaries</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="docs-layout">
+      <aside class="docs-sidebar">
+        <strong>On this page</strong>
+        <nav>
+          <a href="#install">Install</a>
+          <a href="#commands">Commands</a>
+          <a href="#sql">Read-only SQL</a>
+          <a href="#agents">Coding agents</a>
+          <a href="#skills">Agent skills</a>
+          <a href="#paths">Data paths</a>
+          <a href="#privacy">Privacy boundaries</a>
+        </nav>
+      </aside>
+
+      <article class="docs-content">
+        <section id="install" class="docs-section">
+          <h2>Install the CLI</h2>
+          <p>Open <strong>Settings → CLI Access</strong> and choose install. time.md creates a symlink in your user-writable bin directory:</p>
+          <pre class="doc-pre"><code>~/.local/bin/timemd</code></pre>
+          <p>If <code>~/.local/bin</code> is not on your shell PATH, add it with the snippet shown by the app:</p>
+          <pre class="doc-pre"><code>echo 'export PATH="$HOME/.local/bin:$PATH"' &gt;&gt; ~/.zshrc &amp;&amp; source ~/.zshrc</code></pre>
+        </section>
+
+        <section id="commands" class="docs-section">
+          <h2>Commands</h2>
+          <p>The CLI prints JSON to stdout. Command aliases omit the <code>get_</code> prefix, so <code>top-apps</code> resolves to <code>get_top_apps</code>.</p>
+          <pre class="doc-pre"><code>timemd help
+
+timemd list-commands
+
+timemd today --limit 5
+
+timemd top-apps --since 7d --limit 20
+
+timemd sessions --since today --app-name Slack --limit 50
+
+timemd call get_heatmap --since 30d --stream-type app_usage</code></pre>
+          <p>Arguments can be passed as flags or as a JSON object:</p>
+          <pre class="doc-pre"><code>timemd top-apps --stream-type app_usage --limit=20
+
+timemd top-apps --json '{"since":"30d","limit":10}'</code></pre>
+        </section>
+
+        <section id="sql" class="docs-section">
+          <h2>Read-only SQL</h2>
+          <p><code>timemd sql</code> accepts one read-only <code>SELECT</code>, <code>WITH</code>, or <code>EXPLAIN</code> statement.</p>
+          <pre class="doc-pre"><code>timemd schema
+
+timemd sql '
+  SELECT app_name, SUM(duration_seconds) AS seconds
+  FROM usage
+  GROUP BY app_name
+  ORDER BY seconds DESC
+  LIMIT 10
+'</code></pre>
+          <p>The category database is attached as <code>cat</code>. Input-tracking tables are attached as <code>inp</code> when present.</p>
+        </section>
+
+        <section id="agents" class="docs-section">
+          <h2>Coding-agent usage</h2>
+          <p>Ask an agent to run the CLI directly. Recommended pattern:</p>
+          <ol>
+            <li>Run <code>timemd schema</code> or <code>timemd list-commands</code> first.</li>
+            <li>Prefer built-in commands like <code>today</code>, <code>top-apps</code>, and <code>sessions</code>.</li>
+            <li>Use <code>timemd sql</code> only for questions not covered by a built-in command.</li>
+            <li>Treat returned JSON as local/private user data.</li>
+          </ol>
+          <pre class="doc-pre"><code>Run `timemd schema`, then use `timemd sql` to find my top apps this week. Return a short summary and include the exact SQL you used.</code></pre>
+        </section>
+
+        <section id="skills" class="docs-section">
+          <h2>Agent skills</h2>
+          <p>time.md bundles agent-agnostic <code>SKILL.md</code> guides with the app. In <strong>Settings → CLI Access → Agent Skills</strong>, copy the bundled skills path, reveal the folder in Finder, or copy a ready-to-paste prompt that asks your agent to install the skills into its own skills/custom-instructions location.</p>
+          <pre class="doc-pre"><code>time.md.app/Contents/Resources/skills/timemd-cli/SKILL.md
+time.md.app/Contents/Resources/skills/timemd-cli-sql/SKILL.md
+time.md.app/Contents/Resources/skills/timemd-cli-reports/SKILL.md
+time.md.app/Contents/Resources/skills/timemd-cli-input/SKILL.md
+time.md.app/Contents/Resources/skills/timemd-cli-troubleshooting/SKILL.md</code></pre>
+          <p>Copy these files into any agent that supports skills or custom instructions. time.md does not auto-register agents.</p>
+        </section>
+
+        <section id="paths" class="docs-section">
+          <h2>Data paths</h2>
+          <p>By default, <code>timemd</code> reads databases in <code>~/Library/Application Support/time.md</code>.</p>
+          <pre class="doc-pre"><code>TIMEMD_DATA_DIR=/path/to/time-md-data timemd today
+SCREENTIME_DB_PATH=/path/to/screentime.db timemd schema</code></pre>
+        </section>
+
+        <section id="privacy" class="docs-section">
+          <h2>Privacy boundaries</h2>
+          <ul>
+            <li>The CLI reads local SQLite files and prints local JSON output.</li>
+            <li>time.md does not receive CLI query results.</li>
+            <li>Any terminal, script, or agent that runs <code>timemd</code> can see the rows returned by that command.</li>
+            <li>Input-tracking commands return empty results unless you enabled the underlying input-tracking feature.</li>
+          </ul>
+        </section>
+      </article>
+    </div>
+  </main>
+</body>
+</html>

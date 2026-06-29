@@ -37,7 +37,9 @@ final class ScreenTimeAutoSaveWriter {
         // Ensure the canonical SQLite file exists immediately on launch, even
         // before the first app-switch session is finalized.
         Task.detached(priority: .utility) {
-            _ = try? HistoryStore.databaseURL()
+            await DataAccessContext.withScope(.background("screen-time-autosave")) {
+                _ = try? HistoryStore.databaseURL()
+            }
         }
 
         if timer == nil {
@@ -152,19 +154,21 @@ final class ScreenTimeAutoSaveWriter {
         let device = DeviceInfo.current()
 
         await Task.detached(priority: .background) {
-            do {
-                let snapshotTrace = PerformanceTrace.begin("ScreenTimeAutoSaveWriter.snapshot")
-                let snapshot = try await Self.makeSnapshot(
-                    dataService: dataService,
-                    days: Self.historyDays,
-                    now: now,
-                    activeSession: activeSession,
-                    device: device
-                )
-                try Self.write(snapshot: snapshot, to: Self.fileURL)
-                PerformanceTrace.end("ScreenTimeAutoSaveWriter.snapshot", startedAt: snapshotTrace)
-            } catch {
-                NSLog("[ScreenTimeAutoSaveWriter] Failed to write snapshot: \(error.localizedDescription)")
+            await DataAccessContext.withScope(.background("screen-time-autosave")) {
+                do {
+                    let snapshotTrace = PerformanceTrace.begin("ScreenTimeAutoSaveWriter.snapshot")
+                    let snapshot = try await Self.makeSnapshot(
+                        dataService: dataService,
+                        days: Self.historyDays,
+                        now: now,
+                        activeSession: activeSession,
+                        device: device
+                    )
+                    try Self.write(snapshot: snapshot, to: Self.fileURL)
+                    PerformanceTrace.end("ScreenTimeAutoSaveWriter.snapshot", startedAt: snapshotTrace)
+                } catch {
+                    NSLog("[ScreenTimeAutoSaveWriter] Failed to write snapshot: \(error.localizedDescription)")
+                }
             }
         }.value
 
@@ -176,12 +180,14 @@ final class ScreenTimeAutoSaveWriter {
         guard Self.shouldWriteFormattedAutoExport() else { return }
 
         await Task.detached(priority: .background) {
-            do {
-                let exportTrace = PerformanceTrace.begin("ScreenTimeAutoSaveWriter.formattedAutoExport")
-                try await Self.writeFormattedAutoExport(dataService: dataService, now: now)
-                PerformanceTrace.end("ScreenTimeAutoSaveWriter.formattedAutoExport", startedAt: exportTrace)
-            } catch {
-                NSLog("[ScreenTimeAutoSaveWriter] Failed to write formatted auto-export: \(error.localizedDescription)")
+            await DataAccessContext.withScope(.background("formatted-auto-export")) {
+                do {
+                    let exportTrace = PerformanceTrace.begin("ScreenTimeAutoSaveWriter.formattedAutoExport")
+                    try await Self.writeFormattedAutoExport(dataService: dataService, now: now)
+                    PerformanceTrace.end("ScreenTimeAutoSaveWriter.formattedAutoExport", startedAt: exportTrace)
+                } catch {
+                    NSLog("[ScreenTimeAutoSaveWriter] Failed to write formatted auto-export: \(error.localizedDescription)")
+                }
             }
         }.value
     }

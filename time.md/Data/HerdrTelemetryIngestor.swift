@@ -330,25 +330,27 @@ final class HerdrTelemetryAutoImporter: @unchecked Sendable {
         guard UserDefaults.standard.bool(forKey: HerdrTelemetryIngestor.enabledKey), !isImporting else { return }
         isImporting = true
         Task.detached(priority: .utility) { [weak self] in
-            defer {
-                self?.queue.async { self?.isImporting = false }
-            }
-            do {
-                if HerdrIntegrationService.shared.isHerdrAvailable {
-                    let shouldEnsurePluginConfig = self?.queue.sync { !(self?.didEnsurePluginConfig ?? false) } ?? true
-                    if shouldEnsurePluginConfig {
-                        let configuration = await HerdrIntegrationService.shared.configureForTimeMd(enabled: true, startDaemon: false)
-                        if configuration.succeeded {
-                            self?.queue.async { self?.didEnsurePluginConfig = true }
-                        } else {
-                            NSLog("[HerdrTelemetryAutoImporter] Herdr setup needs attention: \(configuration.output)")
-                        }
-                    }
-                    _ = await HerdrIntegrationService.shared.emitSnapshot()
+            await DataAccessContext.withScope(.background("herdr-auto-import")) {
+                defer {
+                    self?.queue.async { self?.isImporting = false }
                 }
-                _ = try await HerdrTelemetryIngestor.shared.importNewEvents()
-            } catch {
-                NSLog("[HerdrTelemetryAutoImporter] Import failed: \(error.localizedDescription)")
+                do {
+                    if HerdrIntegrationService.shared.isHerdrAvailable {
+                        let shouldEnsurePluginConfig = self?.queue.sync { !(self?.didEnsurePluginConfig ?? false) } ?? true
+                        if shouldEnsurePluginConfig {
+                            let configuration = await HerdrIntegrationService.shared.configureForTimeMd(enabled: true, startDaemon: false)
+                            if configuration.succeeded {
+                                self?.queue.async { self?.didEnsurePluginConfig = true }
+                            } else {
+                                NSLog("[HerdrTelemetryAutoImporter] Herdr setup needs attention: \(configuration.output)")
+                            }
+                        }
+                        _ = await HerdrIntegrationService.shared.emitSnapshot()
+                    }
+                    _ = try await HerdrTelemetryIngestor.shared.importNewEvents()
+                } catch {
+                    NSLog("[HerdrTelemetryAutoImporter] Import failed: \(error.localizedDescription)")
+                }
             }
         }
     }

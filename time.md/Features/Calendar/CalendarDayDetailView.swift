@@ -81,7 +81,7 @@ struct CalendarDayDetailView: View {
                 topAppsSection
             }
         }
-        .task(id: calendar.startOfDay(for: date)) {
+        .onScreenTask(.reports, id: calendar.startOfDay(for: date)) {
             await load()
         }
     }

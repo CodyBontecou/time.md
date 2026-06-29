@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Troubleshooting | time.md Docs</title>
-  <meta name="description" content="Fix common time.md issues: empty data, browser history, Full Disk Access, trial activation, exports, hidden app modes, blocking helper, input tracking, CLI, and MCP.">
+  <meta name="description" content="Fix common time.md issues: empty data, browser history, Full Disk Access, trial activation, exports, hidden app modes, blocking helper, input tracking, CLI.">
   <link rel="icon" href="../favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png">
@@ -40,7 +40,7 @@
         <div>
           <div class="docs-eyebrow">SUPPORT / RECOVERY</div>
           <h1 class="docs-title">FIX TIME.MD<br>WITHOUT GUESSING<span class="hero-dot">.</span></h1>
-          <p class="docs-subtitle">Use these checklists when a view is empty, browser history is missing, permissions do not stick, activation gets stuck, exports cannot write, the app is hidden, blocking needs repair, input tracking is quiet, or CLI/MCP setup fails.</p>
+          <p class="docs-subtitle">Use these checklists when a view is empty, browser history is missing, permissions do not stick, activation gets stuck, exports cannot write, the app is hidden, blocking needs repair, input tracking is quiet, or CLI setup fails.</p>
         </div>
         <aside class="docs-hero-card">
           <h2>Before anything else</h2>
@@ -75,7 +75,7 @@
           <a href="#hidden-app">Hidden app</a>
           <a href="#blocking">Blocking helper</a>
           <a href="#input">Input tracking</a>
-          <a href="#cli-mcp">CLI/MCP</a>
+          <a href="#cli">CLI</a>
         </nav>
       </aside>
 
@@ -385,8 +385,8 @@
           <p>If time.md does not appear under Input Monitoring, toggle Input Tracking on once, quit and reopen time.md, then check System Settings again.</p>
         </section>
 
-        <section id="cli-mcp" class="doc-section">
-          <h2>CLI or MCP setup is not working</h2>
+        <section id="cli" class="doc-section">
+          <h2>CLI setup is not working</h2>
           <div class="doc-grid">
             <div class="doc-card">
               <h3><code>timemd</code> command not found</h3>
@@ -399,21 +399,11 @@ source ~/.zshrc</code></pre>
               <p>If Settings reports a conflict, another file exists at <code>~/.local/bin/timemd</code>. Rename or remove that file, then click Repair. If the bundled binary is missing, reinstall time.md.</p>
             </div>
           </div>
-          <div class="doc-grid">
-            <div class="doc-card">
-              <h3>MCP agent not seeing tools</h3>
-              <p>Open Settings → MCP Integration. Confirm the server is on, the agent is registered, and the tools you need are not disabled. Restart the agent after changing config.</p>
-            </div>
-            <div class="doc-card">
-              <h3>Manual MCP config</h3>
-              <p>For agents time.md does not auto-install, copy the manual JSON snippet from Settings. The command path must point to the bundled <code>timemd-mcp</code> binary inside your installed app.</p>
-            </div>
-          </div>
           <pre class="doc-pre"><code>timemd help
-timemd list-tools
+timemd list-commands
 timemd today --limit 5</code></pre>
           <div class="doc-callout">
-            <strong>CLI and MCP read local data</strong>
+            <strong>CLI read local data</strong>
             <p>These tools query your local time.md databases. Be careful which terminal sessions, scripts, or AI agents you allow to use them.</p>
           </div>
         </section>

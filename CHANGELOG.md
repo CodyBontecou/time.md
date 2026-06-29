@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- Removed the bundled MCP server and MCP integration settings in favor of a first-class `timemd` CLI.
+
+### Changed
+- Renamed the bundled helper target and product to `timemd`; running it with no arguments now prints CLI help.
+- Expanded CLI documentation with install, SQL, data-path, and coding-agent usage guidance.
+- Bundled agent-agnostic `SKILL.md` guides inside the app at `Contents/Resources/skills` and surfaced their path in CLI Access settings.
+
 ## [3.0.0] - 2026-06-28
 
 ### Added

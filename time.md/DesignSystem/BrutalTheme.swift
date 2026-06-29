@@ -628,7 +628,7 @@ enum BrutalTheme {
     // MARK: Numbered Section Label
     static func sectionLabel(_ number: Int, _ title: String) -> String {
         let padded = String(format: "%02d", number)
-        let acronyms: Set<String> = ["api", "cli", "csv", "json", "mcp", "ui", "url"]
+        let acronyms: Set<String> = ["api", "cli", "csv", "json", "ui", "url"]
         let normalized = title
             .replacingOccurrences(of: "_", with: " ")
             .lowercased()

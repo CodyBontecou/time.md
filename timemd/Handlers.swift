@@ -2,12 +2,12 @@ import Foundation
 
 enum HandlerError: Error, CustomStringConvertible {
     case missingArgument(String)
-    case unknownTool(String)
+    case unknownCommand(String)
 
     var description: String {
         switch self {
         case .missingArgument(let name): return "Missing required argument: \(name)"
-        case .unknownTool(let name): return "Unknown tool: \(name)"
+        case .unknownCommand(let name): return "Unknown command: \(name)"
         }
     }
 }
@@ -56,7 +56,7 @@ enum Handlers {
         case "get_top_typed_keys":  return try topTypedKeys(args: args, db: db)
         case "get_typing_intensity": return try typingIntensity(args: args, db: db)
         case "get_input_event_counts": return try inputEventCounts(args: args, db: db)
-        default: throw HandlerError.unknownTool(name)
+        default: throw HandlerError.unknownCommand(name)
         }
     }
 

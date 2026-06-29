@@ -180,7 +180,6 @@ private struct SettingsScaffoldView: View {
     @AppStorage(AppVisibilityMode.storageKey) private var visibilityModeRaw: String = AppVisibilityMode.dockAndMenuBar.rawValue
     @AppStorage(MenuBarStyle.storageKey) private var menuBarStyleRaw: String = MenuBarStyle.clockAndTime.rawValue
     @AppStorage(ThemePreset.storageKey) private var themePresetRaw: String = ThemePreset.timeMd.rawValue
-    @AppStorage(MCPIntegrationService.serverEnabledDefaultsKey) private var mcpServerEnabled: Bool = true
     @AppStorage(HerdrTelemetryIngestor.enabledKey) private var herdrTelemetryEnabled: Bool = false
 
     private var visibilityMode: AppVisibilityMode {
@@ -196,18 +195,19 @@ private struct SettingsScaffoldView: View {
     }
 
     @State private var browserSettings = BrowserSettingsStore.shared
+    @State private var installedBrowsers: Set<BrowserSource> = []
     @State private var webHistoryArchiveDeleteConfirmation = false
     @State private var webHistoryArchiveStatus: String?
     @State private var isDeletingWebHistoryArchive = false
-    @State private var mcpStatuses: [MCPIntegrationService.Agent: MCPIntegrationService.Status] = [:]
-    @State private var mcpSnippetCopied: Bool = false
-    @State private var mcpAvailableTools: [MCPIntegrationService.ToolInfo] = []
-    @State private var mcpDisabledTools: Set<String> = []
-    @State private var mcpToolsExpanded: Bool = false
     @State private var cliInstallStatus: CLIIntegrationService.InstallStatus = .notInstalled
     @State private var cliStatusMessage: String?
     @State private var cliPathSnippetCopied: Bool = false
+    @State private var cliSkillsPathCopied: Bool = false
+    @State private var cliSkillsPromptCopied: Bool = false
+    @State private var cliInstallDirectoryOnPATH: Bool = false
+    @State private var bundledSkillsDirectory: URL?
     @State private var herdrTelemetryStatus: HerdrTelemetryStatus?
+    @State private var herdrExecutablePath: String?
     @State private var herdrStatusMessage: String?
     @State private var isImportingHerdrTelemetry = false
     @State private var isSettingUpHerdrPlugin = false
@@ -469,7 +469,6 @@ private struct SettingsScaffoldView: View {
                     )
 
                     LicenseSettingsSection()
-                    mcpIntegrationSection
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -495,7 +494,7 @@ private struct SettingsScaffoldView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(BrutalTheme.textPrimary)
 
-                Text("Theme switching stays enabled so users can preview the app's visual styles. Browser access, input tracking, CLI install, license, MCP, Herdr, and data-source controls remain unavailable until live mode.")
+                Text("Theme switching stays enabled so users can preview the app's visual styles. Browser access, input tracking, CLI install, license, Herdr, and data-source controls remain unavailable until live mode.")
                     .font(BrutalTheme.bodyMono)
                     .foregroundColor(BrutalTheme.textTertiary)
                     .lineSpacing(3)
@@ -679,7 +678,9 @@ private struct SettingsScaffoldView: View {
     // MARK: - Browser Settings Section
     
     private var browserSettingsSection: some View {
-        GlassCard {
+        let browserStatuses = browserStatusRows
+
+        return GlassCard {
             VStack(alignment: .leading, spacing: 12) {
                 Text(BrutalTheme.sectionLabel(6, "WEB BROWSERS"))
                     .font(BrutalTheme.headingFont)
@@ -695,7 +696,7 @@ private struct SettingsScaffoldView: View {
                 LazyVGrid(columns: [
                     GridItem(.adaptive(minimum: 210), spacing: 10, alignment: .top)
                 ], spacing: 10) {
-                    ForEach(browserSettings.allBrowsersStatus(), id: \.browser) { status in
+                    ForEach(browserStatuses, id: \.browser) { status in
                         browserToggleRow(
                             browser: status.browser,
                             isInstalled: status.isInstalled,
@@ -705,8 +706,8 @@ private struct SettingsScaffoldView: View {
                 }
                 
                 // Summary of enabled browsers
-                let enabledCount = browserSettings.allBrowsersStatus().filter { $0.isInstalled && $0.isEnabled }.count
-                let installedCount = browserSettings.allBrowsersStatus().filter { $0.isInstalled }.count
+                let enabledCount = browserStatuses.filter { $0.isInstalled && $0.isEnabled }.count
+                let installedCount = browserStatuses.filter { $0.isInstalled }.count
                 
                 HStack(spacing: 6) {
                     Image(systemName: "info.circle")
@@ -745,7 +746,10 @@ private struct SettingsScaffoldView: View {
 
                         Toggle("", isOn: Binding(
                             get: { browserSettings.webHistoryPersistenceEnabled },
-                            set: { browserSettings.setWebHistoryPersistenceEnabled($0) }
+                            set: { enabled in
+                                browserSettings.setWebHistoryPersistenceEnabled(enabled)
+                                refreshBrowserAvailability()
+                            }
                         ))
                         .toggleStyle(.switch)
                         .tint(.green)
@@ -784,6 +788,29 @@ private struct SettingsScaffoldView: View {
                 .frame(maxWidth: 500)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .onAppear {
+            refreshBrowserAvailability()
+        }
+    }
+
+    private var browserStatusRows: [(browser: BrowserSource, isInstalled: Bool, isEnabled: Bool)] {
+        let allBrowsers: [BrowserSource] = [.safari, .chrome, .firefox, .arc, .brave, .edge]
+        return allBrowsers.map { browser in
+            (
+                browser: browser,
+                isInstalled: installedBrowsers.contains(browser),
+                isEnabled: browserSettings.isEnabled(browser)
+            )
+        }
+    }
+
+    private func refreshBrowserAvailability() {
+        Task {
+            let installed = await Task.detached(priority: .utility) {
+                Set(SQLiteBrowsingHistoryService().availableBrowsers().filter { $0 != .all })
+            }.value
+            installedBrowsers = installed
         }
     }
     
@@ -865,18 +892,19 @@ private struct SettingsScaffoldView: View {
                     .foregroundColor(BrutalTheme.textSecondary)
                     .tracking(1.5)
 
-                Text("Install the bundled time.md command line tool so Terminal, scripts, and non-MCP agents can query your local screen-time database directly.")
+                Text("Install the bundled time.md command line tool so Terminal, scripts, and coding agents can query your local screen-time database directly.")
                     .font(BrutalTheme.bodyMono)
                     .foregroundColor(BrutalTheme.textPrimary)
                     .lineSpacing(3)
 
                 cliInstallRow
 
-                if !CLIIntegrationService.shared.isInstallDirectoryOnPATH {
+                if !cliInstallDirectoryOnPATH {
                     cliPathWarningRow
                 }
 
                 cliExampleBlock
+                agentSkillsBlock
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -1009,9 +1037,111 @@ private struct SettingsScaffoldView: View {
         .padding(.top, 4)
     }
 
+    @ViewBuilder
+    private var agentSkillsBlock: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("AGENT SKILLS")
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .tracking(1.5)
+                .foregroundColor(BrutalTheme.textTertiary)
+
+            Text("Bundled SKILL.md guides teach coding agents how to use the timemd CLI for reports, SQL, input tracking, and troubleshooting. They are docs you can copy into any agent that supports skills or custom instructions.")
+                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                .foregroundColor(BrutalTheme.textTertiary)
+                .lineSpacing(2)
+
+            if let skillsDirectory = bundledSkillsDirectory {
+                let installPrompt = CLIIntegrationService.shared.agentSkillsInstallPrompt(skillsDirectory: skillsDirectory)
+
+                HStack(spacing: 8) {
+                    Text(verbatim: skillsDirectory.path)
+                        .font(.system(size: 10, weight: .regular, design: .monospaced))
+                        .foregroundColor(BrutalTheme.textPrimary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .textSelection(.enabled)
+
+                    Spacer()
+
+                    Button {
+                        let pasteboard = NSPasteboard.general
+                        pasteboard.clearContents()
+                        pasteboard.setString(skillsDirectory.path, forType: .string)
+                        cliSkillsPathCopied = true
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            cliSkillsPathCopied = false
+                        }
+                    } label: {
+                        Label(cliSkillsPathCopied ? "Copied" : "Copy Path", systemImage: cliSkillsPathCopied ? "checkmark" : "doc.on.doc")
+                    }
+                    .buttonStyle(.bordered)
+
+                    Button("Reveal") {
+                        NSWorkspace.shared.activateFileViewerSelecting([skillsDirectory])
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .padding(10)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(Color.black.opacity(0.25))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(BrutalTheme.border.opacity(0.3), lineWidth: 1)
+                )
+
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("COPY-PASTE AGENT PROMPT")
+                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .tracking(1.5)
+                            .foregroundColor(BrutalTheme.textTertiary)
+
+                        Spacer()
+
+                        Button {
+                            let pasteboard = NSPasteboard.general
+                            pasteboard.clearContents()
+                            pasteboard.setString(installPrompt, forType: .string)
+                            cliSkillsPromptCopied = true
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                cliSkillsPromptCopied = false
+                            }
+                        } label: {
+                            Label(cliSkillsPromptCopied ? "Copied" : "Copy Prompt", systemImage: cliSkillsPromptCopied ? "checkmark" : "doc.on.doc")
+                        }
+                        .buttonStyle(.bordered)
+                    }
+
+                    Text(verbatim: installPrompt)
+                        .font(.system(size: 10, weight: .regular, design: .monospaced))
+                        .foregroundColor(BrutalTheme.textPrimary)
+                        .textSelection(.enabled)
+                        .lineLimit(8)
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(Color.black.opacity(0.25))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(BrutalTheme.border.opacity(0.3), lineWidth: 1)
+                        )
+                }
+            } else {
+                Text("Bundled skills folder missing. Rebuild or reinstall time.md.")
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundColor(.orange)
+            }
+        }
+        .padding(.top, 4)
+    }
+
     private var cliIsInstalled: Bool {
         switch cliInstallStatus {
-        case .installed, .partial:
+        case .installed:
             return true
         case .missingBinary, .notInstalled, .conflict:
             return false
@@ -1021,7 +1151,6 @@ private struct SettingsScaffoldView: View {
     private var cliStatusIcon: String {
         switch cliInstallStatus {
         case .installed: return "checkmark.circle.fill"
-        case .partial: return "exclamationmark.circle.fill"
         case .conflict, .missingBinary: return "exclamationmark.triangle.fill"
         case .notInstalled: return "terminal"
         }
@@ -1030,7 +1159,7 @@ private struct SettingsScaffoldView: View {
     private var cliStatusColor: Color {
         switch cliInstallStatus {
         case .installed: return .green
-        case .partial, .notInstalled: return .orange
+        case .notInstalled: return .orange
         case .conflict, .missingBinary: return .red
         }
     }
@@ -1038,13 +1167,11 @@ private struct SettingsScaffoldView: View {
     private var cliStatusText: String {
         switch cliInstallStatus {
         case .installed:
-            return "Installed · `timemd` and `timemd-mcp` point to ~/.local/bin"
-        case .partial(let installedCommands):
-            return "Partially installed · found \(installedCommands.joined(separator: ", "))"
+            return "Installed · `timemd` points to ~/.local/bin"
         case .notInstalled:
             return "Not installed · will create ~/.local/bin/timemd"
         case .missingBinary:
-            return "Bundled timemd-mcp binary missing"
+            return "Bundled timemd binary missing"
         case .conflict(let path):
             return "Conflict at \(path)"
         }
@@ -1052,12 +1179,14 @@ private struct SettingsScaffoldView: View {
 
     private func refreshCLIStatus() {
         cliInstallStatus = CLIIntegrationService.shared.status()
+        cliInstallDirectoryOnPATH = CLIIntegrationService.shared.isInstallDirectoryOnPATH
+        bundledSkillsDirectory = CLIIntegrationService.shared.bundledSkillsDirectory
     }
 
     private func installCLI() {
         do {
             try CLIIntegrationService.shared.install()
-            cliStatusMessage = "Installed at \(CLIIntegrationService.shared.primaryCommandPath.path)"
+            cliStatusMessage = "Installed at \(CLIIntegrationService.shared.commandPath.path)"
         } catch {
             cliStatusMessage = error.localizedDescription
         }
@@ -1067,7 +1196,7 @@ private struct SettingsScaffoldView: View {
     private func uninstallCLI() {
         do {
             try CLIIntegrationService.shared.uninstall()
-            cliStatusMessage = "Removed timemd and timemd-mcp from ~/.local/bin."
+            cliStatusMessage = "Removed timemd from ~/.local/bin."
         } catch {
             cliStatusMessage = error.localizedDescription
         }
@@ -1162,7 +1291,7 @@ private struct SettingsScaffoldView: View {
             if let status = herdrTelemetryStatus {
                 VStack(alignment: .leading, spacing: 4) {
                     herdrStatusLine(label: "State", value: status.isEnabled ? "Enabled" : "Disabled", color: status.isEnabled ? .green : .orange)
-                    herdrStatusLine(label: "Herdr", value: herdrCLIStatusText, color: HerdrIntegrationService.shared.isHerdrAvailable ? .green : .orange)
+                    herdrStatusLine(label: "Herdr", value: herdrCLIStatusText, color: herdrExecutablePath == nil ? .orange : .green)
                     herdrStatusLine(label: "Events", value: status.eventFileExists ? "Ready · \(byteCountString(status.eventFileSize)) available" : "Waiting for Herdr activity", color: status.eventFileExists ? .green : .orange)
                     herdrStatusLine(label: "Imported", value: "\(status.totalImportedEvents) total events", color: BrutalTheme.textTertiary)
                     herdrStatusLine(label: "Last sync", value: herdrLastImportText(status), color: BrutalTheme.textTertiary)
@@ -1239,7 +1368,7 @@ private struct SettingsScaffoldView: View {
     }
 
     private var herdrCLIStatusText: String {
-        if let path = HerdrIntegrationService.shared.herdrExecutablePath {
+        if let path = herdrExecutablePath {
             return "Found at \(path)"
         }
         return "Not found · install Herdr to enable automatic setup"
@@ -1269,6 +1398,7 @@ private struct SettingsScaffoldView: View {
 
     @MainActor
     private func refreshHerdrTelemetryStatus() async {
+        herdrExecutablePath = HerdrIntegrationService.shared.herdrExecutablePath
         herdrTelemetryStatus = await HerdrTelemetryIngestor.shared.status(isEnabled: herdrTelemetryEnabled)
     }
 
@@ -1382,422 +1512,6 @@ private struct SettingsScaffoldView: View {
         return URL(fileURLWithPath: path).lastPathComponent.isEmpty ? path : URL(fileURLWithPath: path).lastPathComponent
     }
 
-    // MARK: - MCP Integration Section
-
-    private var mcpIntegrationSection: some View {
-        GlassCard {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(BrutalTheme.sectionLabel(11, "MCP INTEGRATION"))
-                    .font(BrutalTheme.headingFont)
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .tracking(1.5)
-
-                Text("Expose your time.md data to any MCP-compatible coding agent. The bundled timemd-mcp server speaks standard MCP, so you can query your screen time data through natural conversation without exporting files.")
-                    .font(BrutalTheme.bodyMono)
-                    .foregroundColor(BrutalTheme.textPrimary)
-                    .lineSpacing(3)
-
-                if MCPIntegrationService.shared.bundledBinaryPath == nil {
-                    mcpMissingBinaryRow
-                } else {
-                    mcpServerToggleRow
-                    mcpQuickInstallRows
-                    mcpToolPickerSection
-                    mcpBinaryPathRow
-                    mcpManualConfigBlock
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .onAppear {
-            refreshMCPStatuses()
-            mcpServerEnabled = MCPIntegrationService.shared.isServerEnabled()
-            MCPIntegrationService.shared.syncRuntimeSettings()
-            mcpAvailableTools = MCPIntegrationService.shared.availableTools()
-            mcpDisabledTools = MCPIntegrationService.shared.disabledTools()
-        }
-    }
-
-    private var mcpServerToggleRow: some View {
-        HStack(spacing: 12) {
-            Image(systemName: mcpServerEnabled ? "power.circle.fill" : "power.circle")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundColor(mcpServerEnabled ? .green : .orange)
-                .frame(width: 22)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text("MCP server")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(BrutalTheme.textPrimary)
-
-                Text(mcpServerEnabled ? "On · registered agents can query local time.md data" : "Off · new MCP requests return no tools and skip data access")
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundColor(mcpServerEnabled ? .green : .orange)
-                    .lineLimit(2)
-            }
-
-            Spacer()
-
-            Toggle("", isOn: Binding(
-                get: { mcpServerEnabled },
-                set: { newValue in
-                    mcpServerEnabled = newValue
-                    let updates = MCPIntegrationService.shared.setServerEnabled(newValue)
-                    for (agent, status) in updates {
-                        mcpStatuses[agent] = status
-                    }
-                }
-            ))
-            .toggleStyle(.switch)
-            .tint(.green)
-            .labelsHidden()
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(BrutalTheme.surface.opacity(0.5))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(mcpServerEnabled ? BrutalTheme.accent.opacity(0.3) : Color.orange.opacity(0.35), lineWidth: 1)
-                )
-        )
-    }
-
-    // MARK: - MCP tool picker
-
-    private var mcpToolPickerSection: some View {
-        let total = mcpAvailableTools.count
-        let enabled = total - mcpDisabledTools.intersection(mcpAvailableTools.map(\.name)).count
-
-        return VStack(alignment: .leading, spacing: 6) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.18)) {
-                    mcpToolsExpanded.toggle()
-                }
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(BrutalTheme.textSecondary)
-                        .rotationEffect(.degrees(mcpToolsExpanded ? 90 : 0))
-
-                    Text("TOOLS")
-                        .font(.system(size: 9, weight: .bold, design: .monospaced))
-                        .tracking(1.5)
-                        .foregroundColor(BrutalTheme.textTertiary)
-
-                    Text("\(enabled) of \(total) enabled")
-                        .font(.system(size: 10, weight: .medium, design: .monospaced))
-                        .foregroundColor(BrutalTheme.textTertiary)
-
-                    Spacer()
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 4)
-
-            if mcpToolsExpanded {
-                mcpToolPickerControls
-                mcpToolPickerList
-            }
-        }
-    }
-
-    private var mcpToolPickerControls: some View {
-        HStack(spacing: 8) {
-            Button {
-                applyDisabledTools([])
-            } label: {
-                Text("All on")
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(BrutalTheme.surface.opacity(0.6))
-                    )
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                applyDisabledTools(Set(mcpAvailableTools.map(\.name)))
-            } label: {
-                Text("All off")
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .foregroundColor(BrutalTheme.textSecondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(BrutalTheme.surface.opacity(0.6))
-                    )
-            }
-            .buttonStyle(.plain)
-
-            Spacer()
-        }
-        .padding(.bottom, 4)
-    }
-
-    private var mcpToolPickerList: some View {
-        LazyVGrid(columns: settingsOptionColumns, spacing: 6) {
-            ForEach(mcpAvailableTools) { tool in
-                mcpToolRow(tool)
-            }
-        }
-    }
-
-    private func mcpToolRow(_ tool: MCPIntegrationService.ToolInfo) -> some View {
-        let isEnabled = !mcpDisabledTools.contains(tool.name)
-        return HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(tool.name)
-                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                    .foregroundColor(isEnabled ? BrutalTheme.textPrimary : BrutalTheme.textTertiary)
-
-                Text(tool.description)
-                    .font(.system(size: 10, weight: .regular, design: .monospaced))
-                    .foregroundColor(BrutalTheme.textTertiary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            Toggle("", isOn: Binding(
-                get: { isEnabled },
-                set: { newValue in
-                    var next = mcpDisabledTools
-                    if newValue {
-                        next.remove(tool.name)
-                    } else {
-                        next.insert(tool.name)
-                    }
-                    applyDisabledTools(next)
-                }
-            ))
-            .toggleStyle(.switch)
-            .tint(.green)
-            .labelsHidden()
-            .controlSize(.small)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(BrutalTheme.surface.opacity(isEnabled ? 0.5 : 0.2))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .stroke(BrutalTheme.border.opacity(0.25), lineWidth: 1)
-                )
-        )
-    }
-
-    private func applyDisabledTools(_ next: Set<String>) {
-        mcpDisabledTools = next
-        let updates = MCPIntegrationService.shared.setDisabledTools(next)
-        for (agent, status) in updates {
-            mcpStatuses[agent] = status
-        }
-    }
-
-    private var mcpQuickInstallRows: some View {
-        VStack(spacing: 6) {
-            Text("QUICK INSTALL")
-                .font(.system(size: 9, weight: .bold, design: .monospaced))
-                .tracking(1.5)
-                .foregroundColor(BrutalTheme.textTertiary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 4)
-
-            LazyVGrid(columns: settingsOptionColumns, spacing: 8) {
-                ForEach(MCPIntegrationService.Agent.allCases) { agent in
-                    mcpAgentRow(agent)
-                }
-            }
-        }
-    }
-
-    private func mcpAgentRow(_ agent: MCPIntegrationService.Agent) -> some View {
-        let status = mcpStatuses[agent] ?? .inactive
-        let isRegistered: Bool = {
-            if case .registered = status { return true }
-            return false
-        }()
-
-        let registeredColor: Color = mcpServerEnabled ? .green : .orange
-
-        return HStack(spacing: 12) {
-            Image(systemName: isRegistered ? "terminal.fill" : "terminal")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(isRegistered ? registeredColor : BrutalTheme.textTertiary)
-                .frame(width: 20)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(agent.displayName)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(BrutalTheme.textPrimary)
-
-                mcpAgentStatusLabel(agent: agent, status: status)
-            }
-
-            Spacer()
-
-            Toggle("", isOn: Binding(
-                get: { isRegistered },
-                set: { newValue in
-                    if newValue {
-                        mcpStatuses[agent] = MCPIntegrationService.shared.register(agent: agent)
-                    } else {
-                        mcpStatuses[agent] = MCPIntegrationService.shared.unregister(agent: agent)
-                    }
-                }
-            ))
-            .toggleStyle(.switch)
-            .tint(.green)
-            .labelsHidden()
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(BrutalTheme.surface.opacity(0.5))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(isRegistered ? registeredColor.opacity(0.35) : BrutalTheme.border.opacity(0.3), lineWidth: 1)
-                )
-        )
-    }
-
-    @ViewBuilder
-    private func mcpAgentStatusLabel(
-        agent: MCPIntegrationService.Agent,
-        status: MCPIntegrationService.Status
-    ) -> some View {
-        switch status {
-        case .registered:
-            Text(mcpServerEnabled ? "Registered · \(agent.displayConfigPath)" : "Registered · server off")
-                .font(.system(size: 10, weight: .medium, design: .monospaced))
-                .foregroundColor(mcpServerEnabled ? .green : .orange)
-                .lineLimit(1)
-                .truncationMode(.middle)
-        case .inactive:
-            Text("Writes to \(agent.displayConfigPath)")
-                .font(.system(size: 10, weight: .medium, design: .monospaced))
-                .foregroundColor(BrutalTheme.textTertiary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-        case .missingBinary:
-            Text("timemd-mcp binary missing")
-                .font(.system(size: 10, weight: .medium, design: .monospaced))
-                .foregroundColor(.orange)
-        case .error(let message):
-            Text(verbatim: message)
-                .font(.system(size: 10, weight: .medium, design: .monospaced))
-                .foregroundColor(.red)
-                .lineLimit(1)
-                .truncationMode(.middle)
-        }
-    }
-
-    @ViewBuilder
-    private var mcpBinaryPathRow: some View {
-        if let path = MCPIntegrationService.shared.bundledBinaryPath {
-            HStack(spacing: 6) {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundColor(.green)
-                Text(verbatim: path)
-                    .font(.system(size: 10, weight: .regular, design: .monospaced))
-                    .foregroundColor(BrutalTheme.textTertiary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-            .padding(.top, 4)
-        }
-    }
-
-    @ViewBuilder
-    private var mcpManualConfigBlock: some View {
-        if let snippet = MCPIntegrationService.shared.configSnippet() {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text("MANUAL CONFIG")
-                        .font(.system(size: 9, weight: .bold, design: .monospaced))
-                        .tracking(1.5)
-                        .foregroundColor(BrutalTheme.textTertiary)
-
-                    Spacer()
-
-                    Button {
-                        let pasteboard = NSPasteboard.general
-                        pasteboard.clearContents()
-                        pasteboard.setString(snippet, forType: .string)
-                        mcpSnippetCopied = true
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                            mcpSnippetCopied = false
-                        }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: mcpSnippetCopied ? "checkmark" : "doc.on.doc")
-                                .font(.system(size: 10, weight: .semibold))
-                            Text(mcpSnippetCopied ? "Copied" : "Copy")
-                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                        }
-                        .foregroundColor(mcpSnippetCopied ? .green : BrutalTheme.textSecondary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(BrutalTheme.surface.opacity(0.6))
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                Text("For agents we don't auto-install (Zed, Cline, Continue, Codex, etc.), paste this into their MCP config:")
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundColor(BrutalTheme.textTertiary)
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    Text(verbatim: snippet)
-                        .font(.system(size: 11, weight: .regular, design: .monospaced))
-                        .foregroundColor(BrutalTheme.textPrimary)
-                        .textSelection(.enabled)
-                        .padding(10)
-                }
-                .background(
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(Color.black.opacity(0.25))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .stroke(BrutalTheme.border.opacity(0.3), lineWidth: 1)
-                )
-            }
-            .padding(.top, 4)
-        }
-    }
-
-    private var mcpMissingBinaryRow: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundColor(.orange)
-            Text("Bundled timemd-mcp binary not found. Rebuild time.md to include it.")
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
-                .foregroundColor(.orange)
-        }
-    }
-
-    private func refreshMCPStatuses() {
-        var next: [MCPIntegrationService.Agent: MCPIntegrationService.Status] = [:]
-        for agent in MCPIntegrationService.Agent.allCases {
-            next[agent] = MCPIntegrationService.shared.status(for: agent)
-        }
-        mcpStatuses = next
-    }
-
     // MARK: - Device Info Section
 
     private var deviceInfoSection: some View {
@@ -1863,80 +1577,99 @@ private struct SettingsScaffoldView: View {
 private struct GranularityPickerToolbar: View {
     let filters: GlobalFilterStore
 
+    private let toolbarHeight: CGFloat = 36
+    private let dateNavigatorHeight: CGFloat = 30
+    private let dateLabelWidth: CGFloat = 112
+
     var body: some View {
         HStack(spacing: 12) {
-            // Time Navigation
-            HStack(spacing: 4) {
-                // Previous period
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        filters.stepBackward()
-                    }
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(BrutalTheme.textSecondary)
-                        .frame(width: 24, height: 24)
-                }
-                .buttonStyle(.plain)
-                .help("Previous \(filters.granularity.title)")
-                
-                // Period label / Today button
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        filters.goToToday()
-                    }
-                } label: {
-                    Text(LocalizedStringKey(filters.periodLabel))
-                        .font(.system(size: 12, weight: .medium, design: .monospaced))
-                        .foregroundColor(filters.isCurrentPeriod ? BrutalTheme.textPrimary : BrutalTheme.accent)
-                        .frame(minWidth: 100)
-                }
-                .buttonStyle(.plain)
-                .help(filters.isCurrentPeriod ? "Viewing current period" : "Jump to today")
-                
-                // Next period
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        filters.stepForward()
-                    }
-                } label: {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(filters.isCurrentPeriod ? BrutalTheme.textTertiary.opacity(0.5) : BrutalTheme.textSecondary)
-                        .frame(width: 24, height: 24)
-                }
-                .buttonStyle(.plain)
-                .disabled(filters.isCurrentPeriod)
-                .help(filters.isCurrentPeriod ? "Already at current period" : "Next \(filters.granularity.title)")
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(BrutalTheme.surface.opacity(0.5))
-            )
-            
+            dateNavigator
+
             Divider()
                 .frame(height: 20)
-            
-            // Granularity picker
-            HStack(spacing: 12) {
-                ForEach(TimeGranularity.allCases) { granularity in
-                    let isActive = filters.granularity == granularity
 
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            filters.granularity = granularity
-                        }
-                    } label: {
-                        Text(granularity.title)
-                            .font(.system(size: 12, weight: isActive ? .semibold : .regular))
-                            .foregroundColor(isActive ? BrutalTheme.textPrimary : BrutalTheme.textTertiary)
-                            .padding(.horizontal, 8)
-                    }
-                    .buttonStyle(.plain)
+            granularityPicker
+        }
+        .frame(height: toolbarHeight)
+        .fixedSize(horizontal: true, vertical: true)
+    }
+
+    private var dateNavigator: some View {
+        HStack(spacing: 4) {
+            // Previous period
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    filters.stepBackward()
                 }
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(BrutalTheme.textSecondary)
+                    .frame(width: 24, height: 24)
+            }
+            .buttonStyle(.plain)
+            .help("Previous \(filters.granularity.title)")
+
+            // Period label / Today button
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    filters.goToToday()
+                }
+            } label: {
+                Text(LocalizedStringKey(filters.periodLabel))
+                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                    .foregroundColor(filters.isCurrentPeriod ? BrutalTheme.textPrimary : BrutalTheme.accent)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(width: dateLabelWidth, height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(filters.isCurrentPeriod ? "Viewing current period" : "Jump to today")
+
+            // Next period
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    filters.stepForward()
+                }
+            } label: {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(filters.isCurrentPeriod ? BrutalTheme.textTertiary.opacity(0.5) : BrutalTheme.textSecondary)
+                    .frame(width: 24, height: 24)
+            }
+            .buttonStyle(.plain)
+            .disabled(filters.isCurrentPeriod)
+            .help(filters.isCurrentPeriod ? "Already at current period" : "Next \(filters.granularity.title)")
+        }
+        .padding(.horizontal, 8)
+        .frame(height: dateNavigatorHeight)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(BrutalTheme.surface.opacity(0.5))
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
+    private var granularityPicker: some View {
+        HStack(spacing: 12) {
+            ForEach(TimeGranularity.allCases) { granularity in
+                let isActive = filters.granularity == granularity
+
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        filters.granularity = granularity
+                    }
+                } label: {
+                    Text(granularity.title)
+                        .font(.system(size: 12, weight: isActive ? .semibold : .regular))
+                        .foregroundColor(isActive ? BrutalTheme.textPrimary : BrutalTheme.textTertiary)
+                        .lineLimit(1)
+                        .frame(minWidth: 42, minHeight: 24)
+                        .padding(.horizontal, 4)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
         }
     }

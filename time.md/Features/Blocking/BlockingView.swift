@@ -27,7 +27,7 @@ struct BlockingView: View {
             }
         }
         .scrollIndicators(.never)
-        .task(id: appEnvironment.mode) {
+        .onScreenTask(.blocking, id: appEnvironment.mode) {
             viewModel = BlockingViewModel(
                 store: appEnvironment.blockingRuleStore,
                 helperStatusProvider: appEnvironment.blockingHelperStatusProvider

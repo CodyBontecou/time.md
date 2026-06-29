@@ -164,7 +164,7 @@ struct OverviewView: View {
         }
         .scrollIndicators(.never)
         .scrollClipDisabled()
-        .task(id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)") {
+        .onScreenTask(.overview, id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)") {
             await loadComposite()
         }
     }

@@ -80,7 +80,7 @@ struct TimingOverviewView: View {
 
                     overviewDashboard
                     webHistoryOverview
-                        .task(id: "\(webHistoryLoadID.uuidString)-\(isLoading)") {
+                        .onScreenTask(.overview, id: "\(webHistoryLoadID.uuidString)-\(isLoading)") {
                             guard !isLoading, loadError == nil else { return }
                             let requestID = webHistoryLoadID
                             await loadWebHistoryOverview(
@@ -96,7 +96,7 @@ struct TimingOverviewView: View {
         }
         .scrollIndicators(.never)
         .scrollClipDisabled()
-        .task(id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)") {
+        .onScreenTask(.overview, id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)") {
             await loadData()
         }
     }

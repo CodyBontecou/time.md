@@ -97,7 +97,7 @@ struct CalendarMonthGridView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: showSkeleton)
-        .task(id: monthTaskID) {
+        .onScreenTask(.reports, id: monthTaskID) {
             await loadMonthData()
         }
     }

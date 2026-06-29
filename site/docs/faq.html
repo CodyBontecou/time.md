@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FAQ | time.md Docs</title>
-  <meta name="description" content="Frequently asked questions about time.md privacy, telemetry, payments, offline use, browsers, permissions, accuracy, local files, exports, CLI, MCP, blocking, and input tracking.">
+  <meta name="description" content="Frequently asked questions about time.md privacy, telemetry, payments, offline use, browsers, permissions, accuracy, local files, exports, CLI, blocking, and input tracking.">
   <link rel="icon" href="../favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png">
@@ -40,7 +40,7 @@
         <div>
           <div class="docs-eyebrow">FAQ / QUICK ANSWERS</div>
           <h1 class="docs-title">FREQUENTLY<br>ASKED QUESTIONS<span class="hero-dot">.</span></h1>
-          <p class="docs-subtitle">Straight answers for people evaluating time.md and for existing users configuring privacy, permissions, exports, CLI, MCP, blocking, and optional input tracking.</p>
+          <p class="docs-subtitle">Straight answers for people evaluating time.md and for existing users configuring privacy, permissions, exports, CLI, blocking, and optional input tracking.</p>
         </div>
         <aside class="docs-hero-card">
           <h2>Short version</h2>
@@ -71,7 +71,7 @@
           <a href="#setup">Setup & permissions</a>
           <a href="#data">Data & accuracy</a>
           <a href="#exports">Exports</a>
-          <a href="#automation">CLI & MCP</a>
+          <a href="#automation">CLI</a>
           <a href="#blocking">Blocking</a>
           <a href="#input">Input tracking</a>
           <a href="#uninstall">Delete & uninstall</a>
@@ -290,30 +290,18 @@
         </section>
 
         <section id="automation" class="doc-section">
-          <h2>CLI and MCP</h2>
+          <h2>CLI</h2>
           <div class="doc-faq">
             <details>
               <summary>Does time.md have a command-line tool?</summary>
               <div>
-                <p>Yes. Settings → CLI Access installs <code>timemd</code> and <code>timemd-mcp</code> into <code>~/.local/bin</code>. Example commands include <code>timemd today --limit 5</code> and <code>timemd top-apps --since 7d --limit 20</code>.</p>
+                <p>Yes. Settings → CLI Access installs <code>timemd</code> into <code>~/.local/bin</code>. Example commands include <code>timemd today --limit 5</code>, <code>timemd top-apps --since 7d --limit 20</code>, and <code>timemd sql 'SELECT ...'</code>.</p>
               </div>
             </details>
             <details>
-              <summary>What is MCP integration?</summary>
+              <summary>Can coding agents use time.md data?</summary>
               <div>
-                <p>The bundled <code>timemd-mcp</code> server exposes selected local time.md tools to MCP-compatible agents such as Claude Code, Cursor, Windsurf, and other tools that accept the standard <code>mcpServers</code> config shape.</p>
-              </div>
-            </details>
-            <details>
-              <summary>Does MCP send data to time.md servers?</summary>
-              <div>
-                <p>No. MCP lets a local agent process query results from your local databases. The privacy risk is which agent or script you allow to read the results, not a time.md upload.</p>
-              </div>
-            </details>
-            <details>
-              <summary>Can I disable individual MCP tools?</summary>
-              <div>
-                <p>Yes. Settings → MCP Integration includes a server on/off switch and per-tool toggles. Disabled tools are hidden from the server's tool list and rejected if called.</p>
+                <p>Yes. Ask the agent to run <code>timemd schema</code> or <code>timemd list-commands</code>, then use built-in commands or read-only <code>timemd sql</code> queries. The privacy risk is which agent or script you allow to read the local JSON results, not a time.md upload.</p>
               </div>
             </details>
             <details>
@@ -420,7 +408,7 @@ source ~/.zshrc</code></pre>
                 <ol>
                   <li>Open Blocking and turn off all blocks if you used blocking.</li>
                   <li>Use Settings → License & Trial → Reset if you want to remove saved entitlement state from this Mac.</li>
-                  <li>Uninstall CLI/MCP integrations from Settings if you installed them.</li>
+                  <li>Uninstall CLI integrations from Settings if you installed them.</li>
                   <li>Quit time.md.</li>
                   <li>Delete <code>/Applications/time.md.app</code>.</li>
                   <li>Remove <code>~/Library/Application Support/time.md/</code> if you want to delete local data.</li>

@@ -33,6 +33,7 @@ enum BlockRuleStore {
     // MARK: - Rules
 
     static func fetchRules(includeDisabled: Bool = true) throws -> [BlockRule] {
+        DataAccessContext.warnIfUnscopedQuery("BlockRuleStore.fetchRules")
         let database = try openDatabase(readOnly: false)
         defer { sqlite3_close(database.handle) }
 
@@ -148,6 +149,7 @@ enum BlockRuleStore {
     }
 
     static func hasEnabledDomainNetworkRules() throws -> Bool {
+        DataAccessContext.warnIfUnscopedQuery("BlockRuleStore.hasEnabledDomainNetworkRules")
         let database = try openDatabase(readOnly: true)
         defer { sqlite3_close(database.handle) }
 
@@ -179,6 +181,7 @@ enum BlockRuleStore {
     // MARK: - State
 
     static func fetchStates() throws -> [BlockState] {
+        DataAccessContext.warnIfUnscopedQuery("BlockRuleStore.fetchStates")
         let database = try openDatabase(readOnly: false)
         defer { sqlite3_close(database.handle) }
 
@@ -316,6 +319,7 @@ enum BlockRuleStore {
     }
 
     static func fetchAuditEvents(limit: Int = 100) throws -> [BlockAuditEvent] {
+        DataAccessContext.warnIfUnscopedQuery("BlockRuleStore.fetchAuditEvents")
         let database = try openDatabase(readOnly: false)
         defer { sqlite3_close(database.handle) }
 

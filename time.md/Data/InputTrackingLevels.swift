@@ -53,7 +53,7 @@ enum KeystrokeTrackingLevel: String, CaseIterable, Identifiable, Sendable {
 
 /// How granularly cursor events are recorded. Each step up captures more event
 /// kinds. The heatmap aggregator only consumes movement events regardless of
-/// level — clicks/scrolls are kept for raw queries via MCP.
+/// level — clicks/scrolls are kept for raw CLI queries.
 enum CursorTrackingLevel: String, CaseIterable, Identifiable, Sendable {
     /// Don't capture cursor events.
     case off

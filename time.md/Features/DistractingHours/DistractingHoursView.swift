@@ -220,7 +220,7 @@ struct DistractingHoursView: View {
         }
         .scrollClipDisabled()
         .scrollIndicators(.never)
-        .task(id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)") {
+        .onScreenTask(.reports, id: "\(filters.rangeLabel)\(filters.granularity.rawValue)\(filters.refreshToken)") {
             await load()
         }
     }

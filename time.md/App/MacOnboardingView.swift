@@ -118,7 +118,7 @@ struct MacOnboardingView: View {
             iconColor: .blue,
             tag: "11 / SETTINGS",
             title: "Make time.md fit your workflow",
-            subtitle: "Choose themes, visibility, browser sources, CLI/MCP integration, auto-export behavior, and local privacy controls.",
+            subtitle: "Choose themes, visibility, browser sources, CLI integration, auto-export behavior, and local privacy controls.",
             features: [],
             screenshot: "OnboardingSettings"
         ),

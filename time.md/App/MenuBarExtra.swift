@@ -125,39 +125,41 @@ struct TimeMdMenuBarExtra: View {
     }
     
     private func loadData(reason: String) async {
-        let trace = PerformanceTrace.begin("TimeMdMenuBarExtra.loadData", metadata: "reason=\(reason)")
-        isLoading = true
-        defer {
-            isLoading = false
-            PerformanceTrace.end("TimeMdMenuBarExtra.loadData", startedAt: trace, metadata: "reason=\(reason)")
-        }
+        await DataAccessContext.withScope(.background("menu-bar")) {
+            let trace = PerformanceTrace.begin("TimeMdMenuBarExtra.loadData", metadata: "reason=\(reason)")
+            isLoading = true
+            defer {
+                isLoading = false
+                PerformanceTrace.end("TimeMdMenuBarExtra.loadData", startedAt: trace, metadata: "reason=\(reason)")
+            }
 
-        do {
-            // Fetch today's summary
-            let summary = try await appEnvironment.dataService.fetchTodaySummary()
-            todayTotal = summary.todayTotalSeconds
-            
-            // Fetch top apps for today
-            let calendar = Calendar.current
-            let startOfDay = calendar.startOfDay(for: Date())
-            let filters = FilterSnapshot(
-                startDate: startOfDay,
-                endDate: Date(),
-                granularity: .day,
-                selectedApps: [],
-                selectedCategories: [],
-                selectedHeatmapCells: [],
-                timeOfDayRanges: [],
-                weekdayFilter: [],
-                minDurationSeconds: nil,
-                maxDurationSeconds: nil
-            )
-            
-            topApps = try await appEnvironment.dataService.fetchTopApps(filters: filters, limit: 5)
-            AppIconProvider.shared.preload(bundleIDs: topApps.map(\.appName), size: 18, limit: 5)
-            activeBlocks = (try? BlockPolicyEngine().activeBlocks()) ?? []
-        } catch {
-            print("[MenuBar] Failed to load data: \(error)")
+            do {
+                // Fetch today's summary
+                let summary = try await appEnvironment.dataService.fetchTodaySummary()
+                todayTotal = summary.todayTotalSeconds
+
+                // Fetch top apps for today
+                let calendar = Calendar.current
+                let startOfDay = calendar.startOfDay(for: Date())
+                let filters = FilterSnapshot(
+                    startDate: startOfDay,
+                    endDate: Date(),
+                    granularity: .day,
+                    selectedApps: [],
+                    selectedCategories: [],
+                    selectedHeatmapCells: [],
+                    timeOfDayRanges: [],
+                    weekdayFilter: [],
+                    minDurationSeconds: nil,
+                    maxDurationSeconds: nil
+                )
+
+                topApps = try await appEnvironment.dataService.fetchTopApps(filters: filters, limit: 5)
+                AppIconProvider.shared.preload(bundleIDs: topApps.map(\.appName), size: 18, limit: 5)
+                activeBlocks = (try? BlockPolicyEngine().activeBlocks()) ?? []
+            } catch {
+                print("[MenuBar] Failed to load data: \(error)")
+            }
         }
     }
     
@@ -271,16 +273,18 @@ struct MenuBarLabel: View {
     }
 
     private func loadTotal(reason: String) async {
-        let trace = PerformanceTrace.begin("MenuBarLabel.loadTotal", metadata: "reason=\(reason)")
-        defer {
-            PerformanceTrace.end("MenuBarLabel.loadTotal", startedAt: trace, metadata: "reason=\(reason)")
-        }
+        await DataAccessContext.withScope(.background("menu-bar-label")) {
+            let trace = PerformanceTrace.begin("MenuBarLabel.loadTotal", metadata: "reason=\(reason)")
+            defer {
+                PerformanceTrace.end("MenuBarLabel.loadTotal", startedAt: trace, metadata: "reason=\(reason)")
+            }
 
-        do {
-            let summary = try await appEnvironment.dataService.fetchTodaySummary()
-            todayTotal = summary.todayTotalSeconds
-        } catch {
-            print("[MenuBar] Failed to load total: \(error)")
+            do {
+                let summary = try await appEnvironment.dataService.fetchTodaySummary()
+                todayTotal = summary.todayTotalSeconds
+            } catch {
+                print("[MenuBar] Failed to load total: \(error)")
+            }
         }
     }
 

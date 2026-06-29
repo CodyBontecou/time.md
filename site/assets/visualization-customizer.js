@@ -492,15 +492,28 @@
 
   function renderParameterControl(vizItem, grid, editor) {
     if (editor.type === "boolean") {
+      var field = document.createElement("div");
+      field.className = "parameter-field parameter-boolean-field";
+      field.innerHTML = '<span>' + escapeHtml(editor.label) + '</span><small>' + escapeHtml(editor.description) + '</small>';
       var toggle = document.createElement("label");
-      toggle.className = "parameter-toggle";
+      toggle.className = "parameter-boolean-control";
       var checkbox = document.createElement("input");
       checkbox.type = "checkbox";
       checkbox.checked = Boolean(currentParamValue(vizItem, editor.name));
-      checkbox.addEventListener("change", function () { updateParam(vizItem, editor.name, checkbox.checked); });
+      var switchEl = document.createElement("span");
+      switchEl.className = "parameter-boolean-switch";
+      var valueEl = document.createElement("span");
+      valueEl.className = "parameter-boolean-value";
+      valueEl.textContent = checkbox.checked ? "Enabled" : "Disabled";
+      checkbox.addEventListener("change", function () {
+        valueEl.textContent = checkbox.checked ? "Enabled" : "Disabled";
+        updateParam(vizItem, editor.name, checkbox.checked);
+      });
       toggle.appendChild(checkbox);
-      toggle.insertAdjacentHTML("beforeend", '<span><strong>' + escapeHtml(editor.label) + '</strong><small>' + escapeHtml(editor.description) + '</small></span>');
-      grid.appendChild(toggle);
+      toggle.appendChild(switchEl);
+      toggle.appendChild(valueEl);
+      field.appendChild(toggle);
+      grid.appendChild(field);
       return;
     }
 

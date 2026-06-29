@@ -16,10 +16,19 @@
     viz("peak-day-stat", "Peak Day Stat", "Core", "Single KPI card that surfaces the highest-usage day in the export window.", ["stat", "peak", "daily"], { view: "stat", metric: "peak_day", title: "Peak day" }),
     viz("trend-chart", "Trend Chart", "Core", "Daily screen-time line chart rendered by the Obsidian plugin chart code.", ["trend", "line chart"], { view: "trend-chart", days: 14, title: "Daily focus trend" }),
     viz("calendar-heatmap", "Calendar Heatmap", "Core", "Weekday-by-hour heatmap for spotting recurring screen-time rhythms.", ["heatmap", "calendar", "hours"], { view: "heatmap", title: "Weekly activity heatmap" }),
+    viz("contribution-heatmap", "Contribution Heatmap", "Core", "GitHub-style daily activity heatmap with focus and context-switch annotations.", ["calendar", "contribution", "daily"], { view: "contribution-heatmap", title: "Daily activity" }),
+    viz("date-hour-heatmap", "Date × Hour Heatmap", "Core", "Range-aware heatmap with one row per date and 24 hourly columns.", ["calendar", "hourly", "range"], { view: "date-hour-heatmap", title: "Date × hour activity" }),
+    viz("app-rhythm", "App Rhythm", "Core", "Top apps by hour of day for quickly seeing recurring work rhythms.", ["apps", "hours", "rhythm"], { view: "app-rhythm", limit: 8, title: "App rhythm" }),
 
     viz("top-apps", "Top Apps", "Apps", "Ranked app usage bars with duration totals and plugin-native formatting.", ["apps", "bars"], { view: "top-apps", limit: 8, title: "Top apps" }),
     viz("categories", "Categories", "Apps", "Category usage bars for work, developer tools, communication, and entertainment.", ["categories", "bars"], { view: "categories", limit: 8, title: "Categories" }),
+    viz("category-balance", "Category Balance", "Apps", "Category balance across the export range with dated matrix support and a totals fallback.", ["categories", "balance", "range"], { view: "category-balance", limit: 8, title: "Category balance" }),
     viz("recent-sessions", "Recent Sessions", "Sessions", "Recent raw sessions list with app name, start time, and duration.", ["sessions", "details"], { view: "details", limit: 9, title: "Recent sessions" }),
+    viz("transition-sankey", "Attention Flow Sankey", "Sessions", "Sankey-style app transition flow chart from time.md context transitions.", ["sessions", "transitions", "sankey"], { view: "transition-sankey", limit: 8, title: "Attention flow" }),
+    viz("app-lanes", "Timeline with Lanes", "Sessions", "Single-day 24-hour timeline split into app lanes.", ["sessions", "timeline", "lanes"], { view: "app-lanes", limit: 8, title: "App lanes" }),
+    viz("session-waterfall", "Session Waterfall", "Sessions", "Chronological session waterfall with duration-scaled bars for rapid switching days.", ["sessions", "timeline", "waterfall"], { view: "session-waterfall", limit: 40, title: "Session waterfall" }),
+    viz("fragmentation-scatter", "Focus vs Fragmentation", "Sessions", "Each day plotted by active time and context switches per hour.", ["sessions", "scatter", "focus"], { view: "fragmentation-scatter", title: "Focus vs fragmentation" }),
+    viz("day-archetypes", "Day Archetypes", "Sessions", "Heuristic labels for deep work, comms-heavy, browsing-heavy, fragmented, and low-activity days.", ["sessions", "classification", "daily"], { view: "day-archetypes", limit: 14, title: "Day archetypes" }),
     viz("projects", "Projects", "Projects", "Project-oriented usage summary powered by the plugin's projects renderer.", ["projects", "categories"], { view: "projects", limit: 8, title: "Projects" }),
     viz("distribution", "Distribution", "Projects", "Donut-style category distribution with stats, legend, and labels.", ["distribution", "donut"], { view: "distribution", stats: true, legend: true, label: true, title: "Time distribution" }),
 
@@ -27,6 +36,7 @@
     viz("web-history-domains", "Top Domains", "Web", "Domain rollup for visits and estimated duration from the web history renderer.", ["web", "domains"], { view: "web-history", tab: "domains", limit: 8, title: "Top domains" }),
     viz("web-history-activity", "Web Activity", "Web", "Activity view that groups browser visits into daily and hourly patterns.", ["web", "activity"], { view: "web-history", tab: "activity", title: "Web activity" }),
 
+    viz("period-comparison", "Period Comparison", "Reports", "Current vs previous period dashboard with biggest app increases and decreases.", ["reports", "comparison", "deltas"], { view: "reports", groupBy: "app", format: "csv", title: "Period comparison" }),
     viz("report-app", "Report by App", "Reports", "Copy-ready report preview grouped by application.", ["reports", "csv", "apps"], { view: "reports", groupBy: "app", format: "csv", title: "App report" }),
     viz("report-category", "Report by Category", "Reports", "Copy-ready report preview grouped by time.md category.", ["reports", "categories", "markdown"], { view: "reports", groupBy: "category", format: "markdown", title: "Category report" }),
     viz("report-day", "Report by Day", "Reports", "Daily report preview for recurring reviews and weekly summaries.", ["reports", "days", "json"], { view: "reports", groupBy: "day", format: "json", title: "Daily report" }),
@@ -86,7 +96,7 @@
   ];
 
   var commonOptions = [
-    option("view", "overview, stat, trend-chart, heatmap, top-apps, categories, details, projects, distribution, web-history, reports, input-*", "required", "Selects the plugin renderer for the timemd code block."),
+    option("view", "overview, stat, trend-chart, heatmap, contribution-heatmap, date-hour-heatmap, app-rhythm, top-apps, categories, category-balance, details, transition-sankey, app-lanes, session-waterfall, fragmentation-scatter, day-archetypes, projects, distribution, web-history, reports, input-*", "required", "Selects the plugin renderer for the timemd code block."),
     option("title", "text", "none", "Adds a heading above non-stat embedded blocks."),
     option("limit", "number", "renderer default", "Limits rows for app, session, web history, report, and input lists."),
     option("days", "number", "all days", "Restricts trend and overview charts to the latest N days."),
@@ -102,14 +112,24 @@
     "peak-day-stat": doc("Large single-number KPI for the highest-usage day.", "trend section.", [option("metric", "peak_day", "peak_day", "Chooses peak day output.")]),
     "trend-chart": doc("Line chart of daily total screen time.", "trend section.", [option("days", "number", "all days", "Shows only the latest N days.")]),
     "calendar-heatmap": doc("Weekday by hour intensity grid.", "heatmap section.", []),
+    "contribution-heatmap": doc("Daily contribution-style heatmap with optional context/focus annotations.", "trend, context_switches, and focus_blocks sections.", []),
+    "date-hour-heatmap": doc("One row per date with 24 hourly cells from raw sessions.", "sessions section, plus optional annotations.", []),
+    "app-rhythm": doc("Top app activity by hour of day.", "sessions section.", [option("limit", "number", "8", "Maximum app rows.")]),
     "top-apps": doc("Ranked app usage bars.", "apps section.", [option("limit", "number", "10", "Maximum app rows.")]),
     categories: doc("Ranked category usage bars.", "categories section.", [option("limit", "number", "10", "Maximum category rows.")]),
+    "category-balance": doc("Category balance over a range, using dated matrix rows when present and category totals otherwise.", "daily_matrix/hourly_matrix or categories section.", [option("limit", "number", "10", "Maximum category rows.")]),
     "recent-sessions": doc("Recent session list for exact app usage periods.", "sessions section.", [option("limit", "number", "10", "Maximum session rows.")]),
+    "transition-sankey": doc("Sankey-style attention flow between apps.", "app_transitions section.", [option("limit", "number", "8", "Maximum app nodes before aggregation.")]),
+    "app-lanes": doc("Latest-day 24-hour timeline split into app lanes.", "sessions section.", [option("limit", "number", "8", "Maximum app lanes before Other.")]),
+    "session-waterfall": doc("Chronological latest-day session waterfall with duration bars.", "sessions section.", [option("limit", "number", "60", "Maximum sessions rendered.")]),
+    "fragmentation-scatter": doc("Daily active time vs context-switch intensity scatter plot.", "trend, sessions, and context_switches sections.", []),
+    "day-archetypes": doc("Heuristic day classification table.", "trend, sessions, and context_switches sections.", [option("limit", "number", "14", "Maximum days rendered.")]),
     projects: doc("Project-style summary based on categorized time.", "categories, sessions, and trend sections.", [option("limit", "number", "renderer default", "Limits project/category rows.")]),
     distribution: doc("Category distribution with optional stats, legend, and labels.", "categories section.", [option("stats", "true or false", "false", "Shows summary numbers."), option("legend", "true or false", "false", "Shows category legend."), option("label", "true or false", "false", "Shows labels around the chart.")]),
     "web-history-timeline": doc("Recent browser visits timeline.", "browsing_history section.", [option("tab", "timeline, domains, activity", "timeline", "Selects the web history tab."), option("browser", "browser name", "All", "Filters to one browser.")]),
     "web-history-domains": doc("Top domains by visit count and duration.", "top_domains and browsing_history sections.", [option("limit", "number", "all", "Limits domain rows.")]),
     "web-history-activity": doc("Browser activity patterns over time.", "browsing_history section.", []),
+    "period-comparison": doc("Current vs previous period dashboard with before/after bars and biggest app deltas.", "period_comparison section.", [option("groupBy", "app, category, day", "app", "Report grouping shown below the comparison."), option("format", "csv, json, markdown", "csv", "Displayed copy format.")]),
     "report-app": doc("Export-ready report grouped by app.", "apps section.", [option("groupBy", "app, category, day", "app", "Report grouping."), option("format", "csv, json, markdown", "csv", "Displayed copy format.")]),
     "report-category": doc("Export-ready report grouped by category.", "categories section.", [option("groupBy", "app, category, day", "category", "Report grouping."), option("format", "csv, json, markdown", "markdown", "Displayed copy format.")]),
     "report-day": doc("Export-ready report grouped by day.", "trend section.", [option("groupBy", "app, category, day", "day", "Report grouping."), option("format", "csv, json, markdown", "json", "Displayed copy format.")]),
@@ -205,12 +225,47 @@
       return { timestamp: days[i % days.length] + "T12:" + String(i % 60).padStart(2, "0") + ":00", bundle_id: "com.apple.Safari", app_name: "Safari", kind: i % 5, button: 0, x: bin.bin_x * 64, y: bin.bin_y * 54, screen_id: 1, scroll_dx: 0, scroll_dy: i % 3 ? 0 : -12 };
     });
     var rawKeys = inputIntensity.map(function (point, i) { return { timestamp: point.timestamp, bundle_id: "md.obsidian", app_name: "Obsidian", key_code: 4 + (i % 20), modifiers: i % 4, char: "time"[i % 4], is_word_boundary: i % 5 === 0 ? 1 : 0, secure_input: 0 }; });
+    var contextSwitches = [];
+    days.forEach(function (day, i) {
+      [9, 10, 11, 14, 15, 16].forEach(function (hour, j) {
+        contextSwitches.push({ date: day, hour: hour, switch_count: 3 + ((i * 5 + j * 7) % 24) });
+      });
+    });
+    var transitionPairs = [
+      ["com.apple.dt.Xcode", "md.obsidian", 34], ["md.obsidian", "com.apple.dt.Xcode", 29],
+      ["com.apple.Safari", "com.apple.Terminal", 25], ["com.apple.Terminal", "com.apple.Safari", 21],
+      ["com.tinyspeck.slackmacgap", "com.apple.Safari", 18], ["com.apple.Safari", "com.tinyspeck.slackmacgap", 16],
+      ["com.figma.Desktop", "md.obsidian", 11], ["com.linear", "com.tinyspeck.slackmacgap", 9]
+    ];
+    var transitionTotal = transitionPairs.reduce(function (sum, row) { return sum + row[2]; }, 0);
+    var appTransitions = transitionPairs.map(function (row) { return { from_app: row[0], to_app: row[1], count: row[2], percentage: Math.round(row[2] / transitionTotal * 1000) / 10 }; });
+    var focusBlocks = days.filter(function (_day, i) { return i % 3 !== 1; }).map(function (day, i) {
+      return { start_time: day + "T09:15:00", end_time: day + "T10:35:00", duration_seconds: 4800 + (i % 3) * 900, app_name: i % 2 ? "Obsidian" : "Xcode", category: i % 2 ? "Productivity" : "Developer Tools", interruptions: i % 3 };
+    });
+    var periodComparison = [
+      { metric: "current_total_seconds", value: 171720 },
+      { metric: "previous_total_seconds", value: 154800 },
+      { metric: "percent_change", value: 10.9 },
+      { metric: "current_apps_used", value: 10 },
+      { metric: "previous_apps_used", value: 9 },
+      { metric: "app_delta:Xcode", value: 18.4 },
+      { metric: "app_delta:Obsidian", value: 14.2 },
+      { metric: "app_delta:Slack", value: -11.8 },
+      { metric: "app_delta:Mail", value: -22.5 }
+    ];
+    var dailyMatrix = [];
+    days.forEach(function (day, i) {
+      categories.forEach(function (cat, j) {
+        var seconds = Math.max(0, Math.round((900 + ((i + 1) * (j + 2) % 9) * 420) * (j < 4 ? 1 : 0.45)));
+        dailyMatrix.push({ date: day, hour: 12, category: cat, total_seconds: seconds });
+      });
+    });
 
     function section(name, displayName, headers, rows) { return { name: name, displayName: displayName, headers: headers, rows: rows }; }
     return {
       sourcePath: "sample/time.md-export.json",
       sourceFormat: "json",
-      metadata: { title: "time.md sample export", dateRangeStart: days[0], dateRangeEnd: days[days.length - 1] },
+      metadata: { title: "time.md sample export", dateRangeStart: new Date(days[0] + "T00:00:00"), dateRangeEnd: new Date(days[days.length - 1] + "T23:59:59") },
       sections: [
         section("summary", "Summary", ["metric", "value"], [{ metric: "total_seconds", value: apps.reduce(function (sum, a) { return sum + a.total_seconds; }, 0) }]),
         section("apps", "Top Apps", ["app_name", "total_seconds", "session_count"], apps),
@@ -218,6 +273,11 @@
         section("trend", "Trend", ["date", "total_seconds"], trend),
         section("heatmap", "Heatmap", ["weekday", "hour", "total_seconds"], heatmap),
         section("sessions", "Sessions", ["app_name", "start_time", "end_time", "duration_seconds"], sessions),
+        section("context_switches", "Context Switches", ["date", "hour", "switch_count"], contextSwitches),
+        section("app_transitions", "App Transitions", ["from_app", "to_app", "count", "percentage"], appTransitions),
+        section("focus_blocks", "Focus Blocks", ["start_time", "end_time", "duration_seconds", "app_name", "category", "interruptions"], focusBlocks),
+        section("period_comparison", "Period Comparison", ["metric", "value"], periodComparison),
+        section("daily_matrix", "Daily Matrix", ["date", "hour", "category", "total_seconds"], dailyMatrix),
         section("browsing_history", "Browsing History", ["visit_time", "url", "title", "domain", "browser"], visits),
         section("top_domains", "Top Domains", ["domain", "visit_count", "total_duration_seconds", "last_visit_time"], domains.map(function (d, i) { return { domain: d[0], visit_count: d[1], total_duration_seconds: d[2], last_visit_time: days[days.length - 1 - (i % 5)] + "T18:00:00" }; })),
         section("input_typing_intensity", "Typing Intensity", ["timestamp", "keystrokes"], inputIntensity),

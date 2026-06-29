@@ -86,6 +86,24 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://timemd.app/visualizations/overview-trends/contribution-heatmap/theme-colors/</loc>
+    <lastmod>2026-06-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://timemd.app/visualizations/overview-trends/date-hour-heatmap/theme-colors/</loc>
+    <lastmod>2026-06-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://timemd.app/visualizations/overview-trends/app-rhythm/theme-colors/</loc>
+    <lastmod>2026-06-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://timemd.app/visualizations/apps-categories/top-apps/theme-colors/</loc>
     <lastmod>2026-06-28</lastmod>
     <changefreq>weekly</changefreq>
@@ -98,7 +116,43 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://timemd.app/visualizations/apps-categories/category-balance/theme-colors/</loc>
+    <lastmod>2026-06-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://timemd.app/visualizations/sessions-details/recent-sessions/theme-colors/</loc>
+    <lastmod>2026-06-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://timemd.app/visualizations/sessions-details/transition-sankey/theme-colors/</loc>
+    <lastmod>2026-06-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://timemd.app/visualizations/sessions-details/app-lanes/theme-colors/</loc>
+    <lastmod>2026-06-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://timemd.app/visualizations/sessions-details/session-waterfall/theme-colors/</loc>
+    <lastmod>2026-06-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://timemd.app/visualizations/sessions-details/fragmentation-scatter/theme-colors/</loc>
+    <lastmod>2026-06-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://timemd.app/visualizations/sessions-details/day-archetypes/theme-colors/</loc>
     <lastmod>2026-06-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -129,6 +183,12 @@
   </url>
   <url>
     <loc>https://timemd.app/visualizations/web-history/web-history-activity/theme-colors/</loc>
+    <lastmod>2026-06-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://timemd.app/visualizations/reports-export/period-comparison/theme-colors/</loc>
     <lastmod>2026-06-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>

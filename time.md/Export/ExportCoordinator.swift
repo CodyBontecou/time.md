@@ -98,6 +98,7 @@ protocol ExportCoordinating: Sendable {
     
     // Combined export methods
     func exportCombined(config: CombinedExportConfig, filters: FilterSnapshot, settings: ExportSettings, progress: ExportProgress?) async throws -> URL
+    func previewCombined(config: CombinedExportConfig, filters: FilterSnapshot, settings: ExportSettings) async throws -> TimeMdExportPreview
     func estimateCombinedExport(sections: ExportSectionSelection, filters: FilterSnapshot, format: ExportFormat) async throws -> ExportEstimate
 }
 
@@ -237,6 +238,30 @@ struct ExportCoordinator: ExportCoordinating {
         return fileURL
     }
     
+    func previewCombined(config: CombinedExportConfig, filters: FilterSnapshot, settings: ExportSettings) async throws -> TimeMdExportPreview {
+        guard !config.sections.isEmpty else {
+            throw ExportError.unsupportedDestination
+        }
+
+        var reports: [ExportSection: ExportReport] = [:]
+        for section in config.sections.sections {
+            reports[section] = try await buildSectionReport(section: section, filters: filters, settings: settings)
+        }
+
+        let filename = config.generateFilename()
+        let record = TimeMdExportRecord.combined(
+            reports: reports,
+            sections: config.sections.sections,
+            filters: filters,
+            settings: settings
+        )
+        return try await TimeMdExportKitAdapter.buildDisplayPreview(
+            record: record,
+            format: config.format,
+            baseFilename: filename
+        )
+    }
+
     func estimateCombinedExport(sections: ExportSectionSelection, filters: FilterSnapshot, format: ExportFormat) async throws -> ExportEstimate {
         var totalRows = 0
         

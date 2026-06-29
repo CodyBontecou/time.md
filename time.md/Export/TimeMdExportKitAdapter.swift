@@ -57,6 +57,24 @@ struct TimeMdExportRecord: ExportRecord {
     }
 }
 
+struct TimeMdExportPreview: Equatable, Sendable {
+    var files: [TimeMdExportPreviewFile]
+    var warnings: [String]
+    var totalRecordCount: Int
+    var renderedRecordCount: Int
+}
+
+struct TimeMdExportPreviewFile: Equatable, Identifiable, Sendable {
+    var id: String
+    var filename: String
+    var formatName: String
+    var sizeLabel: String
+    var content: String
+    var isTruncated: Bool
+    var omittedSizeLabel: String
+    var originalSizeLabel: String
+}
+
 /// Thin app adapter around ExportKit renderers, path planning, previews, writer,
 /// and run orchestration. All time.md-specific report shape, filenames, and copy
 /// stay in the app target.
@@ -224,6 +242,35 @@ enum TimeMdExportKitAdapter {
         }
 
         return expectedURL
+    }
+
+    static func buildDisplayPreview(
+        record: TimeMdExportRecord,
+        format: ExportFormat,
+        baseFilename: String
+    ) async throws -> TimeMdExportPreview {
+        let preview = try await buildPreview(record: record, format: format, baseFilename: baseFilename)
+        let files = preview.records.flatMap { record in
+            record.files.map { file in
+                let displayContent = file.displayContent()
+                return TimeMdExportPreviewFile(
+                    id: file.id,
+                    filename: file.filename,
+                    formatName: file.displayName ?? file.format?.displayName ?? format.displayName,
+                    sizeLabel: file.sizeLabel,
+                    content: displayContent.text,
+                    isTruncated: displayContent.isTruncated,
+                    omittedSizeLabel: displayContent.omittedSizeLabel,
+                    originalSizeLabel: displayContent.originalSizeLabel
+                )
+            }
+        }
+        return TimeMdExportPreview(
+            files: files,
+            warnings: preview.warnings.map(\.message),
+            totalRecordCount: preview.totalRecordCount,
+            renderedRecordCount: preview.renderedRecordCount
+        )
     }
 
     static func buildPreview(

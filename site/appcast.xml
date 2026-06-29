@@ -7,6 +7,31 @@
         <language>en</language>
 
         <item>
+            <title>Version 3.0.1</title>
+            <pubDate>Mon, 29 Jun 2026 20:22:02 +0000</pubDate>
+            <sparkle:version>31</sparkle:version>
+            <sparkle:shortVersionString>3.0.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>
+                <![CDATA[
+                    <h2>What's New in 3.0.1</h2>
+                    <h3>Export previews</h3>
+                    <ul>
+                        <li>Preview exports before writing files, including generated filenames, sizes, warnings, and record counts</li>
+                        <li>Copy preview output directly from the preview sheet</li>
+                        <li>Preview rendering now uses the same filters, filename template, format, and section selection as the final export</li>
+                    </ul>
+                ]]>
+            </description>
+            <enclosure
+                url="https://timemd.app/api/download-version?version=3.0.1"
+                length="24996031"
+                type="application/octet-stream"
+                sparkle:edSignature="/Q7LlhNkxEkp9irQ1B5dWLt3sHGekZXMm9rR9N3oCPU0iCIdPAzjZJ6QQzLCLtv8KtTJTophe+AZAkFZrWCMDw=="
+            />
+        </item>
+
+        <item>
             <title>Version 3.0.0</title>
             <pubDate>Sun, 28 Jun 2026 16:34:16 +0000</pubDate>
             <sparkle:version>30</sparkle:version>

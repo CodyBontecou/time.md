@@ -21,6 +21,11 @@ struct ExportsView: View {
     @State private var lastExportURL: URL?
     @State private var showError = false
     @State private var errorMessage = ""
+    @State private var showPreview = false
+    @State private var isLoadingPreview = false
+    @State private var exportPreview: TimeMdExportPreview?
+    @State private var previewErrorMessage: String?
+    @State private var didCopyPreview = false
 
     // Export navigation
     @State private var selectedExportPane: ExportPane = .configure
@@ -105,6 +110,9 @@ struct ExportsView: View {
         }
         .sheet(isPresented: $showCategoryPicker) {
             categoryPickerSheet
+        }
+        .sheet(isPresented: $showPreview) {
+            exportPreviewSheet
         }
         .onScreenTask(.export) {
             hydrateScheduleStateFromStore()
@@ -397,33 +405,66 @@ struct ExportsView: View {
 
             Spacer(minLength: 0)
 
-            Button {
-                selectedExportPane = .run
-                Task { await performExport() }
-            } label: {
-                HStack(spacing: 8) {
-                    if isExporting {
-                        ProgressView()
-                            .scaleEffect(0.65)
-                            .tint(BrutalTheme.activeButtonText)
-                    } else {
-                        Image(systemName: "square.and.arrow.up")
-                            .font(.system(size: 12, weight: .semibold))
-                    }
+            VStack(spacing: 8) {
+                Button {
+                    presentExportPreview()
+                } label: {
+                    HStack(spacing: 8) {
+                        if isLoadingPreview {
+                            ProgressView()
+                                .scaleEffect(0.65)
+                                .tint(BrutalTheme.textSecondary)
+                        } else {
+                            Image(systemName: "eye")
+                                .font(.system(size: 12, weight: .semibold))
+                        }
 
-                    Text(isExporting ? "Exporting…" : "Export \(selectedFormat.displayName)")
-                        .font(.system(size: 13, weight: .semibold))
+                        Text(isLoadingPreview ? "Preparing Preview…" : "Preview")
+                            .font(.system(size: 13, weight: .semibold))
+                    }
+                    .foregroundColor(BrutalTheme.textPrimary)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 38)
+                    .background(
+                        RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                            .fill(BrutalTheme.surface)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                            .stroke(BrutalTheme.border, lineWidth: BrutalTheme.borderWidth)
+                    )
                 }
-                .foregroundColor(BrutalTheme.activeButtonText)
-                .frame(maxWidth: .infinity)
-                .frame(height: 38)
-                .background(
-                    RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
-                        .fill(isExporting || sectionSelection.isEmpty ? BrutalTheme.accent.opacity(0.45) : BrutalTheme.accent)
-                )
+                .buttonStyle(.plain)
+                .disabled(isLoadingPreview || isExporting || sectionSelection.isEmpty)
+
+                Button {
+                    selectedExportPane = .run
+                    Task { await performExport() }
+                } label: {
+                    HStack(spacing: 8) {
+                        if isExporting {
+                            ProgressView()
+                                .scaleEffect(0.65)
+                                .tint(BrutalTheme.activeButtonText)
+                        } else {
+                            Image(systemName: "square.and.arrow.up")
+                                .font(.system(size: 12, weight: .semibold))
+                        }
+
+                        Text(isExporting ? "Exporting…" : "Export \(selectedFormat.displayName)")
+                            .font(.system(size: 13, weight: .semibold))
+                    }
+                    .foregroundColor(BrutalTheme.activeButtonText)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 38)
+                    .background(
+                        RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                            .fill(isExporting || sectionSelection.isEmpty ? BrutalTheme.accent.opacity(0.45) : BrutalTheme.accent)
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(isExporting || sectionSelection.isEmpty)
             }
-            .buttonStyle(.plain)
-            .disabled(isExporting || sectionSelection.isEmpty)
             .padding(.horizontal, 14)
             .padding(.bottom, 18)
         }
@@ -1874,6 +1915,261 @@ struct ExportsView: View {
         .frame(width: 400, height: 400)
     }
 
+    // MARK: - Export Preview
+
+    private var exportPreviewSheet: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Image(systemName: "eye")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(BrutalTheme.accent)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Export Preview")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundColor(BrutalTheme.textPrimary)
+
+                    Text("Expected \(selectedFormat.displayName) output for the current export settings.")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                }
+
+                Spacer()
+
+                Button {
+                    copyPreviewToClipboard()
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: didCopyPreview ? "checkmark" : "doc.on.doc")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text(didCopyPreview ? "Copied" : "Copy")
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                }
+                .buttonStyle(.bordered)
+                .disabled(isLoadingPreview || exportPreview?.files.isEmpty != false)
+
+                Button {
+                    Task { await loadExportPreview() }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text("Refresh")
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                }
+                .buttonStyle(.bordered)
+                .disabled(isLoadingPreview)
+
+                Button("Done") { showPreview = false }
+                    .buttonStyle(.borderedProminent)
+            }
+            .padding(18)
+
+            Divider()
+
+            if isLoadingPreview {
+                VStack(spacing: 12) {
+                    ProgressView()
+                        .scaleEffect(0.9)
+                    Text("Preparing export preview…")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let previewErrorMessage {
+                VStack(spacing: 12) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundColor(.red)
+
+                    Text("Preview Failed")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundColor(BrutalTheme.textPrimary)
+
+                    Text(verbatim: previewErrorMessage)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 460)
+
+                    Button("Try Again") {
+                        Task { await loadExportPreview() }
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let exportPreview, !exportPreview.files.isEmpty {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack(spacing: 8) {
+                            Text("\(exportPreview.files.count) file\(exportPreview.files.count == 1 ? "" : "s")")
+                            Text("•")
+                            Text("\(sectionSelection.count) section\(sectionSelection.count == 1 ? "" : "s")")
+                            Text("•")
+                            Text(dateRangeLabel)
+                        }
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .foregroundColor(BrutalTheme.textTertiary)
+
+                        if !exportPreview.warnings.isEmpty {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Warnings")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundColor(BrutalTheme.textPrimary)
+
+                                ForEach(exportPreview.warnings, id: \.self) { warning in
+                                    Text(verbatim: "• \(warning)")
+                                        .font(.system(size: 11, weight: .medium))
+                                        .foregroundColor(BrutalTheme.textTertiary)
+                                }
+                            }
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(
+                                RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                                    .fill(Color.orange.opacity(0.08))
+                            )
+                        }
+
+                        ForEach(exportPreview.files) { file in
+                            exportPreviewFileCard(file)
+                        }
+                    }
+                    .padding(18)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                VStack(spacing: 10) {
+                    Image(systemName: "doc.text.magnifyingglass")
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                    Text("No preview data available")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(BrutalTheme.textPrimary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .frame(width: 860, height: 640)
+        .background(BrutalTheme.background)
+    }
+
+    private func exportPreviewFileCard(_ file: TimeMdExportPreviewFile) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: selectedFormat.systemImage)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(BrutalTheme.accent)
+
+                Text(verbatim: file.filename)
+                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                    .foregroundColor(BrutalTheme.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+
+                Spacer()
+
+                Text(verbatim: file.formatName)
+                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .foregroundColor(BrutalTheme.textSecondary)
+
+                Text(verbatim: file.sizeLabel)
+                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .foregroundColor(BrutalTheme.textTertiary)
+            }
+
+            if file.isTruncated {
+                Text("Preview is showing the start and end of a \(file.originalSizeLabel) file. \(file.omittedSizeLabel) is omitted from the middle.")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(BrutalTheme.textTertiary)
+            }
+
+            ScrollView([.horizontal, .vertical]) {
+                Text(verbatim: file.content)
+                    .font(.system(size: 11, weight: .regular, design: .monospaced))
+                    .foregroundColor(BrutalTheme.textPrimary)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+            }
+            .frame(minHeight: 260, maxHeight: 420)
+            .background(
+                RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                    .fill(BrutalTheme.surfaceAlt.opacity(0.7))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                    .stroke(BrutalTheme.border.opacity(0.8), lineWidth: BrutalTheme.borderWidth)
+            )
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: BrutalTheme.cardCornerRadius, style: .continuous)
+                .fill(BrutalTheme.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: BrutalTheme.cardCornerRadius, style: .continuous)
+                .stroke(BrutalTheme.border, lineWidth: BrutalTheme.borderWidth)
+        )
+    }
+
+    private func presentExportPreview() {
+        selectedExportPane = .run
+        showPreview = true
+        Task { await loadExportPreview() }
+    }
+
+    private func copyPreviewToClipboard() {
+        guard let exportPreview, !exportPreview.files.isEmpty else { return }
+
+        let clipboardText = exportPreview.files.map { file in
+            if exportPreview.files.count == 1 {
+                return file.content
+            }
+            return """
+            # \(file.filename)
+
+            \(file.content)
+            """
+        }
+        .joined(separator: "\n\n")
+
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(clipboardText, forType: .string)
+
+        didCopyPreview = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.4))
+            didCopyPreview = false
+        }
+    }
+
+    private func loadExportPreview() async {
+        isLoadingPreview = true
+        previewErrorMessage = nil
+        exportPreview = nil
+        didCopyPreview = false
+
+        do {
+            let preview = try await appEnvironment.exportCoordinator.previewCombined(
+                config: currentCombinedExportConfig(),
+                filters: currentExportSnapshot(),
+                settings: ExportSettings.load()
+            )
+            await MainActor.run {
+                exportPreview = preview
+            }
+        } catch {
+            await MainActor.run {
+                previewErrorMessage = error.localizedDescription
+            }
+        }
+
+        isLoadingPreview = false
+    }
+
     // MARK: - Data Loading
 
     private func loadAvailableData() async {
@@ -1900,6 +2196,40 @@ struct ExportsView: View {
 
     // MARK: - Export Logic
 
+    private func currentExportSnapshot() -> FilterSnapshot {
+        var snapshot = filters.snapshot
+
+        // Apply custom date range
+        snapshot.startDate = effectiveStartDate
+        snapshot.endDate = effectiveEndDate
+
+        // Apply preset filters
+        if let preset = selectedPreset {
+            preset.apply(to: &snapshot)
+        }
+
+        // Apply direct app/category filters
+        if !selectedApps.isEmpty {
+            snapshot.selectedApps = selectedApps
+        }
+        if !selectedCategories.isEmpty {
+            snapshot.selectedCategories = selectedCategories
+        }
+
+        return snapshot
+    }
+
+    private func currentCombinedExportConfig() -> CombinedExportConfig {
+        CombinedExportConfig(
+            sections: sectionSelection,
+            format: selectedFormat,
+            filenameTemplate: ExportSettings.normalizedFilenameTemplate(
+                exportFilenameTemplate,
+                fallback: ExportSettings.defaultExportFilenameTemplate
+            )
+        )
+    }
+
     private func performExport() async {
         isExporting = true
         showSuccess = false
@@ -1907,40 +2237,12 @@ struct ExportsView: View {
         exportProgress.reset()
 
         do {
-            var snapshot = filters.snapshot
-
-            // Apply custom date range
-            snapshot.startDate = effectiveStartDate
-            snapshot.endDate = effectiveEndDate
-
-            // Apply preset filters
-            if let preset = selectedPreset {
-                preset.apply(to: &snapshot)
-            }
-
-            // Apply direct app/category filters
-            if !selectedApps.isEmpty {
-                snapshot.selectedApps = selectedApps
-            }
-            if !selectedCategories.isEmpty {
-                snapshot.selectedCategories = selectedCategories
-            }
-
             let coordinator = appEnvironment.exportCoordinator
             let settings = ExportSettings.load()
 
-            let config = CombinedExportConfig(
-                sections: sectionSelection,
-                format: selectedFormat,
-                filenameTemplate: ExportSettings.normalizedFilenameTemplate(
-                    exportFilenameTemplate,
-                    fallback: ExportSettings.defaultExportFilenameTemplate
-                )
-            )
-
             let url = try await coordinator.exportCombined(
-                config: config,
-                filters: snapshot,
+                config: currentCombinedExportConfig(),
+                filters: currentExportSnapshot(),
                 settings: settings,
                 progress: exportProgress
             )

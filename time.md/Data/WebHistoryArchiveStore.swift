@@ -557,6 +557,7 @@ final class WebHistoryArchiveScheduler: @unchecked Sendable {
 
     private let queue = DispatchQueue(label: "time.md.web-history-archive-scheduler")
     private var timer: DispatchSourceTimer?
+    private var scheduledInterval: TimeInterval?
     private var isSyncing = false
 
     private init() {}
@@ -571,10 +572,17 @@ final class WebHistoryArchiveScheduler: @unchecked Sendable {
 
     func start() {
         queue.async { [weak self] in
-            guard let self, self.timer == nil else { return }
+            guard let self else { return }
+
+            let interval = DataSourceRefreshInterval.current.seconds
+            if let timer = self.timer {
+                guard self.scheduledInterval != interval else { return }
+                timer.cancel()
+                self.timer = nil
+            }
 
             let timer = DispatchSource.makeTimerSource(queue: self.queue)
-            timer.schedule(deadline: .now() + 30, repeating: 15 * 60)
+            timer.schedule(deadline: .now() + 30, repeating: interval)
             timer.setEventHandler { [weak self] in
                 guard let self else { return }
                 guard WebHistoryArchiveStore.isEnabled else {
@@ -591,8 +599,10 @@ final class WebHistoryArchiveScheduler: @unchecked Sendable {
                     }
                 }
             }
+            self.scheduledInterval = interval
             self.timer = timer
             timer.resume()
+            PerformanceTrace.event("WebHistoryArchiveScheduler refresh interval set to \(Int(interval))s")
         }
     }
 
@@ -600,6 +610,7 @@ final class WebHistoryArchiveScheduler: @unchecked Sendable {
         queue.async { [weak self] in
             self?.timer?.cancel()
             self?.timer = nil
+            self?.scheduledInterval = nil
             self?.isSyncing = false
         }
     }

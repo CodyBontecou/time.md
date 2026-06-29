@@ -1085,6 +1085,10 @@ button, input, textarea, select { font: inherit; }
 .tour-screenshot-grid.is-expanded {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: start;
+  width: 100%;
+  max-width: 960px;
+  margin-left: auto;
+  margin-right: auto;
 }
 .tour-screenshot-grid.is-expanded figure {
   order: 2;
@@ -1096,6 +1100,9 @@ button, input, textarea, select { font: inherit; }
 .tour-screenshot-grid figure.is-expanded {
   order: 1;
   grid-column: 1 / -1;
+  justify-self: center;
+  width: 100%;
+  max-width: 960px;
   cursor: zoom-out;
   opacity: 1;
 }

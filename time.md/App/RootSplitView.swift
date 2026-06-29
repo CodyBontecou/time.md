@@ -181,6 +181,7 @@ private struct SettingsScaffoldView: View {
     @AppStorage(MenuBarStyle.storageKey) private var menuBarStyleRaw: String = MenuBarStyle.clockAndTime.rawValue
     @AppStorage(ThemePreset.storageKey) private var themePresetRaw: String = ThemePreset.timeMd.rawValue
     @AppStorage(HerdrTelemetryIngestor.enabledKey) private var herdrTelemetryEnabled: Bool = false
+    @AppStorage(DataSourceRefreshInterval.storageKey) private var dataSourceRefreshIntervalRaw: String = DataSourceRefreshInterval.defaultValue.rawValue
 
     private var visibilityMode: AppVisibilityMode {
         AppVisibilityMode(rawValue: visibilityModeRaw) ?? .dockAndMenuBar
@@ -192,6 +193,10 @@ private struct SettingsScaffoldView: View {
 
     private var themePreset: ThemePreset {
         ThemePreset.storedValue(themePresetRaw)
+    }
+
+    private var dataSourceRefreshInterval: DataSourceRefreshInterval {
+        DataSourceRefreshInterval.storedValue(dataSourceRefreshIntervalRaw)
     }
 
     @State private var browserSettings = BrowserSettingsStore.shared
@@ -423,6 +428,9 @@ private struct SettingsScaffoldView: View {
         } message: {
             Text("This removes only time.md's local web history archive. It does not change any browser's own history.")
         }
+        .onChange(of: dataSourceRefreshIntervalRaw) { _, _ in
+            applyDataSourceRefreshInterval()
+        }
     }
 
     @ViewBuilder
@@ -460,13 +468,7 @@ private struct SettingsScaffoldView: View {
 
                 settingsColumn {
                     visibilitySection
-
-                    settingsBlock(
-                        number: 7,
-                        title: "DATA SOURCE",
-                        body: "Screen time is automatically saved to ~/Library/Application Support/time.md/screentime.db",
-                        footnote: "A readable JSON snapshot is also kept at ~/Library/Application Support/time.md/screen-time-snapshot.json. The Export screen can maintain an optional screen-time-auto file in your chosen CSV/JSON/Markdown/Obsidian format."
-                    )
+                    dataSourceRefreshSection
 
                     LicenseSettingsSection()
                 }
@@ -650,6 +652,95 @@ private struct SettingsScaffoldView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private var dataSourceRefreshSection: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(BrutalTheme.sectionLabel(7, "DATA REFRESH"))
+                    .font(BrutalTheme.headingFont)
+                    .foregroundColor(BrutalTheme.textSecondary)
+                    .tracking(1.5)
+
+                Text("Choose how often time.md refreshes background data from local sources.")
+                    .font(BrutalTheme.bodyMono)
+                    .foregroundColor(BrutalTheme.textPrimary)
+                    .lineSpacing(3)
+
+                LazyVGrid(columns: settingsOptionColumns, spacing: 8) {
+                    ForEach(DataSourceRefreshInterval.allCases) { interval in
+                        dataSourceRefreshIntervalRow(interval)
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("Current: every \(dataSourceRefreshInterval.title)", systemImage: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .foregroundColor(BrutalTheme.textSecondary)
+
+                    Text("Applies to the automatic screen-time snapshot and persisted web-history sync. App-switch sessions are still recorded immediately; view refresh buttons continue to fetch on demand.")
+                        .font(BrutalTheme.captionMono)
+                        .foregroundColor(BrutalTheme.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, 2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func dataSourceRefreshIntervalRow(_ interval: DataSourceRefreshInterval) -> some View {
+        let isSelected = dataSourceRefreshInterval == interval
+        return Button {
+            withAnimation(.easeInOut(duration: 0.15)) {
+                dataSourceRefreshIntervalRaw = interval.rawValue
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: interval.systemImage)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(isSelected ? BrutalTheme.activeButtonText : BrutalTheme.textSecondary)
+                        .frame(width: 22, height: 22)
+
+                    Spacer(minLength: 0)
+
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundColor(BrutalTheme.activeButtonText)
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(interval.title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(isSelected ? BrutalTheme.activeButtonText : BrutalTheme.textPrimary)
+                    Text(interval.summary)
+                        .font(.system(size: 10, weight: .medium, design: .monospaced))
+                        .foregroundColor(isSelected ? BrutalTheme.activeButtonText.opacity(0.85) : BrutalTheme.textTertiary)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(isSelected ? BrutalTheme.accent : BrutalTheme.surfaceAlt.opacity(0.55))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(isSelected ? Color.clear : BrutalTheme.border.opacity(0.75), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func applyDataSourceRefreshInterval() {
+        ScreenTimeAutoSaveWriter.shared.updateRefreshInterval()
+        WebHistoryArchiveScheduler.shared.updateForCurrentSettings()
     }
 
     private var menuBarSection: some View {

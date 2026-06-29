@@ -17,7 +17,7 @@ final class ScreenTimeAutoSaveWriter {
             .appendingPathComponent("Library/Application Support/time.md/screen-time-snapshot.json")
     }
 
-    private let refreshInterval: TimeInterval = 5 * 60
+    private var refreshInterval: TimeInterval { DataSourceRefreshInterval.current.seconds }
     private let debounceInterval: TimeInterval = 10
     private let initialWriteDelay: TimeInterval = 30
 
@@ -43,13 +43,7 @@ final class ScreenTimeAutoSaveWriter {
         }
 
         if timer == nil {
-            let timer = Timer(timeInterval: refreshInterval, repeats: true) { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    self?.requestWrite(delay: 0)
-                }
-            }
-            RunLoop.main.add(timer, forMode: .common)
-            self.timer = timer
+            scheduleRefreshTimer()
         }
 
         if observers.isEmpty {
@@ -89,6 +83,14 @@ final class ScreenTimeAutoSaveWriter {
         requestWrite(delay: initialWriteDelay)
     }
 
+    func updateRefreshInterval() {
+        guard dataService != nil else { return }
+        timer?.invalidate()
+        timer = nil
+        scheduleRefreshTimer()
+        requestWrite(delay: 0)
+    }
+
     func stop() {
         timer?.invalidate()
         timer = nil
@@ -100,6 +102,18 @@ final class ScreenTimeAutoSaveWriter {
             notificationCenter.removeObserver(observer)
         }
         observers.removeAll()
+    }
+
+    private func scheduleRefreshTimer() {
+        let interval = refreshInterval
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.requestWrite(delay: 0)
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+        PerformanceTrace.event("ScreenTimeAutoSaveWriter refresh interval set to \(Int(interval))s")
     }
 
     func requestWrite(delay: TimeInterval? = nil) {

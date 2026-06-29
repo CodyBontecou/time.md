@@ -198,6 +198,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
     case inputTracking
     case herdrTelemetry
     case integrations
+    case support
     case licenseTrial
     case advanced
 
@@ -211,7 +212,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
             return .dataCollection
         case .cliAccess, .inputTracking, .herdrTelemetry:
             return .automation
-        case .integrations, .licenseTrial, .advanced:
+        case .integrations, .support, .licenseTrial, .advanced:
             return .system
         }
     }
@@ -230,6 +231,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .inputTracking: return "Input Tracking"
         case .herdrTelemetry: return "Herd Telemetry"
         case .integrations: return "Integrations"
+        case .support: return "Support"
         case .licenseTrial: return "License & Trial"
         case .advanced: return "Advanced"
         }
@@ -249,6 +251,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .inputTracking: return "Configure opt-in keyboard and cursor capture."
         case .herdrTelemetry: return "Import coding telemetry from Herd."
         case .integrations: return "Review connected local integrations."
+        case .support: return "Get help from Discord or email support."
         case .licenseTrial: return "Manage activation, trial, and seats."
         case .advanced: return "Adjust advanced behavior and diagnostics."
         }
@@ -268,6 +271,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .inputTracking: return "keyboard"
         case .herdrTelemetry: return "point.3.connected.trianglepath.dotted"
         case .integrations: return "puzzlepiece.extension"
+        case .support: return "questionmark.bubble"
         case .licenseTrial: return "lock"
         case .advanced: return "gearshape"
         }
@@ -275,6 +279,9 @@ private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
 }
 
 private struct SettingsScaffoldView: View {
+    private static let supportEmailAddress = "cody@isolated.tech"
+    private static let discordSupportURL = URL(string: "https://discord.gg/RaQYS4t6gn")!
+
     let filters: GlobalFilterStore
     @Environment(\.appEnvironment) private var appEnvironment
     @Environment(NavigationCoordinator.self) private var navigation
@@ -733,6 +740,8 @@ private struct SettingsScaffoldView: View {
             herdrTelemetrySection
         case .integrations:
             integrationsPanel
+        case .support:
+            supportPanel
         case .licenseTrial:
             LicenseSettingsSection()
         case .advanced:
@@ -1244,6 +1253,131 @@ private struct SettingsScaffoldView: View {
                 statusNavigationRow(icon: "point.3.connected.trianglepath.dotted", title: "Herd", subtitle: "Coding telemetry import", value: herdrTelemetryEnabled ? "Enabled" : "Disabled", color: herdrTelemetryEnabled ? BrutalTheme.positive : BrutalTheme.warning, destination: .herdrTelemetry)
             }
         }
+    }
+
+    private var supportPanel: some View {
+        settingsPanel {
+            VStack(alignment: .leading, spacing: 14) {
+                settingsSectionHeading("Support", subtitle: "Get help, report issues, or share feedback with the time.md community.")
+
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 12)], spacing: 12) {
+                    supportActionCard(
+                        title: "Join Discord",
+                        subtitle: "Chat with users, ask questions, and follow updates.",
+                        icon: "bubble.left.and.bubble.right.fill"
+                    ) {
+                        NSWorkspace.shared.open(Self.discordSupportURL)
+                    }
+
+                    supportActionCard(
+                        title: "Email Support",
+                        subtitle: "Open a pre-filled email with app and Mac diagnostics.",
+                        icon: "envelope.fill"
+                    ) {
+                        openSupportEmail()
+                    }
+                }
+
+                Text("Email goes to \(Self.supportEmailAddress). Diagnostics are inserted into the draft so you can review or remove anything before sending.")
+                    .font(BrutalTheme.captionMono)
+                    .foregroundColor(BrutalTheme.textTertiary)
+            }
+        }
+    }
+
+    private func supportActionCard(title: String, subtitle: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(BrutalTheme.neutralSurface)
+                    Image(systemName: icon)
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(BrutalTheme.textPrimary)
+                }
+                .frame(width: 38, height: 38)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(BrutalTheme.textPrimary)
+                    Text(subtitle)
+                        .font(BrutalTheme.captionMono)
+                        .foregroundColor(BrutalTheme.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "arrow.up.forward")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(BrutalTheme.textTertiary)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+            .background(
+                RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                    .fill(BrutalTheme.surfaceAlt.opacity(0.55))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                    .stroke(BrutalTheme.border.opacity(0.85), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func openSupportEmail() {
+        guard let url = supportEmailURL else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    private var supportEmailURL: URL? {
+        var components = URLComponents()
+        components.scheme = "mailto"
+        components.path = Self.supportEmailAddress
+        components.queryItems = [
+            URLQueryItem(name: "subject", value: "time.md support request"),
+            URLQueryItem(name: "body", value: supportEmailBody),
+        ]
+        return components.url
+    }
+
+    private var supportEmailBody: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "Unknown"
+        let bundleID = Bundle.main.bundleIdentifier ?? "Unknown"
+        let device = DeviceInfo.current()
+        let locale = Locale.current.identifier
+
+        return """
+        Hi Cody,
+
+        I need help with time.md.
+
+        Describe the issue:
+
+
+        ---
+        Support metadata
+        App: time.md \(version) (Build \(build))
+        Bundle ID: \(bundleID)
+        macOS: \(ProcessInfo.processInfo.operatingSystemVersionString)
+        Device name: \(device.name)
+        Device model: \(device.model)
+        Architecture: \(processorArchitecture)
+        Locale: \(locale)
+        """
+    }
+
+    private var processorArchitecture: String {
+        #if arch(arm64)
+        "arm64"
+        #elseif arch(x86_64)
+        "x86_64"
+        #else
+        "unknown"
+        #endif
     }
 
     private var browserSummaryText: String {

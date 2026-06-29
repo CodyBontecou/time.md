@@ -7,6 +7,34 @@
         <language>en</language>
 
         <item>
+            <title>Version 3.0.2</title>
+            <pubDate>Mon, 29 Jun 2026 20:30:33 +0000</pubDate>
+            <sparkle:version>32</sparkle:version>
+            <sparkle:shortVersionString>3.0.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>
+                <![CDATA[
+                    <h2>What's New in 3.0.2</h2>
+                    <h3>Support access</h3>
+                    <ul>
+                        <li>Added a Support pane in Settings with Discord and email support shortcuts</li>
+                        <li>Email support now opens a pre-filled draft with app and Mac diagnostics you can review before sending</li>
+                    </ul>
+                    <h3>Export previews</h3>
+                    <ul>
+                        <li>Includes the new export preview workflow from 3.0.1</li>
+                    </ul>
+                ]]>
+            </description>
+            <enclosure
+                url="https://timemd.app/api/download-version?version=3.0.2"
+                length="25014096"
+                type="application/octet-stream"
+                sparkle:edSignature="wW8lkbpnM+A4+t2G+y1atJWmN0w7fjxUTxu1MlyO4o7l6cVXXApY28LPYlTJiqLHMiWHAn5WuPwoy5MHwXA4Cg=="
+            />
+        </item>
+
+        <item>
             <title>Version 3.0.1</title>
             <pubDate>Mon, 29 Jun 2026 20:22:02 +0000</pubDate>
             <sparkle:version>31</sparkle:version>

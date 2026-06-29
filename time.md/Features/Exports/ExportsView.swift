@@ -22,6 +22,10 @@ struct ExportsView: View {
     @State private var showError = false
     @State private var errorMessage = ""
 
+    // Export navigation
+    @State private var selectedExportPane: ExportPane = .configure
+    @State private var exportSearchText: String = ""
+
     // Export mode
     @State private var exportMode: ExportMode = .general
 
@@ -66,24 +70,18 @@ struct ExportsView: View {
     @State private var hydratedAutomationState: ExportAutomationFormState?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                headerSection
-                exportModeSection
-                sectionSelectionSection
-                filterSection
-                formatSelectionSection
-                destinationSection
-                automationSection
-                exportButtonSection
+        HStack(spacing: 0) {
+            exportNavigationPane
+                .frame(width: 252)
 
-                if showSuccess || showError {
-                    statusSection
-                }
-            }
+            Rectangle()
+                .fill(BrutalTheme.border)
+                .frame(width: 1)
+
+            exportDetailPane
         }
-        .scrollClipDisabled()
-        .scrollIndicators(.never)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(BrutalTheme.background)
         .sheet(item: $editingPreset) { initialPreset in
             PresetEditorWrapper(
                 initialPreset: initialPreset,
@@ -220,6 +218,64 @@ struct ExportsView: View {
 
     // MARK: - Export Mode
 
+    enum ExportPaneGroup: String, CaseIterable {
+        case configure = "Configure"
+        case refine = "Refine"
+        case deliver = "Deliver"
+    }
+
+    enum ExportPane: String, CaseIterable, Identifiable {
+        case configure
+        case data
+        case filters
+        case destination
+        case automation
+        case run
+
+        var id: String { rawValue }
+
+        var group: ExportPaneGroup {
+            switch self {
+            case .configure, .data: return .configure
+            case .filters: return .refine
+            case .destination, .automation, .run: return .deliver
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .configure: return String(localized: "Configure")
+            case .data: return String(localized: "Data Sections")
+            case .filters: return String(localized: "Filters")
+            case .destination: return String(localized: "Destination")
+            case .automation: return String(localized: "Automation")
+            case .run: return String(localized: "Run Export")
+            }
+        }
+
+        var subtitle: String {
+            switch self {
+            case .configure: return String(localized: "Choose the export mode and file format.")
+            case .data: return String(localized: "Select exactly which time.md sections are included.")
+            case .filters: return String(localized: "Narrow exports by presets, apps, and categories.")
+            case .destination: return String(localized: "Control where exports are written and how files are named.")
+            case .automation: return String(localized: "Keep formatted files fresh or schedule recurring exports.")
+            case .run: return String(localized: "Review the current configuration and create the file.")
+            }
+        }
+
+        var systemImage: String {
+            switch self {
+            case .configure: return "slider.horizontal.3"
+            case .data: return "square.grid.3x2"
+            case .filters: return "line.3.horizontal.decrease.circle"
+            case .destination: return "folder"
+            case .automation: return "clock.arrow.circlepath"
+            case .run: return "square.and.arrow.up"
+            }
+        }
+    }
+
     enum ExportMode: String, CaseIterable, Identifiable {
         case general
         case extensive
@@ -272,13 +328,272 @@ struct ExportsView: View {
         return "\(formatter.string(from: effectiveStartDate)) – \(formatter.string(from: effectiveEndDate))"
     }
 
-    private var headerSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center) {
-                Text("Export Data")
-                    .geistPageTitle()
+    private var filteredExportPaneGroups: [(group: ExportPaneGroup, panes: [ExportPane])] {
+        let query = exportSearchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
 
-                Spacer()
+        return ExportPaneGroup.allCases.compactMap { group in
+            let panes = ExportPane.allCases.filter { pane in
+                pane.group == group && (query.isEmpty || pane.title.lowercased().contains(query) || pane.subtitle.lowercased().contains(query))
+            }
+            guard !panes.isEmpty else { return nil }
+            return (group, panes)
+        }
+    }
+
+    private var exportNavigationPane: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Export")
+                    .font(.system(size: 24, weight: .semibold, design: .default))
+                    .foregroundColor(BrutalTheme.textPrimary)
+                    .tracking(-0.7)
+
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(BrutalTheme.textTertiary)
+
+                    TextField("Search export", text: $exportSearchText)
+                        .textFieldStyle(.plain)
+                        .font(BrutalTheme.labelFont)
+                        .foregroundColor(BrutalTheme.textPrimary)
+                }
+                .padding(.horizontal, 10)
+                .frame(height: 36)
+                .background(
+                    RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                        .fill(BrutalTheme.surface)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                        .stroke(BrutalTheme.border, lineWidth: BrutalTheme.borderWidth)
+                )
+            }
+            .padding(.top, 22)
+            .padding(.horizontal, 22)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    ForEach(filteredExportPaneGroups, id: \.group) { section in
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text(section.group.rawValue.uppercased())
+                                .font(.system(size: 11, weight: .semibold, design: .default))
+                                .foregroundColor(BrutalTheme.textTertiary)
+
+                            VStack(spacing: 4) {
+                                ForEach(section.panes) { pane in
+                                    exportNavigationButton(pane)
+                                }
+                            }
+                        }
+                    }
+
+                    exportSidebarSummary
+                }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 16)
+            }
+            .scrollIndicators(.never)
+
+            Spacer(minLength: 0)
+
+            Button {
+                selectedExportPane = .run
+                Task { await performExport() }
+            } label: {
+                HStack(spacing: 8) {
+                    if isExporting {
+                        ProgressView()
+                            .scaleEffect(0.65)
+                            .tint(BrutalTheme.activeButtonText)
+                    } else {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.system(size: 12, weight: .semibold))
+                    }
+
+                    Text(isExporting ? "Exporting…" : "Export \(selectedFormat.displayName)")
+                        .font(.system(size: 13, weight: .semibold))
+                }
+                .foregroundColor(BrutalTheme.activeButtonText)
+                .frame(maxWidth: .infinity)
+                .frame(height: 38)
+                .background(
+                    RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                        .fill(isExporting || sectionSelection.isEmpty ? BrutalTheme.accent.opacity(0.45) : BrutalTheme.accent)
+                )
+            }
+            .buttonStyle(.plain)
+            .disabled(isExporting || sectionSelection.isEmpty)
+            .padding(.horizontal, 14)
+            .padding(.bottom, 18)
+        }
+        .background(BrutalTheme.surfaceAlt.opacity(0.42))
+    }
+
+    private func exportNavigationButton(_ pane: ExportPane) -> some View {
+        let isSelected = selectedExportPane == pane
+
+        return Button {
+            withAnimation(.easeInOut(duration: 0.15)) {
+                selectedExportPane = pane
+            }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: pane.systemImage)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(isSelected ? BrutalTheme.textPrimary : BrutalTheme.textSecondary)
+                    .frame(width: 18)
+
+                Text(pane.title)
+                    .font(.system(size: 13, weight: .medium, design: .default))
+                    .foregroundColor(isSelected ? BrutalTheme.textPrimary : BrutalTheme.textSecondary)
+                    .lineLimit(1)
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 38)
+            .background(
+                RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                    .fill(isSelected ? BrutalTheme.neutralSurface : Color.clear)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var exportSidebarSummary: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("CURRENT EXPORT")
+                .font(.system(size: 11, weight: .semibold, design: .default))
+                .foregroundColor(BrutalTheme.textTertiary)
+
+            VStack(spacing: 0) {
+                exportSummaryRow("Mode", value: exportMode.title, icon: exportMode.systemImage)
+                exportMiniDivider
+                exportSummaryRow("Format", value: selectedFormat.displayName, icon: selectedFormat.systemImage)
+                exportMiniDivider
+                exportSummaryRow("Sections", value: "\(sectionSelection.count) selected", icon: "checklist")
+                exportMiniDivider
+                exportSummaryRow("Range", value: dateRangeLabel, icon: "calendar")
+            }
+            .padding(10)
+            .background(
+                RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                    .fill(BrutalTheme.surface.opacity(0.82))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                    .stroke(BrutalTheme.border, lineWidth: BrutalTheme.borderWidth)
+            )
+        }
+    }
+
+    private func exportSummaryRow(_ title: String, value: String, icon: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(BrutalTheme.textTertiary)
+                .frame(width: 14)
+
+            Text(title)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundColor(BrutalTheme.textTertiary)
+
+            Spacer(minLength: 0)
+
+            Text(verbatim: value)
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .foregroundColor(BrutalTheme.textSecondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+        }
+        .frame(height: 30)
+    }
+
+    private var exportMiniDivider: some View {
+        Rectangle()
+            .fill(BrutalTheme.border.opacity(0.75))
+            .frame(height: 1)
+            .padding(.leading, 22)
+    }
+
+    private var exportDetailPane: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                headerSection
+                selectedExportContent
+            }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 24)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .scrollIndicators(.automatic)
+    }
+
+    @ViewBuilder
+    private var selectedExportContent: some View {
+        switch selectedExportPane {
+        case .configure:
+            exportModeSection
+            formatSelectionSection
+        case .data:
+            sectionSelectionSection
+        case .filters:
+            filterSection
+        case .destination:
+            destinationSection
+        case .automation:
+            automationSection
+        case .run:
+            exportSummarySection
+            if showSuccess || showError {
+                statusSection
+            }
+        }
+
+        if selectedExportPane != .run, showSuccess || showError {
+            statusSection
+        }
+    }
+
+    private func exportPanel<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        content()
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: BrutalTheme.cardCornerRadius, style: .continuous)
+                    .fill(BrutalTheme.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: BrutalTheme.cardCornerRadius, style: .continuous)
+                    .stroke(BrutalTheme.border, lineWidth: BrutalTheme.borderWidth)
+            )
+    }
+
+    private var headerSection: some View {
+        exportPanel {
+            HStack(alignment: .top, spacing: 16) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                        .fill(BrutalTheme.neutralSurface)
+                    Image(systemName: selectedExportPane.systemImage)
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundColor(BrutalTheme.textPrimary)
+                }
+                .frame(width: 40, height: 40)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(selectedExportPane.title)
+                        .font(.system(size: 16, weight: .semibold, design: .default))
+                        .foregroundColor(BrutalTheme.textPrimary)
+                    Text(selectedExportPane.subtitle)
+                        .font(BrutalTheme.copyFont)
+                        .foregroundColor(BrutalTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 0)
 
                 Button {
                     if customStartDate == nil { customStartDate = filters.startDate }
@@ -320,19 +635,15 @@ struct ExportsView: View {
                     )
                 }
             }
-
-            Text("Configure what data to include and choose your preferred format.")
-                .font(BrutalTheme.copyFont)
-                .foregroundColor(BrutalTheme.textTertiary)
         }
     }
 
     // MARK: - Export Mode Section
 
     private var exportModeSection: some View {
-        GlassCard {
+        exportPanel {
             VStack(alignment: .leading, spacing: 16) {
-                Text(BrutalTheme.sectionLabel(1, "Export Mode"))
+                Text("Export Mode")
                     .geistSectionTitle()
 
                 HStack(spacing: 12) {
@@ -399,10 +710,10 @@ struct ExportsView: View {
     // MARK: - Section Selection
 
     private var sectionSelectionSection: some View {
-        GlassCard {
+        exportPanel {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
-                    Text(BrutalTheme.sectionLabel(2, "Data Sections"))
+                    Text("Data Sections")
                         .geistSectionTitle()
 
                     Spacer()
@@ -494,10 +805,10 @@ struct ExportsView: View {
     // MARK: - Filter Section
 
     private var filterSection: some View {
-        GlassCard {
+        exportPanel {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
-                    Text(BrutalTheme.sectionLabel(3, "Filters"))
+                    Text("Filters")
                         .geistSectionTitle()
 
                     Spacer()
@@ -792,9 +1103,9 @@ struct ExportsView: View {
     // MARK: - Format Selection
 
     private var formatSelectionSection: some View {
-        GlassCard {
+        exportPanel {
             VStack(alignment: .leading, spacing: 16) {
-                Text(BrutalTheme.sectionLabel(4, "Format"))
+                Text("Format")
                     .geistSectionTitle()
 
                 LazyVGrid(columns: [
@@ -860,9 +1171,9 @@ struct ExportsView: View {
     // MARK: - Destination
 
     private var destinationSection: some View {
-        GlassCard {
+        exportPanel {
             VStack(alignment: .leading, spacing: 12) {
-                Text(BrutalTheme.sectionLabel(5, "Destination"))
+                Text("Destination")
                     .geistSectionTitle()
 
                 HStack(spacing: 12) {
@@ -997,10 +1308,10 @@ struct ExportsView: View {
     // MARK: - Automation
 
     private var automationSection: some View {
-        GlassCard {
+        exportPanel {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text(BrutalTheme.sectionLabel(6, "Automation"))
+                    Text("Automation")
                         .geistSectionTitle()
 
                     Spacer()
@@ -1264,60 +1575,51 @@ struct ExportsView: View {
         persistAutoSaveSettings(forceEnableFormattedAutoSave: true)
     }
 
-    // MARK: - Export Button
+    // MARK: - Export Summary
 
-    private var exportButtonSection: some View {
-        GlassCard {
-            VStack(alignment: .leading, spacing: 16) {
+    private var exportSummarySection: some View {
+        exportPanel {
+            VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
-                    Image(systemName: "info.circle")
+                    Image(systemName: isExporting ? "arrow.triangle.2.circlepath" : "info.circle")
                         .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(BrutalTheme.textTertiary)
+                        .foregroundColor(isExporting ? BrutalTheme.accent : BrutalTheme.textTertiary)
 
-                    Text(LocalizedStringKey(exportDescription))
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(BrutalTheme.textTertiary)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(isExporting ? "Export in Progress" : "Ready to Export")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(BrutalTheme.textPrimary)
+
+                        Text(LocalizedStringKey(exportDescription))
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(BrutalTheme.textTertiary)
+                    }
+
+                    Spacer(minLength: 0)
+
+                    Text(selectedFormat.displayName)
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .foregroundColor(BrutalTheme.textSecondary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(
+                            RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                                .fill(BrutalTheme.neutralSurface)
+                        )
                 }
 
                 if isExporting {
-                    VStack(spacing: 8) {
-                        ProgressView(value: exportProgress.fractionComplete)
-                            .tint(BrutalTheme.accent)
+                    ProgressView(value: exportProgress.fractionComplete)
+                        .tint(BrutalTheme.accent)
 
-                        Text(LocalizedStringKey(exportProgress.statusText))
-                            .font(.system(size: 11, weight: .medium, design: .monospaced))
-                            .foregroundColor(BrutalTheme.textTertiary)
-                    }
+                    Text(LocalizedStringKey(exportProgress.statusText))
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                } else {
+                    Text("Use the Export button in the sidebar to create the file.")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(BrutalTheme.textTertiary)
                 }
-
-                Divider().opacity(0.3)
-
-                Button {
-                    Task { await performExport() }
-                } label: {
-                    HStack(spacing: 10) {
-                        if isExporting {
-                            ProgressView()
-                                .scaleEffect(0.8)
-                                .tint(.white)
-                        } else {
-                            Image(systemName: "square.and.arrow.up")
-                                .font(.system(size: 14, weight: .semibold))
-                        }
-
-                        Text(isExporting ? "Exporting..." : "Export \(selectedFormat.displayName)")
-                            .font(.system(size: 14, weight: .bold))
-                    }
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(isExporting || sectionSelection.isEmpty ? BrutalTheme.accent.opacity(0.4) : BrutalTheme.accent)
-                    )
-                }
-                .buttonStyle(.plain)
-                .disabled(isExporting || sectionSelection.isEmpty)
             }
         }
     }
@@ -1346,7 +1648,7 @@ struct ExportsView: View {
     // MARK: - Status Section
 
     private var statusSection: some View {
-        GlassCard {
+        exportPanel {
             VStack(alignment: .leading, spacing: 12) {
                 if showSuccess, let url = lastExportURL {
                     HStack(spacing: 12) {
@@ -1698,8 +2000,9 @@ struct ExportDateRangePicker: View {
                     in: ...endDate,
                     displayedComponents: [.date]
                 )
-                .datePickerStyle(.field)
+                .datePickerStyle(.compact)
                 .labelsHidden()
+                .tint(BrutalTheme.accent)
             }
 
             VStack(alignment: .leading, spacing: 6) {
@@ -1714,8 +2017,9 @@ struct ExportDateRangePicker: View {
                     in: startDate...,
                     displayedComponents: [.date]
                 )
-                .datePickerStyle(.field)
+                .datePickerStyle(.compact)
                 .labelsHidden()
+                .tint(BrutalTheme.accent)
             }
 
             Divider()

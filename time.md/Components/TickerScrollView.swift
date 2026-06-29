@@ -13,6 +13,7 @@ struct TickerScrollView<Content: View>: View {
     let scrollMode: TickerScrollMode
     @ViewBuilder let content: () -> Content
     
+    @AppStorage("insightTickerPauseOnHover") private var pauseOnHover: Bool = true
     @State private var contentWidth: CGFloat = 0
     @State private var isHovering = false
     @State private var accumulatedOffset: CGFloat = 0
@@ -40,7 +41,7 @@ struct TickerScrollView<Content: View>: View {
             let containerWidth = geometry.size.width
             let shouldScroll = contentWidth > 0 && contentWidth > containerWidth
             
-            TimelineView(.animation(paused: isHovering)) { timeline in
+            TimelineView(.animation(paused: pauseOnHover && isHovering)) { timeline in
                 let now = timeline.date
                 let offset = calculateOffset(now: now, shouldScroll: shouldScroll)
                 
@@ -69,12 +70,12 @@ struct TickerScrollView<Content: View>: View {
         }
         .clipped()
         .onHover { hovering in
-            if hovering {
+            if pauseOnHover && hovering {
                 // Save current offset when pausing
                 accumulatedOffset = fmod(accumulatedOffset + Date.now.timeIntervalSince(lastUpdate) * speed, max(contentWidth, 1))
             }
             lastUpdate = .now
-            isHovering = hovering
+            isHovering = pauseOnHover && hovering
         }
         .onAppear {
             lastUpdate = .now

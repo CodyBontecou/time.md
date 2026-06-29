@@ -27,6 +27,11 @@ struct RootSplitView: View {
         }
     }
 
+    private var detailUsesFullBleedLayout: Bool {
+        let destination = navigation.selectedDestination ?? .overview
+        return destination == .settings || destination == .export
+    }
+
     var body: some View {
         ZStack {
             NavigationSplitView(columnVisibility: $navigation.sidebarVisibility) {
@@ -83,8 +88,8 @@ struct RootSplitView: View {
                             tracedDestination(.settings) { SettingsScaffoldView(filters: filters) }
                         }
                     }
-                    .padding(.horizontal, BrutalTheme.space8)
-                    .padding(.vertical, BrutalTheme.space6)
+                    .padding(.horizontal, detailUsesFullBleedLayout ? 0 : BrutalTheme.space8)
+                    .padding(.vertical, detailUsesFullBleedLayout ? 0 : BrutalTheme.space6)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(BrutalTheme.background.ignoresSafeArea())
                 }
@@ -171,12 +176,112 @@ struct RootSplitView: View {
 
 // MARK: - Settings
 
+private enum SettingsPaneGroup: String, CaseIterable, Identifiable, Hashable {
+    case interface = "Interface"
+    case dataCollection = "Data Collection"
+    case automation = "Automation"
+    case system = "System"
+
+    var id: String { rawValue }
+}
+
+private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
+    case appearance
+    case appMenus
+    case insightTicker
+    case visibility
+    case webBrowsers
+    case dataRefresh
+    case webHistory
+    case blocking
+    case cliAccess
+    case inputTracking
+    case herdrTelemetry
+    case integrations
+    case licenseTrial
+    case advanced
+
+    var id: String { rawValue }
+
+    var group: SettingsPaneGroup {
+        switch self {
+        case .appearance, .appMenus, .insightTicker, .visibility:
+            return .interface
+        case .webBrowsers, .dataRefresh, .webHistory, .blocking:
+            return .dataCollection
+        case .cliAccess, .inputTracking, .herdrTelemetry:
+            return .automation
+        case .integrations, .licenseTrial, .advanced:
+            return .system
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .appearance: return "Appearance"
+        case .appMenus: return "App & Menus"
+        case .insightTicker: return "Insight Ticker"
+        case .visibility: return "Visibility"
+        case .webBrowsers: return "Web Browsers"
+        case .dataRefresh: return "Data Refresh"
+        case .webHistory: return "Web History"
+        case .blocking: return "Blocking"
+        case .cliAccess: return "CLI Access"
+        case .inputTracking: return "Input Tracking"
+        case .herdrTelemetry: return "Herd Telemetry"
+        case .integrations: return "Integrations"
+        case .licenseTrial: return "License & Trial"
+        case .advanced: return "Advanced"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .appearance: return "Customize how time.md looks and behaves."
+        case .appMenus: return "Control app names and menu bar presentation."
+        case .insightTicker: return "Set how overview insights move."
+        case .visibility: return "Choose where time.md appears in macOS."
+        case .webBrowsers: return "Choose browsers and local history archiving."
+        case .dataRefresh: return "Tune background data refresh cadence."
+        case .webHistory: return "Manage persisted browser visit snapshots."
+        case .blocking: return "Open blocking controls and policy status."
+        case .cliAccess: return "Install command line access for scripts and agents."
+        case .inputTracking: return "Configure opt-in keyboard and cursor capture."
+        case .herdrTelemetry: return "Import coding telemetry from Herd."
+        case .integrations: return "Review connected local integrations."
+        case .licenseTrial: return "Manage activation, trial, and seats."
+        case .advanced: return "Adjust advanced behavior and diagnostics."
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .appearance: return "paintpalette"
+        case .appMenus: return "menubar.rectangle"
+        case .insightTicker: return "sparkles"
+        case .visibility: return "eye"
+        case .webBrowsers: return "globe"
+        case .dataRefresh: return "arrow.triangle.2.circlepath"
+        case .webHistory: return "clock.arrow.circlepath"
+        case .blocking: return "hand.raised"
+        case .cliAccess: return "terminal"
+        case .inputTracking: return "keyboard"
+        case .herdrTelemetry: return "point.3.connected.trianglepath.dotted"
+        case .integrations: return "puzzlepiece.extension"
+        case .licenseTrial: return "lock"
+        case .advanced: return "gearshape"
+        }
+    }
+}
+
 private struct SettingsScaffoldView: View {
     let filters: GlobalFilterStore
     @Environment(\.appEnvironment) private var appEnvironment
     @Environment(NavigationCoordinator.self) private var navigation
+    @Environment(LicenseActivationStore.self) private var activationStore
     @AppStorage("appNameDisplayMode") private var appNameDisplayModeRaw: String = AppNameDisplayMode.short.rawValue
     @AppStorage("insightTickerAutoScroll") private var insightTickerAutoScroll: Bool = true
+    @AppStorage("insightTickerPauseOnHover") private var insightTickerPauseOnHover: Bool = true
     @AppStorage(AppVisibilityMode.storageKey) private var visibilityModeRaw: String = AppVisibilityMode.dockAndMenuBar.rawValue
     @AppStorage(MenuBarStyle.storageKey) private var menuBarStyleRaw: String = MenuBarStyle.clockAndTime.rawValue
     @AppStorage(ThemePreset.storageKey) private var themePresetRaw: String = ThemePreset.timeMd.rawValue
@@ -218,6 +323,9 @@ private struct SettingsScaffoldView: View {
     @State private var isSettingUpHerdrPlugin = false
     @State private var isOpeningHerdrDaemon = false
     @State private var didEnsureHerdrPluginConfig = false
+    @State private var selectedSettingsPane: SettingsPane = .appearance
+    @State private var settingsSearchText: String = ""
+    @State private var showAdvancedSettings = false
 
     private var settingsOptionColumns: [GridItem] {
         [
@@ -409,17 +517,23 @@ private struct SettingsScaffoldView: View {
     var body: some View {
         let _ = filters
 
-        ScrollView {
-            VStack(alignment: .leading, spacing: BrutalTheme.sectionSpacing) {
-                Text("Settings")
-                    .geistPageTitle()
+        HStack(spacing: 0) {
+            settingsNavigationPane
+                .frame(width: 252)
 
-                settingsMasonryLayout
-                    .animation(.easeInOut(duration: 0.18), value: visibilityMode.showsMenuBar)
-            }
+            Rectangle()
+                .fill(BrutalTheme.border)
+                .frame(width: 1)
+
+            settingsDetailPane
         }
-        .scrollClipDisabled()
-        .scrollIndicators(.never)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(BrutalTheme.background)
+        .onAppear {
+            refreshBrowserAvailability()
+            refreshCLIStatus()
+            Task { await refreshHerdrTelemetryStatus() }
+        }
         .alert("Delete persisted web history?", isPresented: $webHistoryArchiveDeleteConfirmation) {
             Button("Delete", role: .destructive) {
                 Task { await deletePersistedWebHistoryArchive() }
@@ -428,6 +542,769 @@ private struct SettingsScaffoldView: View {
         } message: {
             Text("This removes only time.md's local web history archive. It does not change any browser's own history.")
         }
+    }
+
+    private var filteredSettingsPaneGroups: [(group: SettingsPaneGroup, panes: [SettingsPane])] {
+        let query = settingsSearchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+
+        return SettingsPaneGroup.allCases.compactMap { group in
+            let panes = SettingsPane.allCases.filter { pane in
+                pane.group == group && (query.isEmpty || pane.title.lowercased().contains(query) || pane.subtitle.lowercased().contains(query))
+            }
+            guard !panes.isEmpty else { return nil }
+            return (group, panes)
+        }
+    }
+
+    private var settingsNavigationPane: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Settings")
+                    .font(.system(size: 24, weight: .semibold, design: .default))
+                    .foregroundColor(BrutalTheme.textPrimary)
+                    .tracking(-0.7)
+
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(BrutalTheme.textTertiary)
+
+                    TextField("Search settings", text: $settingsSearchText)
+                        .textFieldStyle(.plain)
+                        .font(BrutalTheme.labelFont)
+                        .foregroundColor(BrutalTheme.textPrimary)
+                }
+                .padding(.horizontal, 10)
+                .frame(height: 36)
+                .background(
+                    RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                        .fill(BrutalTheme.surface)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                        .stroke(BrutalTheme.border, lineWidth: BrutalTheme.borderWidth)
+                )
+            }
+            .padding(.top, 22)
+            .padding(.horizontal, 22)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    ForEach(filteredSettingsPaneGroups, id: \.group) { section in
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text(section.group.rawValue.uppercased())
+                                .font(.system(size: 11, weight: .semibold, design: .default))
+                                .foregroundColor(BrutalTheme.textTertiary)
+
+                            VStack(spacing: 4) {
+                                ForEach(section.panes) { pane in
+                                    settingsNavigationButton(pane)
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 16)
+            }
+            .scrollIndicators(.never)
+
+            Spacer(minLength: 0)
+
+            Button {
+                resetSettingsDefaults()
+            } label: {
+                Label("Reset to Defaults", systemImage: "arrow.counterclockwise")
+                    .font(BrutalTheme.labelFont)
+                    .foregroundColor(BrutalTheme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10)
+                    .frame(height: 36)
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 14)
+            .padding(.bottom, 18)
+        }
+        .background(BrutalTheme.surfaceAlt.opacity(0.42))
+    }
+
+    private func settingsNavigationButton(_ pane: SettingsPane) -> some View {
+        let isSelected = selectedSettingsPane == pane
+
+        return Button {
+            withAnimation(.easeInOut(duration: 0.15)) {
+                selectedSettingsPane = pane
+            }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: pane.systemImage)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(isSelected ? BrutalTheme.textPrimary : BrutalTheme.textSecondary)
+                    .frame(width: 18)
+
+                Text(pane.title)
+                    .font(.system(size: 13, weight: .medium, design: .default))
+                    .foregroundColor(isSelected ? BrutalTheme.textPrimary : BrutalTheme.textSecondary)
+                    .lineLimit(1)
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 38)
+            .background(
+                RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                    .fill(isSelected ? BrutalTheme.neutralSurface : Color.clear)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var settingsDetailPane: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                settingsDetailHeader
+
+                if appEnvironment.mode == .demo && selectedSettingsPane != .appearance {
+                    demoSettingsNoticeSection
+                } else {
+                    selectedSettingsContent
+                }
+
+                settingsDetailFooter
+            }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 24)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .scrollIndicators(.automatic)
+    }
+
+    private var settingsDetailHeader: some View {
+        settingsPanel {
+            HStack(alignment: .top, spacing: 16) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                        .fill(BrutalTheme.neutralSurface)
+                    Image(systemName: selectedSettingsPane.systemImage)
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundColor(BrutalTheme.textPrimary)
+                }
+                .frame(width: 40, height: 40)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(selectedSettingsPane.title)
+                        .font(.system(size: 16, weight: .semibold, design: .default))
+                        .foregroundColor(BrutalTheme.textPrimary)
+                    Text(selectedSettingsPane.subtitle)
+                        .font(BrutalTheme.copyFont)
+                        .foregroundColor(BrutalTheme.textSecondary)
+                }
+
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var selectedSettingsContent: some View {
+        switch selectedSettingsPane {
+        case .appearance:
+            appearanceOverviewContent
+        case .appMenus:
+            appMenuBarPanel
+        case .insightTicker:
+            insightTickerPanel
+        case .visibility:
+            visibilityListPanel
+        case .webBrowsers:
+            browserSettingsSection
+        case .dataRefresh:
+            dataSourceRefreshSection
+        case .webHistory:
+            webHistoryArchivePanel
+        case .blocking:
+            blockingSettingsPanel
+        case .cliAccess:
+            cliIntegrationSection
+        case .inputTracking:
+            InputTrackingSettingsSection()
+        case .herdrTelemetry:
+            herdrTelemetrySection
+        case .integrations:
+            integrationsPanel
+        case .licenseTrial:
+            LicenseSettingsSection()
+        case .advanced:
+            advancedSettingsPanel
+        }
+    }
+
+    private var appearanceOverviewContent: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            colorThemePanel
+            appMenuBarPanel
+            insightTickerPanel
+            visibilityListPanel
+            statusPanel
+            advancedSettingsPanel
+            settingsRestartNotice
+        }
+    }
+
+    private func settingsPanel<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        content()
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: BrutalTheme.cardCornerRadius, style: .continuous)
+                    .fill(BrutalTheme.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: BrutalTheme.cardCornerRadius, style: .continuous)
+                    .stroke(BrutalTheme.border, lineWidth: BrutalTheme.borderWidth)
+            )
+    }
+
+    private var colorThemePanel: some View {
+        settingsPanel {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Color Theme")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(BrutalTheme.textPrimary)
+                        Text("Choose the color system used across surfaces, controls, charts, and heatmaps.")
+                            .font(BrutalTheme.copyFont)
+                            .foregroundColor(BrutalTheme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(width: 250, alignment: .leading)
+
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 118), spacing: 12)], spacing: 12) {
+                        ForEach(ThemePreset.allCases) { preset in
+                            compactThemeTile(preset)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func compactThemeTile(_ preset: ThemePreset) -> some View {
+        let isSelected = themePreset == preset
+        let previewColors = BrutalTheme.previewColors(for: preset)
+
+        return Button {
+            withAnimation(.easeInOut(duration: 0.15)) {
+                themePresetRaw = preset.rawValue
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(preset.displayName)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(BrutalTheme.textPrimary)
+                    .lineLimit(1)
+
+                HStack(spacing: 4) {
+                    ForEach(previewColors.indices, id: \.self) { index in
+                        Circle()
+                            .fill(previewColors[index])
+                            .frame(width: 11, height: 11)
+                            .overlay(Circle().stroke(BrutalTheme.borderStrong.opacity(0.55), lineWidth: 1))
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                    .fill(isSelected ? BrutalTheme.accentMuted : BrutalTheme.surfaceAlt.opacity(0.62))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                    .stroke(isSelected ? BrutalTheme.accent : BrutalTheme.border, lineWidth: isSelected ? 1.5 : 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Use \(preset.displayName) theme")
+    }
+
+    private var appMenuBarPanel: some View {
+        settingsPanel {
+            VStack(alignment: .leading, spacing: 0) {
+                settingsSectionHeading("App & Menu Bar", subtitle: nil)
+                    .padding(.bottom, 10)
+
+                settingsControlRow(title: "App Name Display", subtitle: "Choose how app names appear throughout time.md.") {
+                    Picker("App Name Display", selection: $appNameDisplayModeRaw) {
+                        ForEach(AppNameDisplayMode.allCases) { mode in
+                            Text(displayTitle(for: mode)).tag(mode.rawValue)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 150)
+                }
+
+                settingsDivider
+
+                settingsControlRow(title: "Menu Bar Clock + Time", subtitle: "Choose what appears in the menu bar.") {
+                    Picker("Menu Bar Style", selection: $menuBarStyleRaw) {
+                        ForEach(MenuBarStyle.allCases) { style in
+                            Text(style.title).tag(style.rawValue)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 150)
+                    .disabled(!visibilityMode.showsMenuBar)
+                }
+            }
+        }
+    }
+
+    private var insightTickerPanel: some View {
+        settingsPanel {
+            VStack(alignment: .leading, spacing: 0) {
+                settingsSectionHeading("Insight Ticker", subtitle: "Control how the insight bar scrolls on the Overview screen.")
+                    .padding(.bottom, 12)
+
+                settingsToggleRow(
+                    title: "Auto-scroll",
+                    subtitle: "Continuously scroll insights",
+                    isOn: $insightTickerAutoScroll
+                )
+
+                settingsDivider
+
+                settingsToggleRow(
+                    title: "Pause on Hover",
+                    subtitle: "Pause auto-scroll when hovering",
+                    isOn: $insightTickerPauseOnHover
+                )
+                .disabled(!insightTickerAutoScroll)
+                .opacity(insightTickerAutoScroll ? 1 : 0.55)
+            }
+        }
+    }
+
+    private var visibilityListPanel: some View {
+        settingsPanel {
+            VStack(alignment: .leading, spacing: 0) {
+                settingsSectionHeading("Visibility", subtitle: "Choose where time.md appears in macOS.")
+                    .padding(.bottom, 10)
+
+                ForEach(AppVisibilityMode.allCases) { mode in
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.15)) {
+                            visibilityModeRaw = mode.rawValue
+                        }
+                    } label: {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(mode.title)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(BrutalTheme.textPrimary)
+                                Text(mode.summary)
+                                    .font(BrutalTheme.captionMono)
+                                    .foregroundColor(BrutalTheme.textTertiary)
+                            }
+
+                            Spacer(minLength: 0)
+
+                            Image(systemName: visibilityMode == mode ? "checkmark.circle.fill" : "circle")
+                                .font(.system(size: 17, weight: .medium))
+                                .foregroundColor(visibilityMode == mode ? BrutalTheme.accent : BrutalTheme.borderStrong)
+                        }
+                        .contentShape(Rectangle())
+                        .padding(.vertical, 11)
+                    }
+                    .buttonStyle(.plain)
+
+                    if mode != AppVisibilityMode.allCases.last {
+                        settingsDivider
+                    }
+                }
+            }
+        }
+    }
+
+    private var statusPanel: some View {
+        settingsPanel {
+            VStack(alignment: .leading, spacing: 0) {
+                settingsSectionHeading("Status", subtitle: "Quick system and integration status.")
+                    .padding(.bottom, 10)
+
+                statusNavigationRow(
+                    icon: "globe",
+                    title: "Browsers",
+                    subtitle: browserSummaryText,
+                    value: browserStatusValue,
+                    color: BrutalTheme.positive,
+                    destination: .webBrowsers
+                )
+
+                settingsDivider
+
+                statusNavigationRow(
+                    icon: "arrow.triangle.2.circlepath",
+                    title: "Data Refresh",
+                    subtitle: "Next refresh uses the selected cadence",
+                    value: "Every \(dataSourceRefreshInterval.title)",
+                    color: BrutalTheme.positive,
+                    destination: .dataRefresh
+                )
+
+                settingsDivider
+
+                statusNavigationRow(
+                    icon: "terminal",
+                    title: "CLI Access",
+                    subtitle: cliStatusSubtitle,
+                    value: cliStatusBadge,
+                    color: cliStatusColor,
+                    destination: .cliAccess
+                )
+
+                settingsDivider
+
+                statusNavigationRow(
+                    icon: "point.3.connected.trianglepath.dotted",
+                    title: "Telemetry",
+                    subtitle: "Usage and error data collection",
+                    value: herdrTelemetryEnabled ? "Enabled" : "Disabled",
+                    color: herdrTelemetryEnabled ? BrutalTheme.positive : BrutalTheme.warning,
+                    destination: .herdrTelemetry
+                )
+
+                settingsDivider
+
+                statusNavigationRow(
+                    icon: "lock",
+                    title: "License",
+                    subtitle: activationStore.entitlementDetail,
+                    value: activationStore.entitlementTitle,
+                    color: activationStore.isUnlockedForLaunch ? BrutalTheme.positive : BrutalTheme.warning,
+                    destination: .licenseTrial
+                )
+            }
+        }
+    }
+
+    private var advancedSettingsPanel: some View {
+        settingsPanel {
+            VStack(alignment: .leading, spacing: 0) {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        showAdvancedSettings.toggle()
+                    }
+                } label: {
+                    HStack(alignment: .center, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Advanced")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(BrutalTheme.textPrimary)
+                            Text("Adjust advanced behavior and integrations.")
+                                .font(BrutalTheme.copyFont)
+                                .foregroundColor(BrutalTheme.textSecondary)
+                        }
+
+                        Spacer(minLength: 0)
+
+                        Text(showAdvancedSettings ? "Hide Advanced" : "Show Advanced")
+                            .font(BrutalTheme.labelFont)
+                            .foregroundColor(BrutalTheme.textSecondary)
+                        Image(systemName: showAdvancedSettings ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(BrutalTheme.textSecondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                if showAdvancedSettings {
+                    VStack(alignment: .leading, spacing: 12) {
+                        settingsDivider
+                        deviceInfoSection
+                    }
+                    .padding(.top, 10)
+                }
+            }
+        }
+    }
+
+    private var settingsRestartNotice: some View {
+        HStack(spacing: 12) {
+            Text("Some changes may require a restart to take effect.")
+                .font(BrutalTheme.captionMono)
+                .foregroundColor(BrutalTheme.textSecondary)
+            Spacer(minLength: 0)
+            Button("Restart time.md…") {
+                restartTimeMd()
+            }
+            .buttonStyle(.bordered)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(
+            RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                .fill(BrutalTheme.warningMuted.opacity(0.42))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                .stroke(BrutalTheme.warning.opacity(0.35), lineWidth: 1)
+        )
+    }
+
+    private var settingsDetailFooter: some View {
+        Text(appVersionString)
+            .font(BrutalTheme.captionMono)
+            .foregroundColor(BrutalTheme.textTertiary)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.top, 2)
+    }
+
+    private func settingsSectionHeading(_ title: String, subtitle: String?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(BrutalTheme.textPrimary)
+            if let subtitle {
+                Text(subtitle)
+                    .font(BrutalTheme.copyFont)
+                    .foregroundColor(BrutalTheme.textSecondary)
+            }
+        }
+    }
+
+    private func settingsControlRow<Accessory: View>(title: String, subtitle: String, @ViewBuilder accessory: () -> Accessory) -> some View {
+        HStack(alignment: .center, spacing: 16) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(BrutalTheme.textPrimary)
+                Text(subtitle)
+                    .font(BrutalTheme.captionMono)
+                    .foregroundColor(BrutalTheme.textTertiary)
+            }
+
+            Spacer(minLength: 16)
+            accessory()
+        }
+        .padding(.vertical, 11)
+    }
+
+    private func settingsToggleRow(title: String, subtitle: String, isOn: Binding<Bool>) -> some View {
+        HStack(alignment: .center, spacing: 16) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(BrutalTheme.textPrimary)
+                Text(subtitle)
+                    .font(BrutalTheme.captionMono)
+                    .foregroundColor(BrutalTheme.textTertiary)
+            }
+
+            Spacer(minLength: 16)
+
+            Toggle("", isOn: isOn)
+                .toggleStyle(.switch)
+                .tint(BrutalTheme.accent)
+                .labelsHidden()
+        }
+        .padding(.vertical, 11)
+    }
+
+    private var settingsDivider: some View {
+        Rectangle()
+            .fill(BrutalTheme.border)
+            .frame(height: 1)
+    }
+
+    private func statusNavigationRow(icon: String, title: String, subtitle: String, value: String, color: Color, destination: SettingsPane) -> some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.15)) {
+                selectedSettingsPane = destination
+            }
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(BrutalTheme.textSecondary)
+                    .frame(width: 26)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(BrutalTheme.textPrimary)
+                    Text(subtitle)
+                        .font(BrutalTheme.captionMono)
+                        .foregroundColor(BrutalTheme.textTertiary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 16)
+
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(color)
+                        .frame(width: 7, height: 7)
+                    Text(value)
+                        .font(BrutalTheme.labelFont)
+                        .foregroundColor(BrutalTheme.textSecondary)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                }
+            }
+            .contentShape(Rectangle())
+            .padding(.vertical, 11)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var webHistoryArchivePanel: some View {
+        settingsPanel {
+            VStack(alignment: .leading, spacing: 12) {
+                settingsSectionHeading("Web History", subtitle: "Archive browser visits in time.md’s local database.")
+
+                settingsToggleRow(
+                    title: "Persist Web History Locally",
+                    subtitle: "Keep Web History available after a browser clears its own history.",
+                    isOn: Binding(
+                        get: { browserSettings.webHistoryPersistenceEnabled },
+                        set: { enabled in
+                            browserSettings.setWebHistoryPersistenceEnabled(enabled)
+                            refreshBrowserAvailability()
+                        }
+                    )
+                )
+
+                HStack(spacing: 10) {
+                    Button(role: .destructive) {
+                        webHistoryArchiveDeleteConfirmation = true
+                    } label: {
+                        Label(isDeletingWebHistoryArchive ? "Deleting…" : "Delete Persisted Web History", systemImage: "trash")
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(isDeletingWebHistoryArchive)
+
+                    if let webHistoryArchiveStatus {
+                        Text(webHistoryArchiveStatus)
+                            .font(BrutalTheme.captionMono)
+                            .foregroundColor(BrutalTheme.textTertiary)
+                    }
+                }
+
+                Text("Stored only at ~/Library/Application Support/time.md/screentime.db.")
+                    .font(BrutalTheme.captionMono)
+                    .foregroundColor(BrutalTheme.textTertiary)
+            }
+        }
+    }
+
+    private var blockingSettingsPanel: some View {
+        settingsPanel {
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: "hand.raised")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundColor(BrutalTheme.textSecondary)
+                    .frame(width: 32)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Blocking Rules Live in the Blocking View")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(BrutalTheme.textPrimary)
+                    Text("Use the dedicated Blocking section to manage app and domain rules, recovery, and helper diagnostics.")
+                        .font(BrutalTheme.copyFont)
+                        .foregroundColor(BrutalTheme.textSecondary)
+                }
+
+                Spacer(minLength: 0)
+
+                Button("Open Blocking") {
+                    navigation.selectedDestination = .blocking
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+    }
+
+    private var integrationsPanel: some View {
+        settingsPanel {
+            VStack(alignment: .leading, spacing: 0) {
+                settingsSectionHeading("Integrations", subtitle: "Local services time.md can read from or expose data to.")
+                    .padding(.bottom, 10)
+
+                statusNavigationRow(icon: "globe", title: "Browsers", subtitle: browserSummaryText, value: browserStatusValue, color: BrutalTheme.positive, destination: .webBrowsers)
+                settingsDivider
+                statusNavigationRow(icon: "terminal", title: "CLI", subtitle: cliStatusSubtitle, value: cliStatusBadge, color: cliStatusColor, destination: .cliAccess)
+                settingsDivider
+                statusNavigationRow(icon: "point.3.connected.trianglepath.dotted", title: "Herd", subtitle: "Coding telemetry import", value: herdrTelemetryEnabled ? "Enabled" : "Disabled", color: herdrTelemetryEnabled ? BrutalTheme.positive : BrutalTheme.warning, destination: .herdrTelemetry)
+            }
+        }
+    }
+
+    private var browserSummaryText: String {
+        let installedCount = browserStatusRows.filter { $0.isInstalled }.count
+        let enabledCount = browserStatusRows.filter { $0.isInstalled && $0.isEnabled }.count
+        return "\(enabledCount) of \(installedCount) installed browser\(installedCount == 1 ? "" : "s") enabled for tracking"
+    }
+
+    private var browserStatusValue: String {
+        let enabledCount = browserStatusRows.filter { $0.isInstalled && $0.isEnabled }.count
+        return "\(enabledCount) enabled"
+    }
+
+    private var cliStatusSubtitle: String {
+        switch cliInstallStatus {
+        case .installed: return "Command line tools are installed"
+        case .notInstalled: return "Install timemd for Terminal and agents"
+        case .missingBinary: return "Bundled command line tool is missing"
+        case .conflict: return "A different timemd binary is on disk"
+        }
+    }
+
+    private var cliStatusBadge: String {
+        switch cliInstallStatus {
+        case .installed: return "Available"
+        case .notInstalled: return "Not Installed"
+        case .missingBinary: return "Missing"
+        case .conflict: return "Conflict"
+        }
+    }
+
+    private var appVersionString: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1234"
+        return "time.md \(version) (Build \(build))"
+    }
+
+    private func displayTitle(for mode: AppNameDisplayMode) -> String {
+        switch mode {
+        case .short: return "Short Name"
+        case .full: return "Bundle Identifier"
+        }
+    }
+
+    private func resetSettingsDefaults() {
+        themePresetRaw = ThemePreset.timeMd.rawValue
+        appNameDisplayModeRaw = AppNameDisplayMode.short.rawValue
+        insightTickerAutoScroll = true
+        insightTickerPauseOnHover = true
+        visibilityModeRaw = AppVisibilityMode.dockAndMenuBar.rawValue
+        menuBarStyleRaw = MenuBarStyle.clockAndTime.rawValue
+        dataSourceRefreshIntervalRaw = DataSourceRefreshInterval.defaultValue.rawValue
+    }
+
+    private func restartTimeMd() {
+        let bundlePath = Bundle.main.bundlePath.replacingOccurrences(of: "'", with: "'\\''")
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", "sleep 0.5; /usr/bin/open '\(bundlePath)'"]
+        try? process.run()
+        NSApplication.shared.terminate(nil)
     }
 
     @ViewBuilder

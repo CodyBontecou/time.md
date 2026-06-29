@@ -34,7 +34,10 @@ final class LicenseActivationStore {
     }
 
     var isPaidActivated: Bool {
-        metadata?.isActive == true
+        #if DEBUG
+        if Self.isDebugBypassEnabled { return true }
+        #endif
+        return metadata?.isActive == true
     }
 
     var isTrialActive: Bool {
@@ -42,18 +45,30 @@ final class LicenseActivationStore {
     }
 
     var isUnlockedForLaunch: Bool {
-        isPaidActivated || isTrialActive
+        #if DEBUG
+        if Self.isDebugBypassEnabled { return true }
+        #endif
+        return isPaidActivated || isTrialActive
     }
 
     var hasSavedEntitlement: Bool {
-        metadata != nil || trialMetadata != nil
+        #if DEBUG
+        if Self.isDebugBypassEnabled { return true }
+        #endif
+        return metadata != nil || trialMetadata != nil
     }
 
     var activationKeyPreview: String {
-        metadata?.activationKeyPreview ?? "Not activated"
+        #if DEBUG
+        if Self.isDebugBypassEnabled { return "DEBUG" }
+        #endif
+        return metadata?.activationKeyPreview ?? "Not activated"
     }
 
     var entitlementTitle: String {
+        #if DEBUG
+        if Self.isDebugBypassEnabled { return "Debug activated" }
+        #endif
         if isPaidActivated { return "Activated" }
         if trialMetadata?.isConverted == true { return "Paid via trial" }
         if isTrialActive { return "Free trial active" }
@@ -61,6 +76,12 @@ final class LicenseActivationStore {
     }
 
     var entitlementDetail: String {
+        #if DEBUG
+        if Self.isDebugBypassEnabled {
+            return "Debug activation bypass enabled. Release builds ignore TIMEMD_ACTIVATION_BYPASS."
+        }
+        #endif
+
         if isPaidActivated {
             return "Key: \(activationKeyPreview) • Last verified: \(lastValidatedDescription)"
         }
@@ -91,7 +112,7 @@ final class LicenseActivationStore {
         didPrepareForLaunch = true
 
         #if DEBUG
-        if ProcessInfo.processInfo.environment["TIMEMD_ACTIVATION_BYPASS"] == "1" {
+        if Self.isDebugBypassEnabled {
             enableDebugBypass()
             return
         }
@@ -428,6 +449,10 @@ final class LicenseActivationStore {
     }
 
     #if DEBUG
+    private static var isDebugBypassEnabled: Bool {
+        ProcessInfo.processInfo.environment["TIMEMD_ACTIVATION_BYPASS"] == "1"
+    }
+
     private func enableDebugBypass() {
         let now = nowProvider()
         metadata = LicenseActivationMetadata(

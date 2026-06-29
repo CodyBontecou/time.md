@@ -326,17 +326,6 @@
 	margin: 8px 0;
 }
 
-.timemd-embed-bare .timemd-card,
-.timemd-embed-bare .timemd-stat,
-.timemd-embed-bare .timemd-stat-card,
-.timemd-embed-bare .timemd-projects-card,
-.timemd-embed-bare .timemd-history-stat,
-.timemd-embed-bare .timemd-reports-stat {
-	background: none;
-	border: none;
-	padding: 0;
-}
-
 .timemd-embed-bare .timemd-projects-donut-wrap {
 	padding: 0;
 }
@@ -1753,17 +1742,22 @@
 }
 
 .timemd-sankey-link {
-	stroke-opacity: 0.34;
+	stroke-opacity: var(--timemd-sankey-link-opacity, 0.34);
 	transition: stroke-opacity 120ms ease;
-	mix-blend-mode: multiply;
+	mix-blend-mode: var(--timemd-sankey-link-blend-mode, multiply);
 }
 
 .theme-dark .timemd-sankey-link {
-	mix-blend-mode: screen;
+	stroke-opacity: var(--timemd-sankey-link-opacity, 0.56);
+	mix-blend-mode: var(--timemd-sankey-link-blend-mode, normal);
 }
 
 .timemd-sankey-link:hover {
-	stroke-opacity: 0.64;
+	stroke-opacity: var(--timemd-sankey-link-hover-opacity, 0.64);
+}
+
+.theme-dark .timemd-sankey-link:hover {
+	stroke-opacity: var(--timemd-sankey-link-hover-opacity, 0.78);
 }
 
 .timemd-sankey-node {

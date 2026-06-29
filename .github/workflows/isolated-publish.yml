@@ -85,10 +85,12 @@ jobs:
           VERSION="${{ steps.meta.outputs.version }}"
           npx wrangler@4 r2 object put "time-md-releases/time.md-v${VERSION}-macOS.zip" \
             --file "$ZIP" \
-            --content-type application/zip
+            --content-type application/zip \
+            --remote
           npx wrangler@4 r2 object put "time-md-releases/time.md-latest-macOS.zip" \
             --file "$ZIP" \
-            --content-type application/zip
+            --content-type application/zip \
+            --remote
 
       - name: Publish legacy app metadata
         if: ${{ vars.ISOLATED_PUBLISH_ENABLED == 'true' }}

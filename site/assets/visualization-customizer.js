@@ -7,7 +7,8 @@
   var state = {
     visualization: "overview",
     colorScheme: "theme",
-    dataFilter: "Core"
+    dataFilter: "Core",
+    params: {}
   };
 
   var visualizations = [
@@ -125,7 +126,7 @@
     "fragmentation-scatter": doc("Daily active time vs context-switch intensity scatter plot.", "trend, sessions, and context_switches sections.", []),
     "day-archetypes": doc("Heuristic day classification table.", "trend, sessions, and context_switches sections.", [option("limit", "number", "14", "Maximum days rendered.")]),
     projects: doc("Project-style summary based on categorized time.", "categories, sessions, and trend sections.", [option("limit", "number", "renderer default", "Limits project/category rows.")]),
-    distribution: doc("Category distribution with optional stats, legend, and labels.", "categories section.", [option("stats", "true or false", "false", "Shows summary numbers."), option("legend", "true or false", "false", "Shows category legend."), option("label", "true or false", "false", "Shows labels around the chart.")]),
+    distribution: doc("Category distribution with optional stats, legend, and labels.", "categories section.", [option("stats", "true or false", "true", "Shows summary numbers."), option("legend", "true or false", "true", "Shows category legend."), option("label", "true or false", "true", "Shows the distribution label above the chart.")]),
     "web-history-timeline": doc("Recent browser visits timeline.", "browsing_history section.", [option("tab", "timeline, domains, activity", "timeline", "Selects the web history tab."), option("browser", "browser name", "All", "Filters to one browser.")]),
     "web-history-domains": doc("Top domains by visit count and duration.", "top_domains and browsing_history sections.", [option("limit", "number", "all", "Limits domain rows.")]),
     "web-history-activity": doc("Browser activity patterns over time.", "browsing_history section.", []),
@@ -141,12 +142,36 @@
     "input-activity": doc("Combined input event activity view.", "input_raw_keystrokes and input_raw_mouse_events sections.", [])
   };
 
+  var parameterEditors = {
+    metric: param("metric", "Metric", "select", "Choose which stat value to render.", { options: ["total_time", "top_app", "apps_count", "days", "peak_day"] }),
+    title: param("title", "Title", "text", "Optional heading shown above the embed."),
+    sections: param("sections", "Overview sections", "checklist", "Pick which overview panels to include.", { options: ["stats", "trend", "heatmap", "apps"], defaultValue: ["stats", "trend", "heatmap", "apps"] }),
+    days: param("days", "Days", "number", "Restrict trend-based charts to the latest N days.", { min: 1, max: 365, step: 1, placeholder: "all" }),
+    date: param("date", "Date", "text", "Filter overview data to today, yesterday, or YYYY-MM-DD.", { placeholder: "today, yesterday, or 2026-06-29" }),
+    limit: param("limit", "Limit", "number", "Maximum rows, lanes, nodes, or sessions shown.", { min: 1, max: 100, step: 1 }),
+    height: param("height", "Height", "number", "Chart canvas height in pixels.", { min: 160, max: 900, step: 20 }),
+    tab: param("tab", "Web history tab", "select", "Choose the browser-history view.", { options: ["timeline", "domains", "activity"] }),
+    browser: param("browser", "Browser filter", "text", "Optional browser name to isolate, such as Safari or Arc.", { placeholder: "All browsers" }),
+    groupBy: param("groupBy", "Group by", "select", "Report grouping used in the rendered table and export copy.", { options: ["app", "category", "day"] }),
+    format: param("format", "Export format", "select", "Format shown by the report export preview.", { options: ["csv", "json", "markdown"] }),
+    stats: param("stats", "Show stats", "boolean", "Toggle the distribution stats card."),
+    legend: param("legend", "Show legend", "boolean", "Toggle the distribution category legend."),
+    label: param("label", "Show label", "boolean", "Toggle the distribution label above the donut."),
+    bare: param("bare", "Bare embed", "boolean", "Remove wrapper background, border, and padding.", { defaultValue: false })
+  };
+
+  var parameterOrder = ["metric", "title", "sections", "days", "date", "limit", "height", "tab", "browser", "groupBy", "format", "stats", "legend", "label", "bare"];
+
   function viz(id, label, category, description, tags, config) {
     return { id: id, label: label, category: category, renderer: "html", description: description, tags: tags, config: config };
   }
 
   function option(name, values, defaultValue, description) {
     return { name: name, values: values, defaultValue: defaultValue, description: description };
+  }
+
+  function param(name, label, type, description, options) {
+    return Object.assign({ name: name, label: label, type: type, description: description }, options || {});
   }
 
   function doc(summary, data, options) {
@@ -335,6 +360,7 @@
       var saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
       if (saved && typeof saved === "object") Object.assign(state, saved);
     } catch (_error) {}
+    if (!state.params || typeof state.params !== "object") state.params = {};
     readRouteState();
   }
 
@@ -394,11 +420,171 @@
     });
   }
 
+  function editableParamNames(vizItem) {
+    var docs = visualizationDocs[vizItem.id] || doc(vizItem.description, "The selected time.md export sections.", []);
+    var names = [];
+    Object.keys(vizItem.config || {}).forEach(function (key) {
+      if (key !== "view" && key !== "colorScheme" && parameterEditors[key]) names.push(key);
+    });
+    (docs.options || []).forEach(function (opt) {
+      if (parameterEditors[opt.name]) names.push(opt.name);
+    });
+    if (vizItem.config.view === "overview") names.push("date");
+    names.push("title", "bare");
+    return parameterOrder.filter(function (key) { return names.includes(key); }).filter(function (key, index, arr) { return arr.indexOf(key) === index; });
+  }
+
+  function getParamOverrides(vizId) {
+    if (!state.params || typeof state.params !== "object") state.params = {};
+    if (!state.params[vizId] || typeof state.params[vizId] !== "object") state.params[vizId] = {};
+    return state.params[vizId];
+  }
+
+  function isEmptyConfigValue(value) {
+    return value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
+  }
+
+  function serializeConfigValue(value) {
+    if (Array.isArray(value)) return value.join(", ");
+    return String(value);
+  }
+
+  function currentConfig(vizItem) {
+    var config = Object.assign({}, vizItem.config);
+    var overrides = (state.params && state.params[vizItem.id]) || {};
+    Object.keys(overrides).forEach(function (key) {
+      var value = overrides[key];
+      if (isEmptyConfigValue(value)) delete config[key];
+      else config[key] = value;
+    });
+    return config;
+  }
+
+  function currentParamValue(vizItem, key) {
+    var config = currentConfig(vizItem);
+    if (config[key] !== undefined) return config[key];
+    if (parameterEditors[key] && parameterEditors[key].defaultValue !== undefined) return parameterEditors[key].defaultValue;
+    return "";
+  }
+
+  function updateParam(vizItem, key, value) {
+    getParamOverrides(vizItem.id)[key] = value;
+    render();
+  }
+
+  function resetParams(vizItem) {
+    if (state.params) delete state.params[vizItem.id];
+    render();
+  }
+
   function configToBlock(config) {
-    var preferred = ["view", "metric", "title", "sections", "days", "date", "limit", "height", "tab", "browser", "groupBy", "format", "stats", "legend", "label", "bare"];
-    var keys = preferred.filter(function (key) { return config[key] !== undefined; });
-    Object.keys(config).forEach(function (key) { if (!keys.includes(key)) keys.push(key); });
-    return "```timemd\n" + keys.map(function (key) { return key + ": " + config[key]; }).join("\n") + "\n```";
+    var preferred = ["view", "metric", "title", "sections", "days", "date", "limit", "height", "tab", "browser", "groupBy", "format", "stats", "legend", "label", "bare", "colorScheme"];
+    var keys = preferred.filter(function (key) { return !isEmptyConfigValue(config[key]); });
+    Object.keys(config).forEach(function (key) { if (!keys.includes(key) && !isEmptyConfigValue(config[key])) keys.push(key); });
+    return "```timemd\n" + keys.map(function (key) { return key + ": " + serializeConfigValue(config[key]); }).join("\n") + "\n```";
+  }
+
+  function normalizeChecklistValue(value, editor) {
+    if (Array.isArray(value)) return value;
+    if (typeof value === "string" && value.trim()) return value.split(",").map(function (item) { return item.trim(); }).filter(Boolean);
+    return (editor.defaultValue || []).slice();
+  }
+
+  function renderParameterControl(vizItem, grid, editor) {
+    if (editor.type === "boolean") {
+      var toggle = document.createElement("label");
+      toggle.className = "parameter-toggle";
+      var checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = Boolean(currentParamValue(vizItem, editor.name));
+      checkbox.addEventListener("change", function () { updateParam(vizItem, editor.name, checkbox.checked); });
+      toggle.appendChild(checkbox);
+      toggle.insertAdjacentHTML("beforeend", '<span><strong>' + escapeHtml(editor.label) + '</strong><small>' + escapeHtml(editor.description) + '</small></span>');
+      grid.appendChild(toggle);
+      return;
+    }
+
+    if (editor.type === "checklist") {
+      var fieldset = document.createElement("fieldset");
+      fieldset.className = "parameter-field parameter-checklist";
+      fieldset.innerHTML = '<legend>' + escapeHtml(editor.label) + '</legend><p>' + escapeHtml(editor.description) + '</p>';
+      var selected = normalizeChecklistValue(currentParamValue(vizItem, editor.name), editor);
+      var choices = document.createElement("div");
+      choices.className = "parameter-checklist-options";
+      (editor.options || []).forEach(function (choice) {
+        var item = document.createElement("label");
+        item.className = "parameter-check";
+        var input = document.createElement("input");
+        input.type = "checkbox";
+        input.value = choice;
+        input.checked = selected.includes(choice);
+        input.addEventListener("change", function () {
+          var next = Array.from(choices.querySelectorAll("input:checked")).map(function (el) { return el.value; });
+          updateParam(vizItem, editor.name, next);
+        });
+        item.appendChild(input);
+        item.appendChild(document.createTextNode(choice));
+        choices.appendChild(item);
+      });
+      fieldset.appendChild(choices);
+      grid.appendChild(fieldset);
+      return;
+    }
+
+    var label = document.createElement("label");
+    label.className = "parameter-field";
+    label.innerHTML = '<span>' + escapeHtml(editor.label) + '</span><small>' + escapeHtml(editor.description) + '</small>';
+    var control;
+    if (editor.type === "select") {
+      control = document.createElement("select");
+      (editor.options || []).forEach(function (choice) {
+        var optionEl = document.createElement("option");
+        optionEl.value = choice;
+        optionEl.textContent = choice;
+        control.appendChild(optionEl);
+      });
+      control.value = currentParamValue(vizItem, editor.name);
+      control.addEventListener("change", function () { updateParam(vizItem, editor.name, control.value); });
+    } else {
+      control = document.createElement("input");
+      control.type = editor.type === "number" ? "number" : "text";
+      if (editor.placeholder) control.placeholder = editor.placeholder;
+      if (editor.min !== undefined) control.min = editor.min;
+      if (editor.max !== undefined) control.max = editor.max;
+      if (editor.step !== undefined) control.step = editor.step;
+      control.value = currentParamValue(vizItem, editor.name);
+      control.addEventListener("change", function () {
+        var value = control.value;
+        if (editor.type === "number") value = value === "" ? "" : Number(value);
+        updateParam(vizItem, editor.name, value);
+      });
+    }
+    label.appendChild(control);
+    grid.appendChild(label);
+  }
+
+  function renderParamEditor(vizItem) {
+    if (!app.params) return;
+    var names = editableParamNames(vizItem);
+    app.params.innerHTML = "";
+    app.params.hidden = names.length === 0;
+    if (names.length === 0) return;
+
+    var header = document.createElement("div");
+    header.className = "parameter-panel-header";
+    header.innerHTML = '<div><span class="eyebrow">Live parameters</span><h3>Edit this visualization</h3><p>Change the supported timemd block parameters and the preview plus generated code update together.</p></div>';
+    var reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "button button-secondary parameter-reset";
+    reset.textContent = "Reset";
+    reset.addEventListener("click", function () { resetParams(vizItem); });
+    header.appendChild(reset);
+    app.params.appendChild(header);
+
+    var grid = document.createElement("div");
+    grid.className = "parameter-grid";
+    names.forEach(function (name) { renderParameterControl(vizItem, grid, parameterEditors[name]); });
+    app.params.appendChild(grid);
   }
 
   function renderDocs(vizItem) {
@@ -446,7 +632,8 @@
     app.currentTitle.textContent = vizItem.label;
     app.currentDescription.textContent = vizItem.description;
     app.codeLabel.textContent = vizItem.id;
-    var renderConfig = Object.assign({}, vizItem.config, { colorScheme: state.colorScheme });
+    renderParamEditor(vizItem);
+    var renderConfig = Object.assign({}, currentConfig(vizItem), { colorScheme: state.colorScheme });
     app.code.textContent = configToBlock(renderConfig);
     app.html.hidden = false;
     app.html.innerHTML = "";
@@ -490,6 +677,7 @@
       canvas: document.querySelector("[data-viz-canvas]"),
       html: document.querySelector("[data-viz-html]"),
       error: document.querySelector("[data-render-error]"),
+      params: document.querySelector("[data-viz-params]"),
       docs: document.querySelector("[data-viz-docs]"),
       code: document.querySelector("[data-viz-code]"),
       codeLabel: document.querySelector("[data-code-label]"),

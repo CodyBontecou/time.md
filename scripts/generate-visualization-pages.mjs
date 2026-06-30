@@ -82,11 +82,11 @@ function pageTitle(viz) {
 }
 
 function pageDescription(viz, dataFilter, colorScheme) {
-  const paletteDescription = colorScheme === "theme" ? "current site palette" : `${colorSchemeLabels[colorScheme] || colorScheme} palette`;
-  return `${viz.description} Copy the Obsidian timemd block and share this exact ${categoryLabels[dataFilter] || dataFilter} preview with the ${paletteDescription}.`;
+  const paletteDescription = colorScheme === "theme" ? "current palette" : `the ${colorSchemeLabels[colorScheme] || colorScheme} palette`;
+  return `${viz.description} Copy the Obsidian timemd block and share this exact ${categoryLabels[dataFilter] || dataFilter} preview with ${paletteDescription}.`;
 }
 
-function replaceHead(template, viz, dataFilter, colorScheme) {
+function replaceHead(template, viz, dataFilter, colorScheme, ogImageUrl) {
   const url = `${siteOrigin}${pagePath(viz, dataFilter, colorScheme)}`;
   const title = pageTitle(viz);
   const description = pageDescription(viz, dataFilter, colorScheme);
@@ -109,10 +109,10 @@ function replaceHead(template, viz, dataFilter, colorScheme) {
     .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${escapeHtml(title)}">`)
     .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${escapeHtml(description)}">`)
     .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${escapeHtml(url)}">`)
-    .replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${escapeHtml(iconUrl)}">`)
+    .replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${escapeHtml(ogImageUrl)}">`)
     .replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${escapeHtml(title)}">`)
     .replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${escapeHtml(description)}">`)
-    .replace(/<meta name="twitter:image" content="[^"]*">/, `<meta name="twitter:image" content="${escapeHtml(iconUrl)}">`)
+    .replace(/<meta name="twitter:image" content="[^"]*">/, `<meta name="twitter:image" content="${escapeHtml(ogImageUrl)}">`)
     .replace(/<span class="eyebrow" data-current-category>[\s\S]*?<\/span>/, `<span class="eyebrow" data-current-category>${escapeHtml(categoryLabels[viz.category] || viz.category)}</span>`)
     .replace(/<h1 data-current-title>[\s\S]*?<\/h1>/, `<h1 data-current-title>${escapeHtml(viz.label)}</h1>`)
     .replace(/<p data-current-description>[\s\S]*?<\/p>/, `<p data-current-description>${escapeHtml(viz.description)}</p>`)
@@ -128,6 +128,16 @@ async function removeGeneratedPages() {
   const generatedRoots = new Set(Object.values(dataFilterSlugs));
   const entries = await fs.readdir(visualizationsRoot, { withFileTypes: true });
   await Promise.all(entries.filter((entry) => entry.isDirectory() && generatedRoots.has(entry.name)).map((entry) => fs.rm(path.join(visualizationsRoot, entry.name), { recursive: true, force: true })));
+}
+
+async function visualizationOgImageUrl(viz, colorScheme, theme = "dark") {
+  const relativePath = `/assets/visualization-og/${viz.id}/${colorSchemeSlugs[colorScheme]}-${theme}-theme.png`;
+  try {
+    await fs.access(path.join(siteRoot, relativePath));
+    return `${siteOrigin}${relativePath}`;
+  } catch {
+    return iconUrl;
+  }
 }
 
 async function updateSitemap(visualizations) {
@@ -155,7 +165,8 @@ for (const viz of visualizations) {
       const route = pagePath(viz, dataFilter, colorScheme);
       const dir = path.join(siteRoot, route);
       await fs.mkdir(dir, { recursive: true });
-      await fs.writeFile(path.join(dir, "index.html"), replaceHead(template, viz, dataFilter, colorScheme));
+      const ogImageUrl = await visualizationOgImageUrl(viz, colorScheme);
+      await fs.writeFile(path.join(dir, "index.html"), replaceHead(template, viz, dataFilter, colorScheme, ogImageUrl));
       written += 1;
     }
   }

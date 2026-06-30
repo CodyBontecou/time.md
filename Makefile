@@ -175,7 +175,7 @@ release-mac:
 	@echo "► Creating release ZIP..."
 	mkdir -p time.md-v$(VERSION)-macOS
 	cp -R build/release/time.md.app time.md-v$(VERSION)-macOS/
-	ditto -c -k --keepParent time.md-v$(VERSION)-macOS time.md-v$(VERSION)-macOS.zip
+	COPYFILE_DISABLE=1 ditto -c -k --norsrc --keepParent time.md-v$(VERSION)-macOS time.md-v$(VERSION)-macOS.zip
 	@echo ""
 	@echo "=== Release Build Complete ==="
 	@echo "ZIP: time.md-v$(VERSION)-macOS.zip"

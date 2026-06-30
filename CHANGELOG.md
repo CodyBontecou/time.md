@@ -15,6 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Expanded CLI documentation with install, SQL, data-path, and coding-agent usage guidance.
 - Bundled agent-agnostic `SKILL.md` guides inside the app at `Contents/Resources/skills` and surfaced their path in CLI Access settings.
 
+## [3.0.3] - 2026-06-30
+
+### Added
+- Added share-ready Open Graph images for visualization pages across visualizations, palettes, and dark theme variants.
+- Added visualization navigation links throughout the site.
+
+### Changed
+- Improved the visualization parameter panel, boolean controls, TimeMD embed styling, Sankey styling, and themed color handling.
+
 ## [3.0.0] - 2026-06-28
 
 ### Added
@@ -136,6 +145,7 @@ The Mac App Store sandbox prevents reading other apps' history files, so web-his
 
 | Version | Date | Highlights |
 |---------|------|------------|
+| 3.0.3 | 2026-06-30 | Visualization Open Graph images, site navigation, and visualization control refinements |
 | 3.0.0 | 2026-06-28 | timemd.app distribution, direct-license positioning, export controls |
 | 2.5.0 | 2026-05-15 | Firefox web history, live auto-export snapshots, MCP server toggle |
 | 2.2.0 | 2026-05-05 | Direct distribution; StoreKit subscriptions removed; macOS-only |
@@ -145,7 +155,8 @@ The Mac App Store sandbox prevents reading other apps' history files, so web-his
 | 1.1.0 | 2026-02-25 | iOS companion app, iCloud sync, widgets, export features |
 | 1.0.0 | 2026-02-24 | Initial release with macOS analytics |
 
-[Unreleased]: https://github.com/codybontecou/time.md/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/codybontecou/time.md/compare/v3.0.3...HEAD
+[3.0.3]: https://github.com/codybontecou/time.md/releases/tag/v3.0.3
 [3.0.0]: https://github.com/codybontecou/time.md/releases/tag/v3.0.0
 [2.5.0]: https://github.com/codybontecou/time.md/releases/tag/v2.5.0
 [2.2.0]: https://github.com/codybontecou/time.md/releases/tag/v2.2.0

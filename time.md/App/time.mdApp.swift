@@ -23,7 +23,7 @@ struct TimeMdApp: App {
     @AppStorage(AppVisibilityMode.storageKey) private var visibilityModeRaw: String = AppVisibilityMode.dockAndMenuBar.rawValue
     @AppStorage(ThemePreset.storageKey) private var themePresetRaw: String = ThemePreset.timeMd.rawValue
     @AppStorage(DataSourceRefreshInterval.storageKey) private var dataSourceRefreshIntervalRaw: String = DataSourceRefreshInterval.defaultValue.rawValue
-    @AppStorage("hasCompletedMacOnboarding") private var hasCompletedMacOnboarding: Bool = false
+    @AppStorage(MacOnboardingView.completionStorageKey) private var hasCompletedMacOnboarding: Bool = false
 
     private var themePreset: ThemePreset {
         ThemePreset.storedValue(themePresetRaw)
@@ -61,6 +61,8 @@ struct TimeMdApp: App {
                             isShowingDemo = false
                         }
                     )
+                } else if activationStore.isUnlockedForLaunch {
+                    RootSplitView(filters: filters, navigation: navigation)
                 } else if !hasCompletedMacOnboarding {
                     MacOnboardingView(
                         isPresented: .init(
@@ -69,8 +71,6 @@ struct TimeMdApp: App {
                         ),
                         onStartDemo: { isShowingDemo = true }
                     )
-                } else if activationStore.isUnlockedForLaunch {
-                    RootSplitView(filters: filters, navigation: navigation)
                 } else {
                     LicenseActivationGateView()
                 }

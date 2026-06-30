@@ -7,6 +7,8 @@ import AppKit
 
 /// First-launch onboarding for macOS — explains features, data flow, and limitations.
 struct MacOnboardingView: View {
+    static let completionStorageKey = "hasCompletedMacOnboardingWithTrialPaywall"
+
     @Environment(LicenseActivationStore.self) private var activationStore
     @Binding var isPresented: Bool
     var onStartDemo: () -> Void = {}
@@ -312,7 +314,7 @@ struct MacOnboardingView: View {
     }
 
     private func completeOnboarding() {
-        UserDefaults.standard.set(true, forKey: "hasCompletedMacOnboarding")
+        UserDefaults.standard.set(true, forKey: Self.completionStorageKey)
         withAnimation(.easeInOut(duration: 0.25)) {
             isPresented = false
         }

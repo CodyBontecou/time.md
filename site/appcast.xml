@@ -7,6 +7,30 @@
         <language>en</language>
 
         <item>
+            <title>Version 3.0.4</title>
+            <pubDate>Tue, 30 Jun 2026 15:33:45 +0000</pubDate>
+            <sparkle:version>34</sparkle:version>
+            <sparkle:shortVersionString>3.0.4</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>
+                <![CDATA[
+                    <h2>What's New in 3.0.4</h2>
+                    <h3>Onboarding</h3>
+                    <ul>
+                        <li>Fresh unauthenticated launches now show the full onboarding flow before trial or license activation</li>
+                        <li>Existing activated users continue directly into the app</li>
+                    </ul>
+                ]]>
+            </description>
+            <enclosure
+                url="https://timemd.app/api/download-version?version=3.0.4"
+                length="24948643"
+                type="application/octet-stream"
+                sparkle:edSignature="fgWr/Mr74TYS4o2hEDmb1sRx8MLK89FSO4G/YDYBYtdHotHOt2gO7sHKWERj1jCa6ohlH9LKaOaEKdAKhPjtCQ=="
+            />
+        </item>
+
+        <item>
             <title>Version 3.0.3</title>
             <pubDate>Tue, 30 Jun 2026 14:41:26 +0000</pubDate>
             <sparkle:version>33</sparkle:version>

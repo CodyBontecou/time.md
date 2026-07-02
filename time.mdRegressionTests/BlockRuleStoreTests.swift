@@ -24,7 +24,10 @@ final class BlockRuleStoreTests: XCTestCase {
     func testTargetNormalizationForDomainsAppsAndCategories() throws {
         let reddit = try BlockTarget.domain(" https://www.Reddit.com/r/swift?sort=top ")
         XCTAssertEqual(reddit.type, .domain)
-        XCTAssertEqual(reddit.value, "reddit.com")
+        XCTAssertEqual(reddit.value, "reddit.com/r/swift")
+
+        let redditRoot = try BlockTarget.domain(" https://www.Reddit.com/ ")
+        XCTAssertEqual(redditRoot.value, "reddit.com")
 
         let wildcardReddit = try BlockTarget.domain("*.Reddit.com")
         XCTAssertEqual(wildcardReddit.type, .domain)

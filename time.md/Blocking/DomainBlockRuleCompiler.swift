@@ -28,11 +28,12 @@ struct DomainBlockDesiredState: Codable, Hashable, Sendable {
 
     nonisolated init(activeBlocks: [ActiveBlock], generatedAt: Date = Date(), additionalHostnames: [String] = []) throws {
         let domains = activeBlocks.compactMap { block -> String? in
-            guard block.state.target.type == .domain else { return nil }
+            guard block.state.target.type == .domain,
+                  !block.state.target.isWebsitePathTarget else { return nil }
             if let rule = block.rule, (!rule.enabled || rule.enforcementMode != .domainNetwork) {
                 return nil
             }
-            return block.state.target.value
+            return block.state.target.websiteHost ?? block.state.target.value
         }
         try self.init(domains: domains, additionalHostnames: additionalHostnames, generatedAt: generatedAt)
     }

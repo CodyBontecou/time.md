@@ -574,7 +574,8 @@ final class WebHistoryArchiveScheduler: @unchecked Sendable {
         queue.async { [weak self] in
             guard let self else { return }
 
-            let interval = DataSourceRefreshInterval.current.seconds
+            let refreshCadence = DataSourceRefreshInterval.current
+            let interval = refreshCadence.seconds
             if let timer = self.timer {
                 guard self.scheduledInterval != interval else { return }
                 timer.cancel()
@@ -582,7 +583,7 @@ final class WebHistoryArchiveScheduler: @unchecked Sendable {
             }
 
             let timer = DispatchSource.makeTimerSource(queue: self.queue)
-            timer.schedule(deadline: .now() + 30, repeating: interval)
+            timer.schedule(deadline: .now() + 30, repeating: interval, leeway: refreshCadence.dispatchLeeway)
             timer.setEventHandler { [weak self] in
                 guard let self else { return }
                 guard WebHistoryArchiveStore.isEnabled else {

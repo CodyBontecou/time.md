@@ -452,6 +452,7 @@ final class AppBlockNoticeWindowController {
                 }
             }
         }
+        timer?.tolerance = 0.25
     }
 
     private func updateLabels(action: AppBlockEnforcementAction) {
@@ -528,6 +529,365 @@ final class AppBlockActivationWatcher: @unchecked Sendable {
             processIdentifier: running.processIdentifier
         )
         Task { _ = await enforcer.enforceIfNeeded(for: app) }
+    }
+}
+
+struct BrowserPathBlockContext: Hashable, Sendable {
+    enum ScriptKind: Sendable {
+        case safari
+        case chromium
+    }
+
+    var appName: String
+    var bundleIdentifier: String
+    var processIdentifier: Int32
+    var scriptKind: ScriptKind
+}
+
+struct BrowserPathBlockEnforcementResult: Hashable, Sendable {
+    var context: BrowserPathBlockContext
+    var matchedTarget: BlockTarget
+    var activeBlock: ActiveBlock
+    var currentURL: String
+    var redirectedAt: Date
+    var didRedirect: Bool
+    var errorDescription: String?
+}
+
+protocol BrowserURLControlling: Sendable {
+    func frontmostSupportedBrowser() async -> BrowserPathBlockContext?
+    func currentURL(in context: BrowserPathBlockContext) async throws -> String?
+    func setURL(_ url: String, in context: BrowserPathBlockContext) async throws
+}
+
+struct LiveBrowserURLController: BrowserURLControlling {
+    nonisolated init() {}
+
+    func frontmostSupportedBrowser() async -> BrowserPathBlockContext? {
+        await MainActor.run {
+            guard let app = NSWorkspace.shared.frontmostApplication,
+                  let context = Self.context(for: app) else { return nil }
+            return context
+        }
+    }
+
+    func currentURL(in context: BrowserPathBlockContext) async throws -> String? {
+        let script: String
+        switch context.scriptKind {
+        case .safari:
+            script = """
+            tell application \"\(context.appName)\"
+                if (count of documents) = 0 then return \"\"
+                return URL of front document
+            end tell
+            """
+        case .chromium:
+            script = """
+            tell application \"\(context.appName)\"
+                if (count of windows) = 0 then return \"\"
+                return URL of active tab of front window
+            end tell
+            """
+        }
+        let output = try await Self.runAppleScript(script)
+        let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    func setURL(_ url: String, in context: BrowserPathBlockContext) async throws {
+        let escapedURL = Self.appleScriptString(url)
+        let script: String
+        switch context.scriptKind {
+        case .safari:
+            script = """
+            tell application \"\(context.appName)\"
+                if (count of documents) = 0 then return
+                set URL of front document to \"\(escapedURL)\"
+            end tell
+            """
+        case .chromium:
+            script = """
+            tell application \"\(context.appName)\"
+                if (count of windows) = 0 then return
+                set URL of active tab of front window to \"\(escapedURL)\"
+            end tell
+            """
+        }
+        _ = try await Self.runAppleScript(script)
+    }
+
+    private static func context(for app: NSRunningApplication) -> BrowserPathBlockContext? {
+        let bundleID = app.bundleIdentifier ?? ""
+        let localizedName = app.localizedName ?? ""
+        let appName: String
+        let kind: BrowserPathBlockContext.ScriptKind
+
+        switch bundleID {
+        case "com.apple.Safari":
+            appName = "Safari"
+            kind = .safari
+        case "com.google.Chrome":
+            appName = "Google Chrome"
+            kind = .chromium
+        case "company.thebrowser.Browser":
+            appName = "Arc"
+            kind = .chromium
+        case "com.brave.Browser":
+            appName = "Brave Browser"
+            kind = .chromium
+        case "com.microsoft.edgemac":
+            appName = "Microsoft Edge"
+            kind = .chromium
+        default:
+            switch localizedName {
+            case "Safari":
+                appName = "Safari"
+                kind = .safari
+            case "Google Chrome", "Arc", "Brave Browser", "Microsoft Edge":
+                appName = localizedName
+                kind = .chromium
+            default:
+                return nil
+            }
+        }
+
+        return BrowserPathBlockContext(
+            appName: appName,
+            bundleIdentifier: bundleID.isEmpty ? localizedName : bundleID,
+            processIdentifier: app.processIdentifier,
+            scriptKind: kind
+        )
+    }
+
+    private static func appleScriptString(_ value: String) -> String {
+        value
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+    }
+
+    private static func runAppleScript(_ script: String) async throws -> String {
+        try await Task.detached(priority: .utility) {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+            process.arguments = ["-e", script]
+
+            let output = Pipe()
+            let error = Pipe()
+            process.standardOutput = output
+            process.standardError = error
+
+            try process.run()
+            process.waitUntilExit()
+
+            let outputData = output.fileHandleForReading.readDataToEndOfFile()
+            let errorData = error.fileHandleForReading.readDataToEndOfFile()
+            let outputString = String(data: outputData, encoding: .utf8) ?? ""
+            let errorString = String(data: errorData, encoding: .utf8) ?? ""
+
+            guard process.terminationStatus == 0 else {
+                throw NSError(
+                    domain: "BrowserPathBlockEnforcer",
+                    code: Int(process.terminationStatus),
+                    userInfo: [NSLocalizedDescriptionKey: errorString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "AppleScript failed." : errorString.trimmingCharacters(in: .whitespacesAndNewlines)]
+                )
+            }
+            return outputString
+        }.value
+    }
+}
+
+final class BrowserPathBlockEnforcer: @unchecked Sendable {
+    private let engine: BlockPolicyEngine
+    private let controller: any BrowserURLControlling
+    private let now: @Sendable () -> Date
+    private let throttleInterval: TimeInterval
+    private let lock = NSLock()
+    private var lastRedirectByKey: [String: Date] = [:]
+
+    init(
+        engine: BlockPolicyEngine = BlockPolicyEngine(),
+        controller: any BrowserURLControlling = LiveBrowserURLController(),
+        now: @escaping @Sendable () -> Date = { Date() },
+        throttleInterval: TimeInterval = 3
+    ) {
+        self.engine = engine
+        self.controller = controller
+        self.now = now
+        self.throttleInterval = throttleInterval
+    }
+
+    @discardableResult
+    func enforceFrontmostBrowserIfNeeded() async -> BrowserPathBlockEnforcementResult? {
+        let currentTime = now()
+        do {
+            _ = try engine.clearExpiredBlocks(now: currentTime)
+            let activePathBlocks = try engine.activeBlocks(now: currentTime).filter { block in
+                guard block.state.target.type == .domain,
+                      block.state.target.isWebsitePathTarget else { return false }
+                if let rule = block.rule, (!rule.enabled || rule.enforcementMode != .domainNetwork) { return false }
+                return true
+            }
+            guard !activePathBlocks.isEmpty,
+                  let context = await controller.frontmostSupportedBrowser(),
+                  let currentURL = try await controller.currentURL(in: context),
+                  let matchedBlock = Self.match(currentURL: currentURL, activePathBlocks: activePathBlocks) else { return nil }
+
+            let redirectKey = "\(context.bundleIdentifier)|\(matchedBlock.state.target.value)|\(currentURL)"
+            guard shouldRedirect(key: redirectKey, now: currentTime) else {
+                return BrowserPathBlockEnforcementResult(
+                    context: context,
+                    matchedTarget: matchedBlock.state.target,
+                    activeBlock: matchedBlock,
+                    currentURL: currentURL,
+                    redirectedAt: currentTime,
+                    didRedirect: false,
+                    errorDescription: nil
+                )
+            }
+
+            let blockedURL = Self.blockedDataURL(target: matchedBlock.state.target, blockedUntil: matchedBlock.effectiveBlockedUntil)
+            var didRedirect = false
+            var errorDescription: String?
+            do {
+                try await controller.setURL(blockedURL, in: context)
+                didRedirect = true
+            } catch {
+                errorDescription = error.localizedDescription
+            }
+            setLastRedirectDate(currentTime, for: redirectKey)
+
+            let result = BrowserPathBlockEnforcementResult(
+                context: context,
+                matchedTarget: matchedBlock.state.target,
+                activeBlock: matchedBlock,
+                currentURL: currentURL,
+                redirectedAt: currentTime,
+                didRedirect: didRedirect,
+                errorDescription: errorDescription
+            )
+            try? logAuditEvent(result)
+            return result
+        } catch {
+            NSLog("[BrowserPathBlockEnforcer] Failed to evaluate browser path block: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    nonisolated static func match(currentURL: String, activePathBlocks: [ActiveBlock]) -> ActiveBlock? {
+        guard let url = URLComponents(string: currentURL),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let candidates = try? BlockTarget.domainCandidateTargets(for: currentURL) else { return nil }
+        let candidateSet = Set(candidates)
+        return activePathBlocks.first { candidateSet.contains($0.state.target) }
+    }
+
+    private func shouldRedirect(key: String, now: Date) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if let last = lastRedirectByKey[key], now.timeIntervalSince(last) < throttleInterval {
+            return false
+        }
+        return true
+    }
+
+    private func setLastRedirectDate(_ date: Date, for key: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        lastRedirectByKey[key] = date
+    }
+
+    private func logAuditEvent(_ result: BrowserPathBlockEnforcementResult) throws {
+        try BlockRuleStore.appendAuditEvent(BlockAuditEvent(
+            timestamp: result.redirectedAt,
+            kind: .blockDenied,
+            target: result.matchedTarget,
+            ruleID: result.activeBlock.state.ruleID,
+            message: "Browser path block enforcement applied",
+            metadata: [
+                "browser": result.context.appName,
+                "currentURL": result.currentURL,
+                "didRedirect": String(result.didRedirect),
+                "blockedUntil": String(result.activeBlock.effectiveBlockedUntil.timeIntervalSince1970),
+                "error": result.errorDescription ?? ""
+            ]
+        ))
+    }
+
+    nonisolated private static func blockedDataURL(target: BlockTarget, blockedUntil: Date) -> String {
+        let subtitle: String
+        if BlockState.isManualBlock(until: blockedUntil) {
+            subtitle = "This website path is blocked until you turn it off in time.md."
+        } else {
+            subtitle = "This website path is blocked until \(blockedUntil.formatted(date: .omitted, time: .shortened))."
+        }
+        let html = """
+        <!doctype html><html><head><meta charset=\"utf-8\"><title>Blocked by time.md</title><style>body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#111;color:#f4f4f5;display:grid;place-items:center;min-height:100vh;margin:0}.card{max-width:640px;padding:40px;border:1px solid #3f3f46;border-radius:20px;background:#18181b}h1{font-size:32px;margin:0 0 12px}p{color:#a1a1aa;font-size:17px;line-height:1.45}.target{color:#a78bfa;font-family:ui-monospace,SFMono-Regular,monospace}</style></head><body><main class=\"card\"><h1>Blocked by time.md</h1><p><span class=\"target\">\(escapeHTML(target.value))</span></p><p>\(escapeHTML(subtitle))</p></main></body></html>
+        """
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))
+        return "data:text/html;charset=utf-8," + (html.addingPercentEncoding(withAllowedCharacters: allowed) ?? "Blocked%20by%20time.md")
+    }
+
+    nonisolated private static func escapeHTML(_ value: String) -> String {
+        value
+            .replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+            .replacingOccurrences(of: "\"", with: "&quot;")
+            .replacingOccurrences(of: "'", with: "&#39;")
+    }
+}
+
+final class BrowserPathBlockActivationWatcher: @unchecked Sendable {
+    static let shared = BrowserPathBlockActivationWatcher()
+
+    private let enforcer: BrowserPathBlockEnforcer
+    private let lock = NSLock()
+    private var timer: DispatchSourceTimer?
+    private var isChecking = false
+
+    init(enforcer: BrowserPathBlockEnforcer = BrowserPathBlockEnforcer()) {
+        self.enforcer = enforcer
+    }
+
+    func start() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard timer == nil else { return }
+
+        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
+        timer.schedule(deadline: .now(), repeating: 1.0, leeway: .milliseconds(250))
+        timer.setEventHandler { [weak self] in
+            self?.checkOnce()
+        }
+        self.timer = timer
+        timer.resume()
+    }
+
+    func stop() {
+        lock.lock()
+        defer { lock.unlock() }
+        timer?.cancel()
+        timer = nil
+        isChecking = false
+    }
+
+    private func checkOnce() {
+        lock.lock()
+        guard !isChecking else {
+            lock.unlock()
+            return
+        }
+        isChecking = true
+        lock.unlock()
+
+        Task { [weak self] in
+            guard let self else { return }
+            _ = await enforcer.enforceFrontmostBrowserIfNeeded()
+            lock.lock()
+            isChecking = false
+            lock.unlock()
+        }
     }
 }
 #endif

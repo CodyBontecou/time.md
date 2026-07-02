@@ -2449,6 +2449,11 @@ private struct SettingsScaffoldView: View {
     @MainActor
     private func setHerdrTelemetryEnabled(_ enabled: Bool) async {
         herdrTelemetryEnabled = enabled
+        if enabled {
+            HerdrTelemetryAutoImporter.shared.start()
+        } else {
+            HerdrTelemetryAutoImporter.shared.stop()
+        }
         herdrStatusMessage = enabled ? "Turning on Herdr work tracking…" : "Turning off Herdr work tracking…"
         await refreshHerdrTelemetryStatus()
 

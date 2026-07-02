@@ -31,6 +31,7 @@ final class ScheduledExportRunner {
         let timer = Timer(timeInterval: 60, repeats: true) { _ in
             Task { @MainActor [weak self] in self?.tick() }
         }
+        timer.tolerance = 15
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
         tick()

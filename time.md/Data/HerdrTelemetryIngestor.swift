@@ -307,9 +307,10 @@ final class HerdrTelemetryAutoImporter: @unchecked Sendable {
     func start() {
         queue.async { [weak self] in
             guard let self, self.timer == nil else { return }
+            guard UserDefaults.standard.bool(forKey: HerdrTelemetryIngestor.enabledKey) else { return }
 
             let timer = DispatchSource.makeTimerSource(queue: self.queue)
-            timer.schedule(deadline: .now() + .seconds(5), repeating: .seconds(30), leeway: .seconds(5))
+            timer.schedule(deadline: .now() + .seconds(5), repeating: .seconds(30), leeway: .seconds(10))
             timer.setEventHandler { [weak self] in
                 self?.importIfEnabled()
             }
@@ -327,7 +328,11 @@ final class HerdrTelemetryAutoImporter: @unchecked Sendable {
     }
 
     private func importIfEnabled() {
-        guard UserDefaults.standard.bool(forKey: HerdrTelemetryIngestor.enabledKey), !isImporting else { return }
+        guard UserDefaults.standard.bool(forKey: HerdrTelemetryIngestor.enabledKey) else {
+            stop()
+            return
+        }
+        guard !isImporting else { return }
         isImporting = true
         Task.detached(priority: .utility) { [weak self] in
             await DataAccessContext.withScope(.background("herdr-auto-import")) {

@@ -7,13 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Removed
-- Removed the bundled MCP server and MCP integration settings in favor of a first-class `timemd` CLI.
+## [3.0.5] - 2026-07-02
+
+### Added
+- Added path-specific website blocks and browser tab redirection for supported browsers, so specific URLs such as subreddits can be blocked without blocking the whole domain.
+- Added nested block grouping in the Blocking view to organize subdomains and paths beneath their main domain.
+- Added a Stripe beta promotion code helper script.
 
 ### Changed
+- Improved domain/path matching across browser-extension and history-driven blocking, while keeping path rules out of system-wide helper enforcement.
+- Reduced background work from input tracking, input pruning, browser-history prefetching, and Herdr telemetry startup.
 - Renamed the bundled helper target and product to `timemd`; running it with no arguments now prints CLI help.
 - Expanded CLI documentation with install, SQL, data-path, and coding-agent usage guidance.
 - Bundled agent-agnostic `SKILL.md` guides inside the app at `Contents/Resources/skills` and surfaced their path in CLI Access settings.
+
+### Removed
+- Removed the bundled MCP server and MCP integration settings in favor of a first-class `timemd` CLI.
 
 ## [3.0.4] - 2026-06-30
 
@@ -151,6 +160,7 @@ The Mac App Store sandbox prevents reading other apps' history files, so web-his
 
 | Version | Date | Highlights |
 |---------|------|------------|
+| 3.0.5 | 2026-07-02 | Path-specific website blocks, nested blocking UI, and lower-overhead background work |
 | 3.0.4 | 2026-06-30 | Onboarding now appears before trial or license activation on fresh unauthenticated launches |
 | 3.0.3 | 2026-06-30 | Visualization Open Graph images, site navigation, and visualization control refinements |
 | 3.0.0 | 2026-06-28 | timemd.app distribution, direct-license positioning, export controls |
@@ -162,7 +172,8 @@ The Mac App Store sandbox prevents reading other apps' history files, so web-his
 | 1.1.0 | 2026-02-25 | iOS companion app, iCloud sync, widgets, export features |
 | 1.0.0 | 2026-02-24 | Initial release with macOS analytics |
 
-[Unreleased]: https://github.com/codybontecou/time.md/compare/v3.0.4...HEAD
+[Unreleased]: https://github.com/codybontecou/time.md/compare/v3.0.5...HEAD
+[3.0.5]: https://github.com/codybontecou/time.md/releases/tag/v3.0.5
 [3.0.4]: https://github.com/codybontecou/time.md/releases/tag/v3.0.4
 [3.0.3]: https://github.com/codybontecou/time.md/releases/tag/v3.0.3
 [3.0.0]: https://github.com/codybontecou/time.md/releases/tag/v3.0.0

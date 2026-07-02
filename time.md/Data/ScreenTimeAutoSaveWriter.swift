@@ -17,7 +17,6 @@ final class ScreenTimeAutoSaveWriter {
             .appendingPathComponent("Library/Application Support/time.md/screen-time-snapshot.json")
     }
 
-    private var refreshInterval: TimeInterval { DataSourceRefreshInterval.current.seconds }
     private let debounceInterval: TimeInterval = 10
     private let initialWriteDelay: TimeInterval = 30
 
@@ -105,15 +104,17 @@ final class ScreenTimeAutoSaveWriter {
     }
 
     private func scheduleRefreshTimer() {
-        let interval = refreshInterval
+        let refreshCadence = DataSourceRefreshInterval.current
+        let interval = refreshCadence.seconds
         let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.requestWrite(delay: 0)
             }
         }
+        timer.tolerance = refreshCadence.timerToleranceSeconds
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
-        PerformanceTrace.event("ScreenTimeAutoSaveWriter refresh interval set to \(Int(interval))s")
+        PerformanceTrace.event("ScreenTimeAutoSaveWriter refresh interval set to \(Int(interval))s tolerance=\(Int(timer.tolerance))s")
     }
 
     func requestWrite(delay: TimeInterval? = nil) {

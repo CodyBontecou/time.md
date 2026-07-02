@@ -7,6 +7,39 @@
         <language>en</language>
 
         <item>
+            <title>Version 3.0.5</title>
+            <pubDate>Thu, 02 Jul 2026 13:17:50 +0000</pubDate>
+            <sparkle:version>35</sparkle:version>
+            <sparkle:shortVersionString>3.0.5</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>
+                <![CDATA[
+                    <h2>What's New in 3.0.5</h2>
+                    <h3>Blocking</h3>
+                    <ul>
+                        <li>Added path-specific website blocks for supported browsers, so specific URLs such as subreddits can be blocked without blocking the whole domain</li>
+                        <li>Nested subdomain and path blocks now group under their main domain in the Blocking view</li>
+                        <li>Improved domain and path matching across browser-extension and history-driven blocking</li>
+                    </ul>
+                    <h3>Performance</h3>
+                    <ul>
+                        <li>Reduced background work from input tracking, input pruning, browser-history prefetching, and Herdr telemetry startup</li>
+                    </ul>
+                    <h3>CLI</h3>
+                    <ul>
+                        <li>Renamed the bundled helper target to timemd and expanded the packaged coding-agent skill guides</li>
+                    </ul>
+                ]]>
+            </description>
+            <enclosure
+                url="https://timemd.app/api/download-version?version=3.0.5"
+                length="25099375"
+                type="application/octet-stream"
+                sparkle:edSignature="07ZEMfnbf42LQv/GF0wOyP45U6tdAzsHmh4ZhdZ4VR4dcuO3EU67zVmZuIvarMcga0iFnRe/PD61yQ4s6ckPDw=="
+            />
+        </item>
+
+        <item>
             <title>Version 3.0.4</title>
             <pubDate>Tue, 30 Jun 2026 15:33:45 +0000</pubDate>
             <sparkle:version>34</sparkle:version>

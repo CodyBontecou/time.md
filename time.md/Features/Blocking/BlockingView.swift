@@ -9,8 +9,10 @@ struct BlockingView: View {
     @State private var diagnosticsReport: BlockingDiagnosticsReport?
     @State private var helperSetupStatus: String?
     @State private var bulkActionStatus: String?
+    @State private var pathBlockNoticeTarget: String?
     @State private var isInstallingHelper = false
     @State private var isRunningBulkAction = false
+    @State private var collapsedWebsiteGroupIDs: Set<String> = []
 
     private let diagnosticsService = BlockingDiagnosticsService()
 
@@ -27,6 +29,16 @@ struct BlockingView: View {
             }
         }
         .scrollIndicators(.never)
+        .alert("Website path block added", isPresented: Binding(
+            get: { pathBlockNoticeTarget != nil },
+            set: { isPresented in
+                if !isPresented { pathBlockNoticeTarget = nil }
+            }
+        )) {
+            Button("OK") { pathBlockNoticeTarget = nil }
+        } message: {
+            Text(pathBlockNoticeMessage)
+        }
         .onScreenTask(.blocking, id: appEnvironment.mode) {
             viewModel = BlockingViewModel(
                 store: appEnvironment.blockingRuleStore,
@@ -139,11 +151,45 @@ struct BlockingView: View {
                     }
                     .padding(.vertical, 16)
                 } else {
-                    ForEach(blockRows) { row in
-                        blockRow(row)
+                    ForEach(blockListItems) { item in
+                        blockListItem(item)
                     }
                 }
             }
+        }
+    }
+
+    private struct BlockListItem: Identifiable {
+        enum Kind {
+            case single(BlockingRuleRow)
+            case website(WebsiteBlockGroup)
+        }
+
+        let id: String
+        let sortIndex: Int
+        let kind: Kind
+
+        static func single(_ row: BlockingRuleRow, sortIndex: Int) -> BlockListItem {
+            BlockListItem(id: "rule-\(row.id.uuidString)", sortIndex: sortIndex, kind: .single(row))
+        }
+
+        static func website(_ group: WebsiteBlockGroup) -> BlockListItem {
+            BlockListItem(id: "website-\(group.id)", sortIndex: group.sortIndex, kind: .website(group))
+        }
+    }
+
+    private struct WebsiteBlockGroup: Identifiable {
+        let id: String
+        let parent: BlockingRuleRow?
+        let children: [BlockingRuleRow]
+        let sortIndex: Int
+
+        var title: String { parent?.targetLabel ?? id }
+        var nestedCount: Int { children.count }
+        var allRows: [BlockingRuleRow] {
+            var rows = parent.map { [$0] } ?? []
+            rows.append(contentsOf: children)
+            return rows
         }
     }
 
@@ -153,21 +199,159 @@ struct BlockingView: View {
         }
     }
 
-    private func blockRow(_ row: BlockingRuleRow) -> some View {
-        HStack(spacing: 12) {
-            targetIcon(row.rule.target.type)
+    private var blockListItems: [BlockListItem] {
+        let rows = blockRows
+        let parentHosts = Set(rows.compactMap { row -> String? in
+            guard row.rule.target.type == .domain,
+                  !row.rule.target.isWebsitePathTarget,
+                  let host = row.rule.target.websiteHost else {
+                return nil
+            }
+            return host
+        })
+
+        var items: [BlockListItem] = []
+        var websiteBuckets: [String: [(index: Int, row: BlockingRuleRow)]] = [:]
+
+        for (index, row) in rows.enumerated() {
+            guard row.rule.target.type == .domain,
+                  let groupKey = websiteGroupKey(for: row.rule.target, parentHosts: parentHosts) else {
+                items.append(.single(row, sortIndex: index))
+                continue
+            }
+            websiteBuckets[groupKey, default: []].append((index, row))
+        }
+
+        for (groupKey, entries) in websiteBuckets {
+            let parentEntry = entries.first { entry in
+                !entry.row.rule.target.isWebsitePathTarget && entry.row.rule.target.websiteHost == groupKey
+            }
+            let childEntries = entries.filter { entry in
+                guard let parentEntry else { return true }
+                return entry.row.id != parentEntry.row.id
+            }
+            let sortIndex = entries.map { $0.index }.min() ?? Int.max
+
+            if let parentEntry, childEntries.isEmpty {
+                items.append(.single(parentEntry.row, sortIndex: parentEntry.index))
+                continue
+            }
+
+            if parentEntry == nil, entries.count == 1, let onlyEntry = entries.first {
+                items.append(.single(onlyEntry.row, sortIndex: onlyEntry.index))
+                continue
+            }
+
+            let group = WebsiteBlockGroup(
+                id: groupKey,
+                parent: parentEntry?.row,
+                children: childEntries.sorted { $0.index < $1.index }.map { $0.row },
+                sortIndex: sortIndex
+            )
+            items.append(.website(group))
+        }
+
+        return items.sorted { lhs, rhs in
+            if lhs.sortIndex != rhs.sortIndex { return lhs.sortIndex < rhs.sortIndex }
+            return lhs.id < rhs.id
+        }
+    }
+
+    @ViewBuilder
+    private func blockListItem(_ item: BlockListItem) -> some View {
+        switch item.kind {
+        case let .single(row):
+            blockRow(row)
+        case let .website(group):
+            websiteGroup(group)
+        }
+    }
+
+    private func websiteGroup(_ group: WebsiteBlockGroup) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let parent = group.parent {
+                blockRow(parent, disclosureGroupID: group.id, nestedCount: group.nestedCount)
+            } else {
+                websiteGroupHeader(group)
+            }
+
+            if isWebsiteGroupExpanded(group.id) {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(group.children) { child in
+                        blockRow(child, displayLabel: nestedTargetLabel(for: child, in: group), isNested: true)
+                    }
+                }
+                .padding(.top, 8)
+                .padding(.leading, 34)
+                .overlay(alignment: .leading) {
+                    Rectangle()
+                        .fill(BrutalTheme.accent.opacity(0.35))
+                        .frame(width: 1)
+                        .padding(.leading, 17)
+                        .padding(.vertical, 6)
+                }
+            }
+        }
+        .animation(.easeInOut(duration: 0.16), value: isWebsiteGroupExpanded(group.id))
+    }
+
+    private func websiteGroupHeader(_ group: WebsiteBlockGroup) -> some View {
+        let status = groupStatus(for: group)
+
+        return HStack(spacing: 12) {
+            disclosureButton(for: group.id)
+            targetIcon(.domain)
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    Text(row.targetLabel)
+                    Text(group.title)
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(BrutalTheme.textPrimary)
-                    Text(row.rule.enabled ? "BLOCKED" : "VIEWABLE")
-                        .font(BrutalTheme.captionMono)
-                        .foregroundColor(row.rule.enabled ? .white : BrutalTheme.textSecondary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(row.rule.enabled ? BrutalTheme.warning : BrutalTheme.surface.opacity(0.7)))
+                    statusPill(label: status.label, foregroundColor: status.foregroundColor, backgroundColor: status.backgroundColor)
+                    nestedCountBadge(group.nestedCount)
+                }
+                Text("Subdomain and path-specific blocks for \(group.id).")
+                    .font(BrutalTheme.captionMono)
+                    .foregroundColor(BrutalTheme.textTertiary)
+            }
+
+            Spacer()
+        }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 10).fill(BrutalTheme.surface.opacity(0.4)))
+        .contextMenu {
+            Button(isWebsiteGroupExpanded(group.id) ? "Collapse nested blocks" : "Expand nested blocks") {
+                toggleWebsiteGroup(group.id)
+            }
+        }
+    }
+
+    private func blockRow(
+        _ row: BlockingRuleRow,
+        displayLabel: String? = nil,
+        isNested: Bool = false,
+        disclosureGroupID: String? = nil,
+        nestedCount: Int? = nil
+    ) -> some View {
+        HStack(spacing: 12) {
+            if let disclosureGroupID {
+                disclosureButton(for: disclosureGroupID)
+            }
+            targetIcon(row.rule.target.type, compact: isNested)
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text(displayLabel ?? row.targetLabel)
+                        .font(.system(size: isNested ? 12 : 13, weight: .semibold))
+                        .foregroundColor(BrutalTheme.textPrimary)
+                    statusPill(
+                        label: row.rule.enabled ? "BLOCKED" : "VIEWABLE",
+                        foregroundColor: row.rule.enabled ? .white : BrutalTheme.textSecondary,
+                        backgroundColor: row.rule.enabled ? BrutalTheme.warning : BrutalTheme.surface.opacity(0.7)
+                    )
+                    if let nestedCount, nestedCount > 0 {
+                        nestedCountBadge(nestedCount)
+                    }
                 }
                 Text(blockDescription(for: row))
                     .font(BrutalTheme.captionMono)
@@ -191,18 +375,130 @@ struct BlockingView: View {
             .buttonStyle(.borderless)
             .help("Delete block")
         }
-        .padding(10)
-        .background(RoundedRectangle(cornerRadius: 10).fill(BrutalTheme.surface.opacity(0.4)))
+        .padding(isNested ? 8 : 10)
+        .background(RoundedRectangle(cornerRadius: 10).fill(BrutalTheme.surface.opacity(isNested ? 0.24 : 0.4)))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .stroke(isNested ? BrutalTheme.accentMuted.opacity(0.45) : Color.clear, lineWidth: 1)
+        )
         .contextMenu {
+            if let disclosureGroupID {
+                Button(isWebsiteGroupExpanded(disclosureGroupID) ? "Collapse nested blocks" : "Expand nested blocks") {
+                    toggleWebsiteGroup(disclosureGroupID)
+                }
+            }
             Button(row.rule.enabled ? "Turn off" : "Turn on") { setBlock(row.rule, enabled: !row.rule.enabled) }
             Button("Delete", role: .destructive) { deleteBlock(row.rule) }
         }
+    }
+
+    private func websiteGroupKey(for target: BlockTarget, parentHosts: Set<String>) -> String? {
+        guard target.type == .domain, let host = target.websiteHost else { return nil }
+        if let explicitParent = parentHosts
+            .filter({ host == $0 || host.hasSuffix(".\($0)") })
+            .min(by: { lhs, rhs in
+                let lhsCount = lhs.split(separator: ".").count
+                let rhsCount = rhs.split(separator: ".").count
+                if lhsCount != rhsCount { return lhsCount < rhsCount }
+                return lhs < rhs
+            }) {
+            return explicitParent
+        }
+        return registrableWebsiteHost(for: host)
+    }
+
+    private func registrableWebsiteHost(for host: String) -> String {
+        let labels = host.split(separator: ".").map(String.init)
+        guard labels.count > 2 else { return host }
+
+        let commonSecondLevelSuffixes: Set<String> = ["ac", "co", "com", "edu", "gov", "net", "org"]
+        let secondLevel = labels[labels.count - 2]
+        if labels.last?.count == 2, commonSecondLevelSuffixes.contains(secondLevel) {
+            return labels.suffix(3).joined(separator: ".")
+        }
+
+        return labels.suffix(2).joined(separator: ".")
+    }
+
+    private func nestedTargetLabel(for row: BlockingRuleRow, in group: WebsiteBlockGroup) -> String {
+        guard row.rule.target.displayName == nil,
+              row.rule.target.type == .domain,
+              let host = row.rule.target.websiteHost else {
+            return row.targetLabel
+        }
+
+        if host == group.id {
+            return row.rule.target.websitePath ?? host
+        }
+        if let path = row.rule.target.websitePath {
+            return "\(host)\(path)"
+        }
+        return host
+    }
+
+    private func isWebsiteGroupExpanded(_ groupID: String) -> Bool {
+        !collapsedWebsiteGroupIDs.contains(groupID)
+    }
+
+    private func toggleWebsiteGroup(_ groupID: String) {
+        if collapsedWebsiteGroupIDs.contains(groupID) {
+            collapsedWebsiteGroupIDs.remove(groupID)
+        } else {
+            collapsedWebsiteGroupIDs.insert(groupID)
+        }
+    }
+
+    private func disclosureButton(for groupID: String) -> some View {
+        Button {
+            toggleWebsiteGroup(groupID)
+        } label: {
+            Image(systemName: isWebsiteGroupExpanded(groupID) ? "chevron.down" : "chevron.right")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundColor(BrutalTheme.textTertiary)
+                .frame(width: 16, height: 26)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(isWebsiteGroupExpanded(groupID) ? "Collapse nested blocks" : "Expand nested blocks")
+    }
+
+    private func statusPill(label: String, foregroundColor: Color, backgroundColor: Color) -> some View {
+        Text(label)
+            .font(BrutalTheme.captionMono)
+            .foregroundColor(foregroundColor)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(backgroundColor))
+    }
+
+    private func nestedCountBadge(_ count: Int) -> some View {
+        Text("\(count) nested")
+            .font(BrutalTheme.captionMono)
+            .foregroundColor(BrutalTheme.textTertiary)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(BrutalTheme.accentMuted.opacity(0.8)))
+    }
+
+    private func groupStatus(for group: WebsiteBlockGroup) -> (label: String, foregroundColor: Color, backgroundColor: Color) {
+        let rows = group.allRows
+        let enabledCount = rows.filter { $0.rule.enabled }.count
+        if enabledCount == 0 {
+            return ("VIEWABLE", BrutalTheme.textSecondary, BrutalTheme.surface.opacity(0.7))
+        }
+        if enabledCount == rows.count {
+            return ("BLOCKED", .white, BrutalTheme.warning)
+        }
+        return ("MIXED", .white, BrutalTheme.accent.opacity(0.85))
     }
 
     private func blockDescription(for row: BlockingRuleRow) -> String {
         guard row.rule.enabled else { return "Allowed. Switch on to block it again." }
         switch row.rule.target.type {
         case .domain:
+            if row.rule.target.isWebsitePathTarget {
+                return "This website path is not viewable until you switch it off. Other pages on the site stay allowed."
+            }
             return "Website is not viewable until you switch this off."
         case .app:
             return "App is hidden when opened until you switch this off."
@@ -360,10 +656,15 @@ struct BlockingView: View {
 
     private var targetPlaceholder: String {
         switch newTargetType {
-        case .domain: return "example.com"
+        case .domain: return "example.com or example.com/path"
         case .app: return "Bundle ID or app name"
         case .category: return "Category name"
         }
+    }
+
+    private var pathBlockNoticeMessage: String {
+        let target = pathBlockNoticeTarget ?? "this website path"
+        return "\(target) is a path-specific website block. time.md leaves the rest of the site accessible by checking and redirecting the active browser tab. macOS may ask time.md or osascript to control your browser; choose Allow for path blocks to work."
     }
 
     private func addBlock() {
@@ -379,7 +680,10 @@ struct BlockingView: View {
             newTargetValue = ""
             newDisplayName = ""
             viewModel.resetDraft(type: newTargetType)
-            afterRuleChange(affectedDomain: savedRule.target.type == .domain)
+            if savedRule.target.isWebsitePathTarget {
+                pathBlockNoticeTarget = savedRule.target.displayName ?? savedRule.target.value
+            }
+            afterRuleChange(affectedDomain: requiresDomainHelper(savedRule.target))
         } catch {
             viewModel.errorMessage = error.localizedDescription
         }
@@ -388,7 +692,7 @@ struct BlockingView: View {
     private func setBlock(_ rule: BlockRule, enabled: Bool) {
         do {
             try viewModel.toggleRule(rule, enabled: enabled)
-            afterRuleChange(affectedDomain: rule.target.type == .domain)
+            afterRuleChange(affectedDomain: requiresDomainHelper(rule.target))
         } catch {
             viewModel.errorMessage = error.localizedDescription
         }
@@ -397,7 +701,7 @@ struct BlockingView: View {
     private func deleteBlock(_ rule: BlockRule) {
         do {
             try viewModel.deleteRule(id: rule.id)
-            afterRuleChange(affectedDomain: rule.target.type == .domain)
+            afterRuleChange(affectedDomain: requiresDomainHelper(rule.target))
         } catch {
             viewModel.errorMessage = error.localizedDescription
         }
@@ -418,6 +722,10 @@ struct BlockingView: View {
             await reloadBlockingState()
             isRunningBulkAction = false
         }
+    }
+
+    private func requiresDomainHelper(_ target: BlockTarget) -> Bool {
+        target.type == .domain && !target.isWebsitePathTarget
     }
 
     private func afterRuleChange(affectedDomain: Bool) {
@@ -478,7 +786,7 @@ struct BlockingView: View {
         diagnosticsReport = await diagnosticsService.report()
     }
 
-    private func targetIcon(_ type: BlockTargetType) -> some View {
+    private func targetIcon(_ type: BlockTargetType, compact: Bool = false) -> some View {
         Image(systemName: {
             switch type {
             case .domain: return "globe"
@@ -486,10 +794,10 @@ struct BlockingView: View {
             case .category: return "square.grid.2x2"
             }
         }())
-        .font(.system(size: 14, weight: .semibold))
+        .font(.system(size: compact ? 12 : 14, weight: .semibold))
         .foregroundColor(BrutalTheme.accent)
-        .frame(width: 26, height: 26)
-        .background(Circle().fill(BrutalTheme.accentMuted))
+        .frame(width: compact ? 22 : 26, height: compact ? 22 : 26)
+        .background(Circle().fill(BrutalTheme.accentMuted.opacity(compact ? 0.75 : 1)))
     }
 }
 

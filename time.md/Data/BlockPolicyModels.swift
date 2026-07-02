@@ -40,26 +40,70 @@ struct BlockTarget: Codable, Hashable, Sendable {
     let value: String
     let displayName: String?
 
-    init(type: BlockTargetType, value rawValue: String, displayName rawDisplayName: String? = nil) throws {
+    nonisolated static func == (lhs: BlockTarget, rhs: BlockTarget) -> Bool {
+        lhs.type == rhs.type && lhs.value == rhs.value
+    }
+
+    nonisolated func hash(into hasher: inout Hasher) {
+        hasher.combine(type)
+        hasher.combine(value)
+    }
+
+    nonisolated var isWebsitePathTarget: Bool {
+        type == .domain && websitePath != nil
+    }
+
+    nonisolated var websiteHost: String? {
+        guard type == .domain else { return nil }
+        return Self.websiteHost(fromNormalizedValue: value)
+    }
+
+    nonisolated var websitePath: String? {
+        guard type == .domain else { return nil }
+        return Self.websitePath(fromNormalizedValue: value)
+    }
+
+    nonisolated init(type: BlockTargetType, value rawValue: String, displayName rawDisplayName: String? = nil) throws {
         let normalized = try Self.normalizedValue(rawValue, for: type)
         self.type = type
         self.value = normalized.value
         self.displayName = rawDisplayName?.trimmedNonEmpty ?? normalized.displayName
     }
 
-    static func domain(_ value: String, displayName: String? = nil) throws -> BlockTarget {
+    nonisolated static func domain(_ value: String, displayName: String? = nil) throws -> BlockTarget {
         try BlockTarget(type: .domain, value: value, displayName: displayName)
     }
 
-    static func app(_ value: String, displayName: String? = nil) throws -> BlockTarget {
+    nonisolated static func domainCandidateTargets(for rawValue: String) throws -> [BlockTarget] {
+        let primary = try BlockTarget.domain(rawValue)
+        guard let host = primary.websiteHost else { return [primary] }
+
+        let hosts = suffixDomainHosts(for: host)
+        let paths = websitePathPrefixes(for: primary.websitePath)
+        var seen = Set<BlockTarget>()
+        var targets: [BlockTarget] = []
+
+        for host in hosts {
+            for path in paths {
+                let value = path.map { "\(host)\($0)" } ?? host
+                let target = try BlockTarget.domain(value)
+                guard seen.insert(target).inserted else { continue }
+                targets.append(target)
+            }
+        }
+
+        return targets
+    }
+
+    nonisolated static func app(_ value: String, displayName: String? = nil) throws -> BlockTarget {
         try BlockTarget(type: .app, value: value, displayName: displayName)
     }
 
-    static func category(_ value: String, displayName: String? = nil) throws -> BlockTarget {
+    nonisolated static func category(_ value: String, displayName: String? = nil) throws -> BlockTarget {
         try BlockTarget(type: .category, value: value, displayName: displayName)
     }
 
-    private static func normalizedValue(_ rawValue: String, for type: BlockTargetType) throws -> (value: String, displayName: String?) {
+    nonisolated private static func normalizedValue(_ rawValue: String, for type: BlockTargetType) throws -> (value: String, displayName: String?) {
         switch type {
         case .domain:
             return (try normalizeDomain(rawValue), nil)
@@ -78,22 +122,30 @@ struct BlockTarget: Codable, Hashable, Sendable {
         }
     }
 
-    private static func normalizeDomain(_ rawValue: String) throws -> String {
+    private struct WebsiteParts {
+        var host: String
+        var path: String?
+    }
+
+    nonisolated private static func normalizeDomain(_ rawValue: String) throws -> String {
+        let parts = try normalizedWebsiteParts(rawValue)
+        return parts.path.map { "\(parts.host)\($0)" } ?? parts.host
+    }
+
+    nonisolated private static func normalizedWebsiteParts(_ rawValue: String) throws -> WebsiteParts {
         guard let trimmed = rawValue.trimmedNonEmpty else {
             throw BlockRuleValidationError.emptyTarget(.domain)
         }
 
-        let candidate: String
-        if trimmed.contains("://") {
-            candidate = trimmed
-        } else if trimmed.contains("/") || trimmed.contains("?") || trimmed.contains("#") {
-            candidate = "https://\(trimmed)"
-        } else {
-            candidate = "https://\(trimmed)"
-        }
+        let candidate = trimmed.contains("://") ? trimmed : "https://\(trimmed)"
+        let components = URLComponents(string: candidate)
+        let host = try normalizeDomainHost(components?.host ?? trimmed, originalValue: rawValue)
+        let path = normalizeWebsitePath(components?.percentEncodedPath)
+        return WebsiteParts(host: host, path: path)
+    }
 
-        let host = URLComponents(string: candidate)?.host ?? trimmed
-        var normalized = host
+    nonisolated private static func normalizeDomainHost(_ rawHost: String, originalValue: String) throws -> String {
+        var normalized = rawHost
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .trimmingCharacters(in: CharacterSet(charactersIn: "."))
             .lowercased()
@@ -111,10 +163,59 @@ struct BlockTarget: Codable, Hashable, Sendable {
               normalized.contains("."),
               !normalized.hasPrefix("."),
               !normalized.hasSuffix(".") else {
-            throw BlockRuleValidationError.invalidDomain(rawValue)
+            throw BlockRuleValidationError.invalidDomain(originalValue)
         }
 
         return normalized
+    }
+
+    nonisolated private static func normalizeWebsitePath(_ rawPath: String?) -> String? {
+        guard var path = rawPath?.trimmingCharacters(in: .whitespacesAndNewlines), !path.isEmpty, path != "/" else {
+            return nil
+        }
+        while path.count > 1, path.hasSuffix("/") {
+            path.removeLast()
+        }
+        guard path.hasPrefix("/"), path.rangeOfCharacter(from: .whitespacesAndNewlines) == nil else {
+            return nil
+        }
+        return path.lowercased()
+    }
+
+    nonisolated private static func websiteHost(fromNormalizedValue value: String) -> String {
+        String(value.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false).first ?? "")
+    }
+
+    nonisolated private static func websitePath(fromNormalizedValue value: String) -> String? {
+        guard let slashIndex = value.firstIndex(of: "/") else { return nil }
+        let path = String(value[slashIndex...])
+        return path.isEmpty || path == "/" ? nil : path
+    }
+
+    nonisolated private static func suffixDomainHosts(for host: String) -> [String] {
+        let labels = host.split(separator: ".").map(String.init)
+        var hosts = [host]
+        guard labels.count > 2 else { return hosts }
+
+        for index in 1..<(labels.count - 1) {
+            let candidate = labels[index...].joined(separator: ".")
+            guard !hosts.contains(candidate) else { continue }
+            hosts.append(candidate)
+        }
+        return hosts
+    }
+
+    nonisolated private static func websitePathPrefixes(for path: String?) -> [String?] {
+        guard let path else { return [nil] }
+        let segments = path.split(separator: "/").map(String.init)
+        guard !segments.isEmpty else { return [nil] }
+
+        var prefixes: [String?] = []
+        for count in stride(from: segments.count, through: 1, by: -1) {
+            prefixes.append("/" + segments.prefix(count).joined(separator: "/"))
+        }
+        prefixes.append(nil)
+        return prefixes
     }
 }
 

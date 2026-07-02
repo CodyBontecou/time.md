@@ -141,8 +141,14 @@ struct BrowserExtensionBridge: Sendable {
 
     func handle(_ message: BrowserExtensionURLAccessMessage, source: String = "extension") throws -> BrowserExtensionBridgeResponse {
         let normalized = try normalizedHTTPURL(message.url)
-        let target = try BlockTarget.domain(normalized.absoluteString)
-        let relatedTargets = suffixDomainTargets(for: target.value).filter { $0 != target }
+        let candidateTargets = try BlockTarget.domainCandidateTargets(for: normalized.absoluteString)
+        let target: BlockTarget
+        if let firstTarget = candidateTargets.first {
+            target = firstTarget
+        } else {
+            target = try BlockTarget.domain(normalized.absoluteString)
+        }
+        let relatedTargets = Array(candidateTargets.dropFirst())
         let occurredAt = message.occurredAt ?? now()
 
         guard deduplicator.shouldProcess(domain: target.value, url: normalized.absoluteString, occurredAt: occurredAt, source: source) else {
@@ -164,6 +170,7 @@ struct BrowserExtensionBridge: Sendable {
         guard let rule = decision.rule,
               rule.enabled,
               rule.target.type == .domain,
+              !rule.target.isWebsitePathTarget,
               rule.enforcementMode == .domainNetwork,
               decision.kind == .allowedAndStartedCooldown || decision.kind == .deniedActiveBlock,
               let reconciler = domainReconcilerFactory?() else { return }
@@ -220,20 +227,6 @@ struct BrowserExtensionBridge: Sendable {
         return url
     }
 
-    private func suffixDomainTargets(for normalizedDomain: String) -> [BlockTarget] {
-        let labels = normalizedDomain.split(separator: ".").map(String.init)
-        guard labels.count > 2 else { return [] }
-
-        var targets: [BlockTarget] = []
-        var seen = Set<String>()
-        for index in 1..<(labels.count - 1) {
-            let candidate = labels[index...].joined(separator: ".")
-            guard !seen.contains(candidate), let target = try? BlockTarget.domain(candidate) else { continue }
-            seen.insert(candidate)
-            targets.append(target)
-        }
-        return targets
-    }
 }
 
 enum BrowserExtensionNativeMessageCodec {

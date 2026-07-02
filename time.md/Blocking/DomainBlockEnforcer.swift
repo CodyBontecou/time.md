@@ -51,9 +51,10 @@ struct DomainBlockEnforcer: Sendable {
 
     nonisolated static func recentlyObservedSubdomainHostnames(for activeBlocks: [ActiveBlock]) -> [String] {
         let activeDomains: [String] = activeBlocks.compactMap { block in
-            guard block.state.target.type == .domain else { return nil }
+            guard block.state.target.type == .domain,
+                  !block.state.target.isWebsitePathTarget else { return nil }
             if let rule = block.rule, (!rule.enabled || rule.enforcementMode != .domainNetwork) { return nil }
-            return block.state.target.value
+            return block.state.target.websiteHost ?? block.state.target.value
         }
         guard !activeDomains.isEmpty else { return [] }
 
@@ -67,10 +68,11 @@ struct DomainBlockEnforcer: Sendable {
         var seen = Set<String>()
         var hostnames: [String] = []
         for event in events where event.kind == .accessObserved {
-            guard let target = event.target, target.type == .domain else { continue }
-            for domain in activeDomains where isStrictSubdomain(target.value, of: domain) {
-                guard seen.insert(target.value).inserted else { continue }
-                hostnames.append(target.value)
+            guard let target = event.target, target.type == .domain,
+                  let targetHost = target.websiteHost else { continue }
+            for domain in activeDomains where isStrictSubdomain(targetHost, of: domain) {
+                guard seen.insert(targetHost).inserted else { continue }
+                hostnames.append(targetHost)
             }
         }
         return hostnames.sorted()

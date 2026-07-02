@@ -27,7 +27,7 @@ final class InputAggregator: @unchecked Sendable {
     func start() {
         guard timer == nil else { return }
         let timer = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
-        timer.schedule(deadline: .now() + Self.runIntervalSeconds, repeating: Self.runIntervalSeconds)
+        timer.schedule(deadline: .now() + Self.runIntervalSeconds, repeating: Self.runIntervalSeconds, leeway: .seconds(15))
         timer.setEventHandler { [weak self] in
             self?.runOnce()
         }

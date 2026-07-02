@@ -52,14 +52,19 @@ final class InputEventTracker: @unchecked Sendable {
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
     private var flushTimer: DispatchSourceTimer?
+    private let flushQueue = DispatchQueue(label: "time.md.input-event-flush", qos: .utility)
     private var hotkeyMonitor: Any?
 
     private static let maxKeystrokeBufferEvents = 5_000
     private static let maxMouseBufferEvents = 10_000
+    private static let flushInterval: TimeInterval = 5
+    private static let flushLeeway: DispatchTimeInterval = .seconds(2)
     private static let mouseMoveSampleInterval: TimeInterval = 0.05 // ~20 Hz max
     private static let mouseMoveMinimumDistanceSquared: Double = 16 // 4 px
 
     private var bufferLock = os_unfair_lock_s()
+    private var isRunning = false
+    private var flushScheduled = false
     private var keystrokeBuffer: [PendingKeystroke] = []
     private var mouseBuffer: [PendingMouseEvent] = []
     private var lastMouseMoveSampleTimestamp: Double?
@@ -113,13 +118,16 @@ final class InputEventTracker: @unchecked Sendable {
         }
 
         let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
-        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
-        CGEvent.tapEnable(tap: tap, enable: true)
-
         self.eventTap = tap
         self.runLoopSource = source
 
-        startFlushTimer()
+        os_unfair_lock_lock(&bufferLock)
+        isRunning = true
+        flushScheduled = false
+        os_unfair_lock_unlock(&bufferLock)
+
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        CGEvent.tapEnable(tap: tap, enable: true)
         installHotkeyMonitor()
     }
 
@@ -133,8 +141,15 @@ final class InputEventTracker: @unchecked Sendable {
         eventTap = nil
         runLoopSource = nil
 
-        flushTimer?.cancel()
-        flushTimer = nil
+        os_unfair_lock_lock(&bufferLock)
+        isRunning = false
+        flushScheduled = false
+        os_unfair_lock_unlock(&bufferLock)
+
+        flushQueue.sync {
+            flushTimer?.cancel()
+            flushTimer = nil
+        }
 
         if let monitor = hotkeyMonitor {
             NSEvent.removeMonitor(monitor)
@@ -264,11 +279,16 @@ final class InputEventTracker: @unchecked Sendable {
                 modifiers: storedModifiers,
                 char: storedChar
             )
+            var shouldArmFlush = false
             os_unfair_lock_lock(&bufferLock)
             if keystrokeBuffer.count < Self.maxKeystrokeBufferEvents {
                 keystrokeBuffer.append(pending)
+                shouldArmFlush = markFlushScheduledLocked()
             }
             os_unfair_lock_unlock(&bufferLock)
+            if shouldArmFlush {
+                armFlushTimer()
+            }
 
         case .mouseMoved, .leftMouseDragged, .rightMouseDragged,
              .leftMouseDown, .leftMouseUp,
@@ -319,14 +339,20 @@ final class InputEventTracker: @unchecked Sendable {
                 scrollDX: dx,
                 scrollDY: dy
             )
+            var shouldArmFlush = false
             os_unfair_lock_lock(&bufferLock)
             if type == .mouseMoved,
                !shouldCaptureMouseMoveLocked(now: now, location: location) {
                 os_unfair_lock_unlock(&bufferLock)
                 return
             }
-            appendMouseEventLocked(pending, prioritizingNonMove: type != .mouseMoved)
+            if appendMouseEventLocked(pending, prioritizingNonMove: type != .mouseMoved) {
+                shouldArmFlush = markFlushScheduledLocked()
+            }
             os_unfair_lock_unlock(&bufferLock)
+            if shouldArmFlush {
+                armFlushTimer()
+            }
 
         default:
             break
@@ -352,29 +378,55 @@ final class InputEventTracker: @unchecked Sendable {
         return true
     }
 
-    private func appendMouseEventLocked(_ event: PendingMouseEvent, prioritizingNonMove: Bool) {
+    private func appendMouseEventLocked(_ event: PendingMouseEvent, prioritizingNonMove: Bool) -> Bool {
         if mouseBuffer.count < Self.maxMouseBufferEvents {
             mouseBuffer.append(event)
-            return
+            return true
         }
 
         // Preserve clicks/scrolls/drags over sampled move points when the cap is hit.
         guard prioritizingNonMove,
-              let moveIndex = mouseBuffer.firstIndex(where: { $0.kind == 0 }) else { return }
+              let moveIndex = mouseBuffer.firstIndex(where: { $0.kind == 0 }) else { return false }
         mouseBuffer.remove(at: moveIndex)
         mouseBuffer.append(event)
+        return true
     }
 
     // MARK: - Flush
 
-    private func startFlushTimer() {
-        let timer = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
-        timer.schedule(deadline: .now() + 2, repeating: 2)
-        timer.setEventHandler { [weak self] in
-            self?.flushNow()
+    private func markFlushScheduledLocked() -> Bool {
+        guard isRunning, !flushScheduled else { return false }
+        flushScheduled = true
+        return true
+    }
+
+    private func armFlushTimer() {
+        flushQueue.async { [weak self] in
+            guard let self else { return }
+
+            os_unfair_lock_lock(&self.bufferLock)
+            let shouldRun = self.isRunning
+            os_unfair_lock_unlock(&self.bufferLock)
+
+            guard shouldRun, self.flushTimer == nil else { return }
+
+            let timer = DispatchSource.makeTimerSource(queue: self.flushQueue)
+            timer.schedule(deadline: .now() + Self.flushInterval, leeway: Self.flushLeeway)
+            timer.setEventHandler { [weak self] in
+                guard let self else { return }
+
+                self.flushTimer?.cancel()
+                self.flushTimer = nil
+
+                os_unfair_lock_lock(&self.bufferLock)
+                self.flushScheduled = false
+                os_unfair_lock_unlock(&self.bufferLock)
+
+                self.flushNow()
+            }
+            self.flushTimer = timer
+            timer.resume()
         }
-        flushTimer = timer
-        timer.resume()
     }
 
     private func flushNow() {

@@ -24,6 +24,14 @@ enum DataSourceRefreshInterval: String, CaseIterable, Identifiable {
         }
     }
 
+    var timerToleranceSeconds: TimeInterval {
+        min(max(seconds * 0.15, 5), 60)
+    }
+
+    var dispatchLeeway: DispatchTimeInterval {
+        .milliseconds(Int(timerToleranceSeconds * 1_000))
+    }
+
     var title: String {
         switch self {
         case .thirtySeconds: return "30 sec"

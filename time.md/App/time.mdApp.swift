@@ -217,7 +217,11 @@ struct TimeMdApp: App {
 
                 guard !Task.isCancelled else { return }
                 await MainActor.run {
-                    filters.triggerRefresh()
+                    if NSApplication.shared.isActive {
+                        filters.triggerRefresh()
+                    } else {
+                        pendingDataRefreshWhileInactive = true
+                    }
                 }
             }
         }
@@ -242,7 +246,10 @@ struct TimeMdApp: App {
         synchronizeBlockingRulesOnLaunch()
         WebsiteAccessEventSource.shared.start()
         AppBlockActivationWatcher.shared.start()
-        HerdrTelemetryAutoImporter.shared.start()
+        BrowserPathBlockActivationWatcher.shared.start()
+        if UserDefaults.standard.bool(forKey: HerdrTelemetryIngestor.enabledKey) {
+            HerdrTelemetryAutoImporter.shared.start()
+        }
         reconcileDomainBlocksOnLaunch()
         Task.detached(priority: .utility) {
             AppCategorizer.autoPopulateCategories()
@@ -263,7 +270,10 @@ struct TimeMdApp: App {
         InputDataPruner.shared.stop()
         WebsiteAccessEventSource.shared.stop()
         AppBlockActivationWatcher.shared.stop()
+        BrowserPathBlockActivationWatcher.shared.stop()
         HerdrTelemetryAutoImporter.shared.stop()
+        dataRefreshTask?.cancel()
+        dataRefreshTask = nil
         periodicDataRefreshTask?.cancel()
         periodicDataRefreshTask = nil
         appServicesStarted = false
@@ -276,10 +286,12 @@ struct TimeMdApp: App {
         // Warm browser history databases only after launch has had time to render.
         // Browser history snapshots can be large, so keep them off the initial
         // Overview navigation path.
-        Task.detached(priority: .background) {
-            await DataAccessContext.withScope(.background("browser-history-prefetch")) {
-                try? await Task.sleep(nanoseconds: 10_000_000_000)
-                SQLiteBrowsingHistoryService().prefetchDatabases()
+        if !ProcessInfo.processInfo.isLowPowerModeEnabled {
+            Task.detached(priority: .background) {
+                await DataAccessContext.withScope(.background("browser-history-prefetch")) {
+                    try? await Task.sleep(nanoseconds: 10_000_000_000)
+                    SQLiteBrowsingHistoryService().prefetchDatabases()
+                }
             }
         }
 

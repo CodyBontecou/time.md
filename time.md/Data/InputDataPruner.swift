@@ -15,6 +15,7 @@ final class InputDataPruner: @unchecked Sendable {
     static let defaultRetentionDays: Int = 14
     private static let runIntervalSeconds: TimeInterval = 6 * 60 * 60
     private static let vacuumIntervalSeconds: TimeInterval = 7 * 24 * 60 * 60
+    private static let lastPruneKey = "input_pruner_last_prune_ts"
     private static let lastVacuumKey = "input_pruner_last_vacuum_ts"
 
     private var timer: DispatchSourceTimer?
@@ -23,12 +24,13 @@ final class InputDataPruner: @unchecked Sendable {
 
     func start() {
         guard timer == nil else { return }
-        // Run once immediately so a launch after a long gap reclaims space.
+        // Run on launch only after a long gap; frequent app restarts shouldn't
+        // reopen and scan the input database just to discover there is no work.
         DispatchQueue.global(qos: .utility).async { [weak self] in
-            self?.pruneNow()
+            self?.pruneIfDue()
         }
         let timer = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
-        timer.schedule(deadline: .now() + Self.runIntervalSeconds, repeating: Self.runIntervalSeconds)
+        timer.schedule(deadline: .now() + Self.runIntervalSeconds, repeating: Self.runIntervalSeconds, leeway: .seconds(5 * 60))
         timer.setEventHandler { [weak self] in
             self?.pruneNow()
         }
@@ -39,6 +41,13 @@ final class InputDataPruner: @unchecked Sendable {
     func stop() {
         timer?.cancel()
         timer = nil
+    }
+
+    private func pruneIfDue() {
+        let now = Date().timeIntervalSince1970
+        let last = UserDefaults.standard.double(forKey: Self.lastPruneKey)
+        guard last <= 0 || now - last >= Self.runIntervalSeconds else { return }
+        pruneNow()
     }
 
     func pruneNow() {
@@ -66,6 +75,7 @@ final class InputDataPruner: @unchecked Sendable {
             executeDelete(db: db, table: "mouse_events", cutoff: mouseCutoff)
 
             maybeVacuum(db: db)
+            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.lastPruneKey)
         } catch {
             NSLog("[InputDataPruner] pruneNow failed: \(error.localizedDescription)")
         }

@@ -346,7 +346,7 @@ struct BlockingViewModel {
     }
 
     var helperUIState: BlockingHelperUIState {
-        let hasEnabledDomainRule = rules.contains { $0.enabled && $0.target.type == .domain && $0.enforcementMode == .domainNetwork }
+        let hasEnabledDomainRule = rules.contains { $0.enabled && $0.target.type == .domain && !$0.target.isWebsitePathTarget && $0.enforcementMode == .domainNetwork }
         guard hasEnabledDomainRule else { return .notNeeded }
         switch helperStatus.installState {
         case .installed:

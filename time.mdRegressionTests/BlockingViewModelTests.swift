@@ -2,19 +2,23 @@ import XCTest
 @testable import time_md
 
 final class BlockingViewModelTests: XCTestCase {
-    func testRuleCreationNormalizesAndRejectsDuplicateTargets() throws {
+    func testRuleCreationNormalizesSubpathsAndRejectsDuplicateTargets() throws {
         let store = InMemoryBlockingRuleStore()
         var viewModel = BlockingViewModel(store: store, helperStatusProvider: StaticBlockingHelperStatusProvider(.unavailable), nowProvider: { Date(timeIntervalSince1970: 100) })
 
         viewModel.draft = BlockingRuleDraft(targetType: .domain, targetValue: "https://www.Reddit.com/r/swift", preset: .oneMinute)
-        let rule = try viewModel.saveDraft()
-        XCTAssertEqual(rule.target.value, "reddit.com")
-        XCTAssertEqual(rule.enforcementMode, .domainNetwork)
-        XCTAssertEqual(viewModel.ruleRows.map(\.targetLabel), ["reddit.com"])
+        let swiftRule = try viewModel.saveDraft()
+        XCTAssertEqual(swiftRule.target.value, "reddit.com/r/swift")
+        XCTAssertEqual(swiftRule.enforcementMode, .domainNetwork)
 
-        viewModel.draft = BlockingRuleDraft(targetType: .domain, targetValue: "reddit.com", preset: .fiveMinutes)
+        viewModel.draft = BlockingRuleDraft(targetType: .domain, targetValue: "https://www.reddit.com/r/ironscape", displayName: "Ironscape", preset: .fiveMinutes)
+        let ironscapeRule = try viewModel.saveDraft()
+        XCTAssertEqual(ironscapeRule.target.value, "reddit.com/r/ironscape")
+        XCTAssertEqual(viewModel.ruleRows.map(\.rule.target.value).sorted(), ["reddit.com/r/ironscape", "reddit.com/r/swift"])
+
+        viewModel.draft = BlockingRuleDraft(targetType: .domain, targetValue: "https://www.reddit.com/r/swift/", displayName: "Swift subreddit", preset: .fiveMinutes)
         XCTAssertThrowsError(try viewModel.saveDraft()) { error in
-            XCTAssertEqual(error as? BlockingViewModelError, .duplicateTarget("reddit.com"))
+            XCTAssertEqual(error as? BlockingViewModelError, .duplicateTarget("reddit.com/r/swift"))
         }
     }
 

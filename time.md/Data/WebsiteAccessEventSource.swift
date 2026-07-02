@@ -124,34 +124,17 @@ struct WebsiteAccessDeduplicator: Sendable {
 
 struct WebsiteAccessEventResolver: Sendable {
     func accessEvents(for visit: BrowsingVisit) -> [BlockAccessEvent] {
-        guard let primaryTarget = try? BlockTarget.domain(!visit.url.isEmpty ? visit.url : visit.domain) else {
+        guard let targets = try? BlockTarget.domainCandidateTargets(for: !visit.url.isEmpty ? visit.url : visit.domain),
+              let primaryTarget = targets.first else {
             return []
         }
 
-        let relatedTargets = suffixDomainTargets(for: primaryTarget.value)
-            .filter { $0 != primaryTarget }
-
         return [BlockAccessEvent(
             target: primaryTarget,
-            relatedTargets: relatedTargets,
+            relatedTargets: Array(targets.dropFirst()),
             occurredAt: visit.visitTime,
             observedDurationSeconds: visit.durationSeconds
         )]
-    }
-
-    private func suffixDomainTargets(for normalizedDomain: String) -> [BlockTarget] {
-        let labels = normalizedDomain.split(separator: ".").map(String.init)
-        guard labels.count > 2 else { return [] }
-
-        var targets: [BlockTarget] = []
-        var seen = Set<String>()
-        for index in 1..<(labels.count - 1) {
-            let candidate = labels[index...].joined(separator: ".")
-            guard !seen.contains(candidate), let target = try? BlockTarget.domain(candidate) else { continue }
-            seen.insert(candidate)
-            targets.append(target)
-        }
-        return targets
     }
 }
 
@@ -181,6 +164,7 @@ final class WebsiteAccessEventSource: @unchecked Sendable {
     private let lookbackInterval: TimeInterval
     private let fetchLimit: Int
     private let pollInterval: TimeInterval
+    private let pollLeeway: DispatchTimeInterval
 
     private let lock = NSLock()
     private var timer: DispatchSourceTimer?
@@ -201,7 +185,8 @@ final class WebsiteAccessEventSource: @unchecked Sendable {
         now: @escaping @Sendable () -> Date = { Date() },
         lookbackInterval: TimeInterval = 5 * 60,
         fetchLimit: Int = 250,
-        pollInterval: TimeInterval = 15
+        pollInterval: TimeInterval = 15,
+        pollLeeway: TimeInterval? = nil
     ) {
         self.historyService = historyService
         self.highWaterStore = highWaterStore
@@ -214,6 +199,8 @@ final class WebsiteAccessEventSource: @unchecked Sendable {
         self.lookbackInterval = lookbackInterval
         self.fetchLimit = fetchLimit
         self.pollInterval = pollInterval
+        let resolvedLeeway = pollLeeway ?? min(max(pollInterval * 0.25, 1), 10)
+        self.pollLeeway = .milliseconds(Int(resolvedLeeway * 1_000))
     }
 
     static var isEnabled: Bool {
@@ -230,7 +217,7 @@ final class WebsiteAccessEventSource: @unchecked Sendable {
         guard timer == nil else { return }
 
         let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
-        timer.schedule(deadline: .now(), repeating: pollInterval)
+        timer.schedule(deadline: .now(), repeating: pollInterval, leeway: pollLeeway)
         timer.setEventHandler { [weak self] in
             Task { _ = await self?.pollOnce(browser: browser) }
         }
@@ -328,6 +315,7 @@ final class WebsiteAccessEventSource: @unchecked Sendable {
             guard let rule = decision.rule else { return false }
             return rule.enabled
                 && rule.target.type == .domain
+                && !rule.target.isWebsitePathTarget
                 && rule.enforcementMode == .domainNetwork
                 && (decision.kind == .allowedAndStartedCooldown || decision.kind == .deniedActiveBlock)
         }

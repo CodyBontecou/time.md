@@ -174,16 +174,20 @@ final class DomainBlockHelperTests: XCTestCase {
     func testEnforcerPublishesOnlyActiveDomainNetworkBlocks() async throws {
         let activeDomain = try BlockTarget.domain("reddit.com")
         let monitorOnlyDomain = try BlockTarget.domain("example.com")
+        let pathOnlyDomain = try BlockTarget.domain("reddit.com/r/ironscape")
         let appTarget = try BlockTarget.app("com.example.Game")
 
         let domainRule = BlockRule(target: activeDomain, enforcementMode: .domainNetwork)
         let monitorRule = BlockRule(target: monitorOnlyDomain, enforcementMode: .monitorOnly)
+        let pathRule = BlockRule(target: pathOnlyDomain, enforcementMode: .domainNetwork)
         let appRule = BlockRule(target: appTarget, enforcementMode: .appFocus)
         try BlockRuleStore.upsert(rule: domainRule)
         try BlockRuleStore.upsert(rule: monitorRule)
+        try BlockRuleStore.upsert(rule: pathRule)
         try BlockRuleStore.upsert(rule: appRule)
         try BlockRuleStore.upsert(state: try BlockState(target: activeDomain, ruleID: domainRule.id, strikeCount: 1, blockedUntil: Date(timeIntervalSince1970: 200), updatedAt: Date(timeIntervalSince1970: 100)))
         try BlockRuleStore.upsert(state: try BlockState(target: monitorOnlyDomain, ruleID: monitorRule.id, strikeCount: 1, blockedUntil: Date(timeIntervalSince1970: 200), updatedAt: Date(timeIntervalSince1970: 100)))
+        try BlockRuleStore.upsert(state: try BlockState(target: pathOnlyDomain, ruleID: pathRule.id, strikeCount: 1, blockedUntil: Date(timeIntervalSince1970: 200), updatedAt: Date(timeIntervalSince1970: 100)))
         try BlockRuleStore.upsert(state: try BlockState(target: appTarget, ruleID: appRule.id, strikeCount: 1, blockedUntil: Date(timeIntervalSince1970: 200), updatedAt: Date(timeIntervalSince1970: 100)))
 
         let helper = FakeDomainBlockHelperClient(installed: true)

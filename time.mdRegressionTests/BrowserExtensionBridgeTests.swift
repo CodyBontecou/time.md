@@ -90,6 +90,39 @@ final class BrowserExtensionBridgeTests: XCTestCase {
         XCTAssertTrue(response.reason?.contains("blocked") ?? false)
     }
 
+    func testPathRuleBlocksOnlyMatchingSubpath() throws {
+        let now = Date(timeIntervalSince1970: 100)
+        let target = try BlockTarget.domain("https://www.reddit.com/r/ironscape/")
+        XCTAssertEqual(target.value, "reddit.com/r/ironscape")
+        let rule = BlockRule(target: target, enforcementMode: .domainNetwork)
+        try BlockRuleStore.upsert(rule: rule)
+        try BlockRuleStore.upsert(state: try BlockState(
+            target: target,
+            ruleID: rule.id,
+            strikeCount: 1,
+            blockedUntil: BlockState.manualBlockUntil,
+            updatedAt: now
+        ))
+
+        let bridge = BrowserExtensionBridge(domainReconcilerFactory: nil, deduplicator: WebsiteAccessDeduplicator(), now: { now })
+        let blocked = bridge.handleJSONMessage(jsonData([
+            "type": "urlAccess",
+            "url": "https://old.reddit.com/r/ironscape/comments/abc",
+            "occurredAt": 100
+        ]))
+        XCTAssertEqual(blocked.action, .block)
+        XCTAssertEqual(blocked.targetDomain, "reddit.com/r/ironscape")
+        XCTAssertTrue(blocked.isPermanent)
+
+        let allowed = bridge.handleJSONMessage(jsonData([
+            "type": "urlAccess",
+            "url": "https://www.reddit.com/r/swift",
+            "occurredAt": 101
+        ]))
+        XCTAssertEqual(allowed.action, .ignored)
+        XCTAssertEqual(allowed.targetDomain, "reddit.com/r/swift")
+    }
+
     func testDomainDecisionStartsHelperReconcileTask() async throws {
         let now = Date(timeIntervalSince1970: 100)
         let target = try BlockTarget.domain("reddit.com")

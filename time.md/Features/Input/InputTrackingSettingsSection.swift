@@ -76,6 +76,7 @@ struct InputTrackingSettingsSection: View {
             statusRefreshTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
                 refreshPermissions()
             }
+            statusRefreshTimer?.tolerance = 1
         }
         .onDisappear {
             statusRefreshTimer?.invalidate()

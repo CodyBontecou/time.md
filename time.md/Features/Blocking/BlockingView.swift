@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct BlockingView: View {
@@ -300,7 +301,7 @@ struct BlockingView: View {
 
         return HStack(spacing: 12) {
             disclosureButton(for: group.id)
-            targetIcon(.domain)
+            targetIcon(forHost: group.id)
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
@@ -337,7 +338,7 @@ struct BlockingView: View {
             if let disclosureGroupID {
                 disclosureButton(for: disclosureGroupID)
             }
-            targetIcon(row.rule.target.type, compact: isNested)
+            targetIcon(for: row.rule.target, compact: isNested)
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
@@ -786,6 +787,19 @@ struct BlockingView: View {
         diagnosticsReport = await diagnosticsService.report()
     }
 
+    @ViewBuilder
+    private func targetIcon(for target: BlockTarget, compact: Bool = false) -> some View {
+        if target.type == .domain, let host = target.websiteHost {
+            targetIcon(forHost: host, compact: compact)
+        } else {
+            targetIcon(target.type, compact: compact)
+        }
+    }
+
+    private func targetIcon(forHost host: String, compact: Bool = false) -> some View {
+        WebsiteFaviconView(host: host, compact: compact)
+    }
+
     private func targetIcon(_ type: BlockTargetType, compact: Bool = false) -> some View {
         Image(systemName: {
             switch type {
@@ -798,6 +812,51 @@ struct BlockingView: View {
         .foregroundColor(BrutalTheme.accent)
         .frame(width: compact ? 22 : 26, height: compact ? 22 : 26)
         .background(Circle().fill(BrutalTheme.accentMuted.opacity(compact ? 0.75 : 1)))
+    }
+}
+
+private struct WebsiteFaviconView: View {
+    let host: String
+    var compact = false
+
+    @State private var image: NSImage?
+
+    private var size: CGFloat { compact ? 22 : 26 }
+    private var iconSize: CGFloat { compact ? 15 : 18 }
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(BrutalTheme.accentMuted.opacity(compact ? 0.75 : 1))
+
+            if let image {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: iconSize, height: iconSize)
+                    .clipShape(RoundedRectangle(cornerRadius: compact ? 3 : 4, style: .continuous))
+                    .shadow(color: .black.opacity(0.12), radius: 1, x: 0, y: 0.5)
+            } else {
+                Image(systemName: "globe")
+                    .font(.system(size: compact ? 12 : 14, weight: .semibold))
+                    .foregroundColor(BrutalTheme.accent)
+            }
+        }
+        .frame(width: size, height: size)
+        .task(id: host) {
+            await loadFavicon()
+        }
+        .help(host)
+    }
+
+    @MainActor
+    private func loadFavicon() async {
+        image = nil
+        let data = await DataAccessContext.withScopeIfNeeded(.screen(.blocking)) {
+            await WebsiteFaviconProvider.shared.faviconData(for: host)
+        }
+        guard !Task.isCancelled, let data, let loadedImage = NSImage(data: data) else { return }
+        image = loadedImage
     }
 }
 

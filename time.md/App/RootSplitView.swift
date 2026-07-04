@@ -2,6 +2,11 @@ import AppKit
 import Observation
 import SwiftUI
 
+private enum DiscordCommunityInvite {
+    static let url = URL(string: "https://discord.gg/csmFAs9eZF")!
+    static let dismissedToastStorageKey = "hasDismissedDiscordCommunityInviteToast"
+}
+
 struct RootSplitView: View {
     let filters: GlobalFilterStore
     @Bindable var navigation: NavigationCoordinator
@@ -10,8 +15,12 @@ struct RootSplitView: View {
     @Environment(\.appEnvironment) private var appEnvironment
     @AppStorage(InputEventTracker.enabledKey) private var inputTrackingEnabled: Bool = false
     @AppStorage(HerdrTelemetryIngestor.enabledKey) private var herdrTelemetryEnabled: Bool = false
+    @AppStorage(MacOnboardingView.completionStorageKey) private var hasCompletedMacOnboarding: Bool = false
     @State private var pendingNavigationDestination: NavigationDestination?
     @State private var navigationSelectionStartedAt: CFAbsoluteTime?
+    @State private var showDiscordInviteToast = false
+    @State private var didQueueDiscordInviteToast = false
+    @AppStorage(DiscordCommunityInvite.dismissedToastStorageKey) private var hasDismissedDiscordInviteToast: Bool = false
 
     private var visibleDestinations: [NavigationDestination] {
         NavigationDestination.allCases.filter {
@@ -33,7 +42,7 @@ struct RootSplitView: View {
     }
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: .bottomTrailing) {
             NavigationSplitView(columnVisibility: $navigation.sidebarVisibility) {
                 List(selection: $navigation.selectedDestination) {
                     ForEach(visibleSections) { section in
@@ -120,6 +129,74 @@ struct RootSplitView: View {
                 }
             }
 
+            if shouldShowDiscordInviteToast {
+                DiscordInviteToast(
+                    onJoin: openDiscordInviteFromToast,
+                    onClose: dismissDiscordInviteToast
+                )
+                .padding(.trailing, BrutalTheme.space6)
+                .padding(.bottom, BrutalTheme.space6)
+                .transition(.asymmetric(
+                    insertion: .move(edge: .bottom).combined(with: .opacity),
+                    removal: .opacity.combined(with: .scale(scale: 0.96))
+                ))
+                .zIndex(10)
+            }
+        }
+        .onAppear(perform: queueDiscordInviteToastIfNeeded)
+        .onChange(of: appEnvironment.mode) { _, _ in
+            queueDiscordInviteToastIfNeeded()
+        }
+        .onChange(of: hasCompletedMacOnboarding) { _, _ in
+            queueDiscordInviteToastIfNeeded()
+        }
+        .onChange(of: hasDismissedDiscordInviteToast) { _, dismissed in
+            if dismissed {
+                showDiscordInviteToast = false
+            }
+        }
+    }
+
+    private var shouldShowDiscordInviteToast: Bool {
+        canShowDiscordInviteToast && !hasDismissedDiscordInviteToast && showDiscordInviteToast
+    }
+
+    private var canShowDiscordInviteToast: Bool {
+        switch appEnvironment.mode {
+        case .demo:
+            return true
+        case .live:
+            return hasCompletedMacOnboarding
+        }
+    }
+
+    private func queueDiscordInviteToastIfNeeded() {
+        guard canShowDiscordInviteToast,
+              !hasDismissedDiscordInviteToast,
+              !showDiscordInviteToast,
+              !didQueueDiscordInviteToast else { return }
+
+        didQueueDiscordInviteToast = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            guard canShowDiscordInviteToast,
+                  !hasDismissedDiscordInviteToast,
+                  !showDiscordInviteToast else { return }
+
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) {
+                showDiscordInviteToast = true
+            }
+        }
+    }
+
+    private func openDiscordInviteFromToast() {
+        NSWorkspace.shared.open(DiscordCommunityInvite.url)
+        dismissDiscordInviteToast()
+    }
+
+    private func dismissDiscordInviteToast() {
+        hasDismissedDiscordInviteToast = true
+        withAnimation(.easeInOut(duration: 0.18)) {
+            showDiscordInviteToast = false
         }
     }
 
@@ -172,6 +249,110 @@ struct RootSplitView: View {
             }
     }
 
+}
+
+private struct DiscordInviteToast: View {
+    private static let discordBlurple = Color(red: 88.0 / 255.0, green: 101.0 / 255.0, blue: 242.0 / 255.0)
+
+    let onJoin: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            discordIcon
+
+            VStack(alignment: .leading, spacing: 7) {
+                Text("COMMUNITY")
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .tracking(0.9)
+                    .foregroundColor(Self.discordBlurple)
+
+                Text("Join the time.md Discord")
+                    .font(.system(size: 15, weight: .bold, design: .default))
+                    .foregroundColor(BrutalTheme.textPrimary)
+
+                Text("Ask questions, share feedback, and follow product updates with other time.md users.")
+                    .font(BrutalTheme.captionMono)
+                    .foregroundColor(BrutalTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button(action: onJoin) {
+                    HStack(spacing: 7) {
+                        Text("Join Discord")
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 10, weight: .bold))
+                    }
+                    .font(.system(size: 12, weight: .bold, design: .default))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 7)
+                    .background(Capsule(style: .continuous).fill(Self.discordBlurple))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 3)
+            }
+
+            Spacer(minLength: 2)
+
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(BrutalTheme.textTertiary)
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(BrutalTheme.neutralSurface.opacity(0.7)))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Dismiss Discord invite")
+        }
+        .padding(16)
+        .frame(width: 430, alignment: .leading)
+        .background(toastBackground)
+        .overlay(toastBorder)
+        .shadow(color: Self.discordBlurple.opacity(0.16), radius: 28, x: 0, y: 16)
+        .shadow(color: Color.black.opacity(0.16), radius: 20, x: 0, y: 10)
+    }
+
+    private var discordIcon: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Self.discordBlurple.opacity(0.14))
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Self.discordBlurple.opacity(0.24), lineWidth: 1)
+
+            Image("DiscordSymbolBlurple")
+                .resizable()
+                .scaledToFit()
+                .padding(9)
+        }
+        .frame(width: 54, height: 54)
+    }
+
+    private var toastBackground: some View {
+        RoundedRectangle(cornerRadius: BrutalTheme.largeCornerRadius, style: .continuous)
+            .fill(BrutalTheme.surface)
+            .overlay(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: BrutalTheme.largeCornerRadius, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Self.discordBlurple.opacity(0.16), Self.discordBlurple.opacity(0.04), Color.clear],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            }
+    }
+
+    private var toastBorder: some View {
+        RoundedRectangle(cornerRadius: BrutalTheme.largeCornerRadius, style: .continuous)
+            .stroke(
+                LinearGradient(
+                    colors: [Self.discordBlurple.opacity(0.55), BrutalTheme.borderStrong.opacity(0.6)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                lineWidth: 1
+            )
+    }
 }
 
 // MARK: - Settings
@@ -276,7 +457,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
 
 private struct SettingsScaffoldView: View {
     private static let supportEmailAddress = "cody@isolated.tech"
-    private static let discordSupportURL = URL(string: "https://discord.gg/RaQYS4t6gn")!
+    private static let discordSupportURL = DiscordCommunityInvite.url
 
     let filters: GlobalFilterStore
     @Environment(\.appEnvironment) private var appEnvironment

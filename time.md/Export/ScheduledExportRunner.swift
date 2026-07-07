@@ -61,7 +61,8 @@ final class ScheduledExportRunner {
         defer { isRunning = false }
 
         do {
-            let outputURL = try resolveOutputDirectory(for: schedule)
+            let deliveryDestination = schedule.resolvedDeliveryDestination
+            let outputURL = localOutputDirectory(for: deliveryDestination)
 
             let snapshot = makeFilterSnapshot(for: schedule)
             let coordinator = ExportCoordinator(
@@ -75,10 +76,11 @@ final class ScheduledExportRunner {
                 format: schedule.format,
                 filenameTemplate: settings.resolvedExportFilenameTemplate
             )
-            _ = try await coordinator.exportCombined(
+            _ = try await coordinator.deliverCombined(
                 config: config,
                 filters: snapshot,
                 settings: settings,
+                destination: deliveryDestination,
                 progress: nil
             )
             store.recordRun(success: true)
@@ -87,8 +89,9 @@ final class ScheduledExportRunner {
         }
     }
 
-    private func resolveOutputDirectory(for schedule: ExportSchedule) throws -> URL {
-        if let path = schedule.outputPath {
+    private func localOutputDirectory(for destination: ExportDeliveryDestination) -> URL? {
+        guard case .localFolder(let path) = destination else { return nil }
+        if let path, !path.isEmpty {
             return URL(fileURLWithPath: path, isDirectory: true)
         }
         let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first

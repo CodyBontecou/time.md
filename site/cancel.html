@@ -46,10 +46,10 @@
             <span class="status-pulse is-error"></span>
             <span>Checkout canceled.</span>
           </div>
-          <p class="portal-lede">You left Stripe Checkout before finishing payment or trial setup. You can start the free trial again, buy the $19.99 license, or download the app and activate it after onboarding.</p>
+          <p class="portal-lede">You left Stripe Checkout before finishing payment or trial setup. You can start the free trial again, buy the $5 soft-launch license while the 48-hour window is live, or download the app and activate it after onboarding.</p>
           <div class="confirmation-actions">
             <a class="btn btn-primary btn-lg" href="/api/create-trial-checkout-session" data-trial-button>START TRIAL AGAIN</a>
-            <a class="btn btn-outline btn-lg" href="/api/create-checkout-session" data-license-button>BUY LICENSE $19.99</a>
+            <a class="btn btn-outline btn-lg" href="/api/create-checkout-session" data-license-button>BUY LICENSE <span data-license-price>$5</span></a>
             <a href="index.html#portal" class="btn btn-outline">BACK TO PORTAL</a>
           </div>
           <p class="checkout-status" data-checkout-status aria-live="polite">No charge was made. Trial setup and license purchases are handled by Stripe Checkout.</p>
@@ -59,7 +59,7 @@
           <h2>WHAT YOU GET</h2>
           <ol class="next-steps-list">
             <li><strong>Free trial</strong> to try the private macOS analytics screens.</li>
-            <li><strong>One-time $19.99 license</strong> for the macOS desktop app.</li>
+            <li><strong>One-time $5 launch license</strong> during the 48-hour soft launch, then $19.99 standard.</li>
             <li><strong>Local-only analytics</strong> with no app account or telemetry.</li>
             <li><strong>Human support</strong> for activation, receipt, download, and refund questions.</li>
           </ol>

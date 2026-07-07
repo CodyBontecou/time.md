@@ -1,6 +1,7 @@
 import AppKit
 import CoreGraphics
 import Foundation
+import ExportKit
 
 enum ExportFormat: String, CaseIterable, Identifiable, Codable {
     case csv
@@ -98,23 +99,31 @@ protocol ExportCoordinating: Sendable {
     
     // Combined export methods
     func exportCombined(config: CombinedExportConfig, filters: FilterSnapshot, settings: ExportSettings, progress: ExportProgress?) async throws -> URL
+    func deliverCombined(config: CombinedExportConfig, filters: FilterSnapshot, settings: ExportSettings, destination: ExportDeliveryDestination?, progress: ExportProgress?) async throws -> ExportDeliveryResult
     func previewCombined(config: CombinedExportConfig, filters: FilterSnapshot, settings: ExportSettings) async throws -> TimeMdExportPreview
     func estimateCombinedExport(sections: ExportSectionSelection, filters: FilterSnapshot, format: ExportFormat) async throws -> ExportEstimate
+    func testExternalAPIDestination(_ destination: ExternalAPIExportDestination) async throws -> ExternalAPIExportResponse
 }
 
 struct ExportCoordinator: ExportCoordinating {
     private let dataService: any ScreenTimeDataServing
     private let browsingService: any BrowsingHistoryServing
     private let outputDirectoryOverride: URL?
+    private let externalAPIClient: any ExternalAPIExportSending
+    private let externalAPICredentialStore: any ExternalAPIExportCredentialStoring
 
     init(
         dataService: any ScreenTimeDataServing = SQLiteScreenTimeDataService(),
         browsingService: any BrowsingHistoryServing = SQLiteBrowsingHistoryService(),
-        outputDirectoryOverride: URL? = nil
+        outputDirectoryOverride: URL? = nil,
+        externalAPIClient: any ExternalAPIExportSending = URLSessionExternalAPIExportClient(),
+        externalAPICredentialStore: any ExternalAPIExportCredentialStoring = KeychainExternalAPIExportCredentialStore()
     ) {
         self.dataService = dataService
         self.browsingService = browsingService
         self.outputDirectoryOverride = outputDirectoryOverride
+        self.externalAPIClient = externalAPIClient
+        self.externalAPICredentialStore = externalAPICredentialStore
     }
 
     func export(format: ExportFormat, from destination: NavigationDestination, filters: FilterSnapshot) async throws -> URL {
@@ -188,65 +197,157 @@ struct ExportCoordinator: ExportCoordinating {
     // MARK: - Combined Export
     
     func exportCombined(config: CombinedExportConfig, filters: FilterSnapshot, settings: ExportSettings, progress: ExportProgress?) async throws -> URL {
+        let prepared = try await buildCombinedExportRecord(
+            config: config,
+            filters: filters,
+            settings: settings,
+            progress: progress
+        )
+        let outputDirectory = try ensureOutputDirectory()
+        let fileURL = try await TimeMdExportKitAdapter.runExport(
+            record: prepared.record,
+            format: config.format,
+            baseFilename: prepared.filename,
+            to: outputDirectory
+        )
+
+        if let progress {
+            await MainActor.run { progress.markComplete() }
+        }
+
+        return fileURL
+    }
+
+    func deliverCombined(
+        config: CombinedExportConfig,
+        filters: FilterSnapshot,
+        settings: ExportSettings,
+        destination requestedDestination: ExportDeliveryDestination? = nil,
+        progress: ExportProgress?
+    ) async throws -> ExportDeliveryResult {
+        let destination = requestedDestination ?? settings.resolvedDeliveryDestination
+        let prepared = try await buildCombinedExportRecord(
+            config: config,
+            filters: filters,
+            settings: settings,
+            progress: progress
+        )
+
+        switch destination {
+        case .localFolder:
+            let outputDirectory = try ensureOutputDirectory(for: destination)
+            let fileURL = try await TimeMdExportKitAdapter.runExport(
+                record: prepared.record,
+                format: config.format,
+                baseFilename: prepared.filename,
+                to: outputDirectory
+            )
+            if let progress {
+                await MainActor.run { progress.markComplete() }
+            }
+            return ExportDeliveryResult.local(
+                url: fileURL,
+                format: config.format,
+                bytes: fileSize(at: fileURL)
+            )
+
+        case .externalAPI(let apiDestination):
+            let plannedFile = try TimeMdExportKitAdapter.renderPlannedFile(
+                record: prepared.record,
+                format: config.format,
+                baseFilename: prepared.filename
+            )
+            let credential = try externalAPICredentialStore.readSecret(credentialID: apiDestination.credentialID)
+            let response = try await externalAPIClient.send(
+                file: plannedFile,
+                destination: apiDestination,
+                credential: credential,
+                isTest: false
+            )
+            if let progress {
+                await MainActor.run { progress.markComplete() }
+            }
+            return ExportDeliveryResult.remote(
+                file: plannedFile,
+                format: config.format,
+                endpointURL: try ExternalAPIExportRequestBuilder.validatedEndpointURL(for: apiDestination),
+                response: response
+            )
+        }
+    }
+
+    func testExternalAPIDestination(_ destination: ExternalAPIExportDestination) async throws -> ExternalAPIExportResponse {
+        let validDestination = try destination.validatingForSave()
+        let descriptor = ExportFormatDescriptor(
+            id: "timemd-api-test",
+            displayName: "time.md API Test",
+            fileExtension: "json",
+            contentType: "application/json"
+        )
+        let file = PlannedExportFile(
+            id: "timemd-api-test-\(UUID().uuidString)",
+            role: .aggregate(formatID: descriptor.id),
+            relativePath: "timemd-api-test.json",
+            content: "{\"source\":\"time.md\",\"test\":true}",
+            format: descriptor,
+            contentType: descriptor.contentType,
+            displayName: descriptor.displayName,
+            estimatedByteCount: 36
+        )
+        let credential = try externalAPICredentialStore.readSecret(credentialID: validDestination.credentialID)
+        return try await externalAPIClient.send(
+            file: file,
+            destination: validDestination,
+            credential: credential,
+            isTest: true
+        )
+    }
+
+    func previewCombined(config: CombinedExportConfig, filters: FilterSnapshot, settings: ExportSettings) async throws -> TimeMdExportPreview {
+        let prepared = try await buildCombinedExportRecord(
+            config: config,
+            filters: filters,
+            settings: settings,
+            progress: nil
+        )
+        return try await TimeMdExportKitAdapter.buildDisplayPreview(
+            record: prepared.record,
+            format: config.format,
+            baseFilename: prepared.filename
+        )
+    }
+
+    private func buildCombinedExportRecord(
+        config: CombinedExportConfig,
+        filters: FilterSnapshot,
+        settings: ExportSettings,
+        progress: ExportProgress?
+    ) async throws -> (record: TimeMdExportRecord, filename: String) {
         guard !config.sections.isEmpty else {
             throw ExportError.unsupportedDestination
         }
-        
+
         if let progress {
             await MainActor.run { progress.reset() }
         }
-        
-        // Build reports for all selected sections
+
         var reports: [ExportSection: ExportReport] = [:]
         let totalSections = config.sections.count
-        
+
         for (index, section) in config.sections.sections.enumerated() {
-            // Check for cancellation
             if let progress, await MainActor.run(body: { progress.isCancelled }) {
                 throw CancellationError()
             }
-            
+
             if let progress {
                 await MainActor.run {
                     progress.update(current: index, total: totalSections)
                 }
             }
-            
+
             let report = try await buildSectionReport(section: section, filters: filters, settings: settings)
             reports[section] = report
         }
-        
-        let outputDirectory = try ensureOutputDirectory()
-        let filename = config.generateFilename()
-        let record = TimeMdExportRecord.combined(
-            reports: reports,
-            sections: config.sections.sections,
-            filters: filters,
-            settings: settings
-        )
-        let fileURL = try await TimeMdExportKitAdapter.runExport(
-            record: record,
-            format: config.format,
-            baseFilename: filename,
-            to: outputDirectory
-        )
-        
-        if let progress {
-            await MainActor.run { progress.markComplete() }
-        }
-        
-        return fileURL
-    }
-    
-    func previewCombined(config: CombinedExportConfig, filters: FilterSnapshot, settings: ExportSettings) async throws -> TimeMdExportPreview {
-        guard !config.sections.isEmpty else {
-            throw ExportError.unsupportedDestination
-        }
-
-        var reports: [ExportSection: ExportReport] = [:]
-        for section in config.sections.sections {
-            reports[section] = try await buildSectionReport(section: section, filters: filters, settings: settings)
-        }
 
         let filename = config.generateFilename()
         let record = TimeMdExportRecord.combined(
@@ -255,11 +356,7 @@ struct ExportCoordinator: ExportCoordinating {
             filters: filters,
             settings: settings
         )
-        return try await TimeMdExportKitAdapter.buildDisplayPreview(
-            record: record,
-            format: config.format,
-            baseFilename: filename
-        )
+        return (record, filename)
     }
 
     func estimateCombinedExport(sections: ExportSectionSelection, filters: FilterSnapshot, format: ExportFormat) async throws -> ExportEstimate {
@@ -1357,8 +1454,16 @@ extension ExportCoordinator {
     }
 
     func ensureOutputDirectory() throws -> URL {
+        try ensureOutputDirectory(for: nil)
+    }
+
+    func ensureOutputDirectory(for destination: ExportDeliveryDestination?) throws -> URL {
         if let outputDirectoryOverride {
             return try createDirectoryIfNeeded(outputDirectoryOverride)
+        }
+
+        if case .localFolder(let path) = destination, let path, !path.isEmpty {
+            return try createDirectoryIfNeeded(URL(fileURLWithPath: path, isDirectory: true))
         }
 
         let settings = ExportSettings.load()
@@ -1381,6 +1486,13 @@ extension ExportCoordinator {
         } catch {
             throw ExportError.couldNotCreateOutputDirectory(path: directory.path)
         }
+    }
+
+    private func fileSize(at url: URL) -> Int {
+        guard let size = try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber else {
+            return 0
+        }
+        return size.intValue
     }
 
     func exportBaseName(destination: NavigationDestination, filters: FilterSnapshot) -> String {

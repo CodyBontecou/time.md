@@ -597,6 +597,43 @@
 	padding: 6px 12px 14px 56px;
 }
 
+.timemd-projects-app-row {
+	display: grid;
+	grid-template-columns: minmax(90px, 1fr) minmax(72px, 160px) auto;
+	gap: 10px;
+	align-items: center;
+	padding: 5px 0;
+}
+
+.timemd-projects-app-name {
+	color: var(--text-muted);
+	font-size: 0.86em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.timemd-projects-app-bar-track {
+	background: var(--background-modifier-border);
+	border-radius: 999px;
+	height: 4px;
+	overflow: hidden;
+}
+
+.timemd-projects-app-bar-fill {
+	height: 100%;
+	border-radius: 999px;
+	opacity: 0.85;
+}
+
+.timemd-projects-app-time {
+	color: var(--text-muted);
+	font-size: 0.82em;
+	font-variant-numeric: tabular-nums;
+	min-width: 48px;
+	text-align: right;
+}
+
 .timemd-projects-fallback {
 	color: var(--text-muted);
 	font-size: 0.85em;

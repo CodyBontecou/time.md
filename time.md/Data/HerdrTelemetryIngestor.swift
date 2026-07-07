@@ -305,9 +305,11 @@ final class HerdrTelemetryAutoImporter: @unchecked Sendable {
     private init() {}
 
     func start() {
+        guard FeatureFlags.default.enableHerdrIntegration else { return }
         queue.async { [weak self] in
             guard let self, self.timer == nil else { return }
-            guard UserDefaults.standard.bool(forKey: HerdrTelemetryIngestor.enabledKey) else { return }
+            guard FeatureFlags.default.enableHerdrIntegration,
+                  UserDefaults.standard.bool(forKey: HerdrTelemetryIngestor.enabledKey) else { return }
 
             let timer = DispatchSource.makeTimerSource(queue: self.queue)
             timer.schedule(deadline: .now() + .seconds(5), repeating: .seconds(30), leeway: .seconds(10))
@@ -328,7 +330,8 @@ final class HerdrTelemetryAutoImporter: @unchecked Sendable {
     }
 
     private func importIfEnabled() {
-        guard UserDefaults.standard.bool(forKey: HerdrTelemetryIngestor.enabledKey) else {
+        guard FeatureFlags.default.enableHerdrIntegration,
+              UserDefaults.standard.bool(forKey: HerdrTelemetryIngestor.enabledKey) else {
             stop()
             return
         }

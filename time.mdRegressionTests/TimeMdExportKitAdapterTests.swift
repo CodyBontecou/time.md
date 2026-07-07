@@ -103,6 +103,104 @@ final class TimeMdExportKitAdapterTests: XCTestCase {
         XCTAssertEqual(preview.renderedRecordCount, 1)
     }
 
+    func testExternalAPIRequestBuilderCreatesEnvelopeWithAuthAndMetadata() throws {
+        let record = makeCombinedRecord()
+        let file = try TimeMdExportKitAdapter.renderPlannedFile(
+            record: record,
+            format: .json,
+            baseFilename: "api-summary"
+        )
+        let destination = ExternalAPIExportDestination(
+            endpointURLString: "https://api.example.com/exports",
+            method: .post,
+            authMode: .bearerToken,
+            bodyMode: .jsonEnvelope,
+            customHeaders: [ExternalAPIHeaderField(name: "X-Workspace", value: "timemd")],
+            credentialID: "test-credential"
+        )
+
+        let request = try ExternalAPIExportRequestBuilder.buildRequest(
+            file: file,
+            destination: destination,
+            credential: "secret-token"
+        )
+
+        XCTAssertEqual(request.url?.absoluteString, "https://api.example.com/exports")
+        XCTAssertEqual(request.httpMethod, "POST")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer secret-token")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "X-Workspace"), "timemd")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "X-time-md-Filename"), "api-summary.json")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "X-time-md-Schema-Version"), "1")
+        XCTAssertTrue(request.value(forHTTPHeaderField: "Idempotency-Key")?.hasPrefix("timemd-export-") == true)
+
+        let body: Data = try XCTUnwrap(request.httpBody)
+        let envelope = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual(envelope["filename"] as? String, "api-summary.json")
+        XCTAssertEqual(envelope["format_id"] as? String, TimeMdExportKitAdapter.descriptor(for: .json).id)
+        XCTAssertEqual(envelope["schema_version"] as? Int, 1)
+        XCTAssertEqual(envelope["test"] as? Bool, false)
+        XCTAssertTrue((envelope["content"] as? String)?.contains("time.md Combined Export") == true)
+    }
+
+    func testExternalAPIRequestBuilderRequiresHTTPSAndSecretSafeHeaders() throws {
+        let record = makeCombinedRecord()
+        let file = try TimeMdExportKitAdapter.renderPlannedFile(
+            record: record,
+            format: .csv,
+            baseFilename: "api-summary"
+        )
+
+        XCTAssertThrowsError(try ExternalAPIExportRequestBuilder.buildRequest(
+            file: file,
+            destination: ExternalAPIExportDestination(endpointURLString: "http://api.example.com/exports"),
+            credential: nil
+        )) { error in
+            XCTAssertEqual(error as? ExternalAPIExportError, .insecureEndpoint(URL(string: "http://api.example.com/exports")!))
+        }
+
+        XCTAssertThrowsError(try ExternalAPIExportRequestBuilder.buildRequest(
+            file: file,
+            destination: ExternalAPIExportDestination(
+                endpointURLString: "https://api.example.com/exports",
+                customHeaders: [ExternalAPIHeaderField(name: "Authorization", value: "Bearer bad")]
+            ),
+            credential: nil
+        )) { error in
+            guard case .invalidHeader = error as? ExternalAPIExportError else {
+                return XCTFail("Expected invalidHeader, got \(error)")
+            }
+        }
+    }
+
+    func testExportSettingsRememberExternalAPIWhenLocalIsSelected() throws {
+        let api = ExternalAPIExportDestination(endpointURLString: "https://api.example.com/exports")
+        var settings = ExportSettings()
+        settings.deliveryDestination = .localFolder(path: nil)
+        settings.externalAPIDestination = api
+
+        XCTAssertNil(settings.resolvedDeliveryDestination.externalAPI)
+        XCTAssertEqual(settings.rememberedExternalAPIDestination?.endpointURLString, api.endpointURLString)
+    }
+
+    func testExportScheduleDestinationCompatibility() throws {
+        let legacy = ExportSchedule(
+            format: .csv,
+            sections: ExportSectionSelection(sections: [.summary]),
+            outputPath: "/tmp/timemd-exports"
+        )
+        XCTAssertEqual(legacy.resolvedDeliveryDestination.localFolderPath, "/tmp/timemd-exports")
+        XCTAssertEqual(legacy.displayPath, "/tmp/timemd-exports")
+
+        let api = ExternalAPIExportDestination(endpointURLString: "https://api.example.com/exports")
+        let scheduledAPI = ExportSchedule(
+            format: .json,
+            sections: ExportSectionSelection(sections: [.summary]),
+            deliveryDestination: .externalAPI(api)
+        )
+        XCTAssertEqual(scheduledAPI.resolvedDeliveryDestination.externalAPI?.endpointURLString, api.endpointURLString)
+        XCTAssertEqual(scheduledAPI.displayPath, api.endpointURLString)
+    }
+
     func testExportKitOrchestrationReportsPartialSuccessForAppRecords() async throws {
         let record = makeCombinedRecord()
         let fileSystem = InMemoryExportFileSystem()

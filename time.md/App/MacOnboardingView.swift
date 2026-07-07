@@ -22,7 +22,7 @@ struct MacOnboardingView: View {
     private var isOnLastInfoSlide: Bool { currentPage == pages.count - 1 }
     private var isOnPaywallSlide: Bool { currentPage == paywallPageIndex }
 
-    private let pages: [MacOnboardingPage] = [
+    private static let allPages: [MacOnboardingPage] = [
         MacOnboardingPage(
             icon: "clock.badge.checkmark.fill",
             iconColor: BrutalTheme.accent,
@@ -153,6 +153,22 @@ struct MacOnboardingView: View {
             showsDomainHelperSetup: true
         ),
     ]
+
+    private var pages: [MacOnboardingPage] {
+        Self.allPages
+            .filter { FeatureFlags.default.enableHerdrIntegration || $0.screenshot != "OnboardingHerdr" }
+            .enumerated()
+            .map { index, page in
+                var page = page
+                let label = page.tag
+                    .split(separator: "/", maxSplits: 1)
+                    .last
+                    .map { String($0).trimmingCharacters(in: .whitespaces) } ?? page.tag
+                let number = index + 1
+                page.tag = "\(number < 10 ? "0" : "")\(number) / \(label)"
+                return page
+            }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -872,7 +888,7 @@ private struct ScreenshotCard: View {
 struct MacOnboardingPage {
     let icon: String
     let iconColor: Color
-    let tag: String
+    var tag: String
     let title: String
     let subtitle: String
     let features: [MacOnboardingFeature]

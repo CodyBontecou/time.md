@@ -904,6 +904,12 @@ struct ExportSettings: Codable {
     /// Custom default export directory path chosen by the user (nil = ~/Downloads/time.md Exports/)
     var defaultExportDirectoryPath: String?
 
+    /// Destination for manual/scheduled exports. Nil keeps older settings on local-folder behavior.
+    var deliveryDestination: ExportDeliveryDestination?
+
+    /// Last configured external API destination, retained when temporarily switching back to local folders.
+    var externalAPIDestination: ExternalAPIExportDestination?
+
     /// Per-scope field selections (persisted separately for flexibility)
     var fieldSelections: [String: ExportFieldSelection] = [:]
 
@@ -976,6 +982,25 @@ struct ExportSettings: Codable {
         return String(sanitized.prefix(120))
     }
 
+    var resolvedDeliveryDestination: ExportDeliveryDestination {
+        deliveryDestination ?? .localFolder(path: defaultExportDirectoryPath)
+    }
+
+    var rememberedExternalAPIDestination: ExternalAPIExportDestination? {
+        resolvedDeliveryDestination.externalAPI ?? externalAPIDestination
+    }
+
+    mutating func setDeliveryDestination(_ destination: ExportDeliveryDestination) {
+        deliveryDestination = destination
+        switch destination {
+        case .localFolder(let path):
+            defaultExportDirectoryPath = path
+        case .externalAPI(let apiDestination):
+            externalAPIDestination = apiDestination
+        }
+        save()
+    }
+
     var isFormattedAutoSaveExplicitlyEnabled: Bool {
         autoSaveFormattedExportEnabled == true
     }
@@ -1025,6 +1050,7 @@ struct ExportSettings: Codable {
     /// Save a user-chosen export directory path.
     mutating func setDefaultExportDirectory(_ url: URL?) {
         defaultExportDirectoryPath = url?.path
+        deliveryDestination = .localFolder(path: url?.path)
         save()
     }
 
@@ -1449,7 +1475,11 @@ struct ExportSchedule: Codable {
     var relativeDateRange: RelativeDateRange
 
     // Where to write. Nil means the default ~/Downloads/time.md Exports directory.
+    // Retained for backward compatibility with schedules saved before deliveryDestination existed.
     var outputPath: String?
+
+    // Manual/scheduled export delivery target. Nil falls back to outputPath/local folder.
+    var deliveryDestination: ExportDeliveryDestination?
 
     // State
     var isEnabled: Bool
@@ -1467,6 +1497,7 @@ struct ExportSchedule: Codable {
         sections: ExportSectionSelection = ExportSectionSelection(sections: [.summary, .apps, .categories, .trends]),
         relativeDateRange: RelativeDateRange = .yesterday,
         outputPath: String? = nil,
+        deliveryDestination: ExportDeliveryDestination? = nil,
         isEnabled: Bool = true
     ) {
         self.frequency = frequency
@@ -1478,6 +1509,7 @@ struct ExportSchedule: Codable {
         self.sections = sections
         self.relativeDateRange = relativeDateRange
         self.outputPath = outputPath
+        self.deliveryDestination = deliveryDestination ?? outputPath.map { .localFolder(path: $0) }
         self.isEnabled = isEnabled
     }
 
@@ -1486,9 +1518,18 @@ struct ExportSchedule: Codable {
         return downloads.appendingPathComponent("time.md Exports", isDirectory: true).path
     }
 
+    var resolvedDeliveryDestination: ExportDeliveryDestination {
+        deliveryDestination ?? .localFolder(path: outputPath)
+    }
+
     /// Display path for UI; resolves to default if no custom directory is saved.
     var displayPath: String {
-        outputPath ?? Self.defaultOutputPath
+        switch resolvedDeliveryDestination {
+        case .localFolder(let path):
+            return path ?? Self.defaultOutputPath
+        case .externalAPI(let destination):
+            return destination.displayEndpoint
+        }
     }
 
     /// Human-readable schedule description

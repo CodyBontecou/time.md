@@ -150,6 +150,22 @@ enum TimeMdExportKitAdapter {
             .appending(relativePath, to: outputDirectory, isDirectory: false)
     }
 
+    static func renderPlannedFile(
+        record: TimeMdExportRecord,
+        format: ExportFormat,
+        baseFilename: String
+    ) throws -> PlannedExportFile {
+        let registry = try rendererRegistry()
+        let descriptor = descriptor(for: format)
+        let rendered = try registry.render(record: record, formatID: descriptor.id)
+        return try planFile(
+            record: record,
+            descriptor: descriptor,
+            baseFilename: baseFilename,
+            rendered: rendered
+        )
+    }
+
     static func write(
         record: TimeMdExportRecord,
         format: ExportFormat,
@@ -158,14 +174,10 @@ enum TimeMdExportKitAdapter {
         mode: ExportWriteMode = .overwrite,
         fileWriter: ExportFileWriter = ExportFileWriter(fileSystem: FileManagerExportFileSystem())
     ) throws -> URL {
-        let registry = try rendererRegistry()
-        let descriptor = descriptor(for: format)
-        let rendered = try registry.render(record: record, formatID: descriptor.id)
-        let plannedFile = try planFile(
+        let plannedFile = try renderPlannedFile(
             record: record,
-            descriptor: descriptor,
-            baseFilename: baseFilename,
-            rendered: rendered
+            format: format,
+            baseFilename: baseFilename
         )
         let destination = ExportDestination(rootURL: outputDirectory)
         let result = try fileWriter.write(plannedFile, to: destination, mode: mode)

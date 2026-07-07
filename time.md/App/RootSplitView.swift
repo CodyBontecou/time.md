@@ -22,11 +22,15 @@ struct RootSplitView: View {
     @State private var didQueueDiscordInviteToast = false
     @AppStorage(DiscordCommunityInvite.dismissedToastStorageKey) private var hasDismissedDiscordInviteToast: Bool = false
 
+    private var herdrIntegrationEnabled: Bool {
+        appEnvironment.featureFlags.enableHerdrIntegration
+    }
+
     private var visibleDestinations: [NavigationDestination] {
         NavigationDestination.allCases.filter {
             $0 != .review
                 && ($0 != .input || inputTrackingEnabled)
-                && ($0 != .herdr || herdrTelemetryEnabled)
+                && ($0 != .herdr || (herdrIntegrationEnabled && herdrTelemetryEnabled))
         }
     }
 
@@ -36,9 +40,13 @@ struct RootSplitView: View {
         }
     }
 
-    private var detailUsesFullBleedLayout: Bool {
+    private var activeDestination: NavigationDestination {
         let destination = navigation.selectedDestination ?? .overview
-        return destination == .settings || destination == .export
+        return visibleDestinations.contains(destination) ? destination : .overview
+    }
+
+    private var detailUsesFullBleedLayout: Bool {
+        activeDestination == .settings || activeDestination == .export
     }
 
     var body: some View {
@@ -70,7 +78,7 @@ struct RootSplitView: View {
                     }
 
                     Group {
-                        switch navigation.selectedDestination ?? .overview {
+                        switch activeDestination {
                         case .overview:
                             tracedDestination(.overview) { TimingOverviewView(filters: filters) }
                         case .review:
@@ -488,6 +496,10 @@ private struct SettingsScaffoldView: View {
         DataSourceRefreshInterval.storedValue(dataSourceRefreshIntervalRaw)
     }
 
+    private var herdrIntegrationEnabled: Bool {
+        appEnvironment.featureFlags.enableHerdrIntegration
+    }
+
     @State private var browserSettings = BrowserSettingsStore.shared
     @State private var installedBrowsers: Set<BrowserSource> = []
     @State private var webHistoryArchiveDeleteConfirmation = false
@@ -509,6 +521,10 @@ private struct SettingsScaffoldView: View {
     @State private var didEnsureHerdrPluginConfig = false
     @State private var selectedSettingsPane: SettingsPane = .appearance
     @State private var settingsSearchText: String = ""
+
+    private var effectiveSelectedSettingsPane: SettingsPane {
+        selectedSettingsPane == .herdrTelemetry && !herdrIntegrationEnabled ? .appearance : selectedSettingsPane
+    }
 
     private var settingsOptionColumns: [GridItem] {
         [
@@ -715,7 +731,9 @@ private struct SettingsScaffoldView: View {
         .onAppear {
             refreshBrowserAvailability()
             refreshCLIStatus()
-            Task { await refreshHerdrTelemetryStatus() }
+            if herdrIntegrationEnabled {
+                Task { await refreshHerdrTelemetryStatus() }
+            }
         }
         .alert("Delete persisted web history?", isPresented: $webHistoryArchiveDeleteConfirmation) {
             Button("Delete", role: .destructive) {
@@ -732,7 +750,9 @@ private struct SettingsScaffoldView: View {
 
         return SettingsPaneGroup.allCases.compactMap { group in
             let panes = SettingsPane.allCases.filter { pane in
-                pane.group == group && (query.isEmpty || pane.title.lowercased().contains(query) || pane.subtitle.lowercased().contains(query))
+                pane.group == group
+                    && (pane != .herdrTelemetry || herdrIntegrationEnabled)
+                    && (query.isEmpty || pane.title.lowercased().contains(query) || pane.subtitle.lowercased().contains(query))
             }
             guard !panes.isEmpty else { return nil }
             return (group, panes)
@@ -847,7 +867,7 @@ private struct SettingsScaffoldView: View {
             VStack(alignment: .leading, spacing: 16) {
                 settingsDetailHeader
 
-                if appEnvironment.mode == .demo && selectedSettingsPane != .appearance {
+                if appEnvironment.mode == .demo && effectiveSelectedSettingsPane != .appearance {
                     demoSettingsNoticeSection
                 } else {
                     selectedSettingsContent
@@ -869,17 +889,17 @@ private struct SettingsScaffoldView: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
                         .fill(BrutalTheme.neutralSurface)
-                    Image(systemName: selectedSettingsPane.systemImage)
+                    Image(systemName: effectiveSelectedSettingsPane.systemImage)
                         .font(.system(size: 22, weight: .semibold))
                         .foregroundColor(BrutalTheme.textPrimary)
                 }
                 .frame(width: 40, height: 40)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(selectedSettingsPane.title)
+                    Text(effectiveSelectedSettingsPane.title)
                         .font(.system(size: 16, weight: .semibold, design: .default))
                         .foregroundColor(BrutalTheme.textPrimary)
-                    Text(selectedSettingsPane.subtitle)
+                    Text(effectiveSelectedSettingsPane.subtitle)
                         .font(BrutalTheme.copyFont)
                         .foregroundColor(BrutalTheme.textSecondary)
                 }
@@ -891,7 +911,7 @@ private struct SettingsScaffoldView: View {
 
     @ViewBuilder
     private var selectedSettingsContent: some View {
-        switch selectedSettingsPane {
+        switch effectiveSelectedSettingsPane {
         case .appearance:
             appearanceOverviewContent
         case .appMenus:
@@ -1148,16 +1168,18 @@ private struct SettingsScaffoldView: View {
                     destination: .cliAccess
                 )
 
-                settingsDivider
+                if herdrIntegrationEnabled {
+                    settingsDivider
 
-                statusNavigationRow(
-                    icon: "point.3.connected.trianglepath.dotted",
-                    title: "Telemetry",
-                    subtitle: "Usage and error data collection",
-                    value: herdrTelemetryEnabled ? "Enabled" : "Disabled",
-                    color: herdrTelemetryEnabled ? BrutalTheme.positive : BrutalTheme.warning,
-                    destination: .herdrTelemetry
-                )
+                    statusNavigationRow(
+                        icon: "point.3.connected.trianglepath.dotted",
+                        title: "Telemetry",
+                        subtitle: "Usage and error data collection",
+                        value: herdrTelemetryEnabled ? "Enabled" : "Disabled",
+                        color: herdrTelemetryEnabled ? BrutalTheme.positive : BrutalTheme.warning,
+                        destination: .herdrTelemetry
+                    )
+                }
 
                 settingsDivider
 
@@ -1380,8 +1402,10 @@ private struct SettingsScaffoldView: View {
                 statusNavigationRow(icon: "globe", title: "Browsers", subtitle: browserSummaryText, value: browserStatusValue, color: BrutalTheme.positive, destination: .webBrowsers)
                 settingsDivider
                 statusNavigationRow(icon: "terminal", title: "CLI", subtitle: cliStatusSubtitle, value: cliStatusBadge, color: cliStatusColor, destination: .cliAccess)
-                settingsDivider
-                statusNavigationRow(icon: "point.3.connected.trianglepath.dotted", title: "Herd", subtitle: "Coding telemetry import", value: herdrTelemetryEnabled ? "Enabled" : "Disabled", color: herdrTelemetryEnabled ? BrutalTheme.positive : BrutalTheme.warning, destination: .herdrTelemetry)
+                if herdrIntegrationEnabled {
+                    settingsDivider
+                    statusNavigationRow(icon: "point.3.connected.trianglepath.dotted", title: "Herd", subtitle: "Coding telemetry import", value: herdrTelemetryEnabled ? "Enabled" : "Disabled", color: herdrTelemetryEnabled ? BrutalTheme.positive : BrutalTheme.warning, destination: .herdrTelemetry)
+                }
             }
         }
     }
@@ -1602,7 +1626,9 @@ private struct SettingsScaffoldView: View {
                     browserSettingsSection
 
                     cliIntegrationSection
-                    herdrTelemetrySection
+                    if herdrIntegrationEnabled {
+                        herdrTelemetrySection
+                    }
                 }
 
                 settingsColumn {
@@ -1623,6 +1649,11 @@ private struct SettingsScaffoldView: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
+    private var demoSettingsNoticeText: String {
+        let herdrText = herdrIntegrationEnabled ? ", Herdr" : ""
+        return "Theme switching stays enabled so users can preview the app's visual styles. Browser access, input tracking, CLI install, license\(herdrText), and data-source controls remain unavailable until live mode."
+    }
+
     private var demoSettingsNoticeSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
@@ -1635,7 +1666,7 @@ private struct SettingsScaffoldView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(BrutalTheme.textPrimary)
 
-                Text("Theme switching stays enabled so users can preview the app's visual styles. Browser access, input tracking, CLI install, license, Herdr, and data-source controls remain unavailable until live mode.")
+                Text(demoSettingsNoticeText)
                     .font(BrutalTheme.bodyMono)
                     .foregroundColor(BrutalTheme.textTertiary)
                     .lineSpacing(3)
@@ -2460,7 +2491,9 @@ private struct SettingsScaffoldView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onAppear {
-            Task { await refreshHerdrTelemetryStatus() }
+            if herdrIntegrationEnabled {
+                Task { await refreshHerdrTelemetryStatus() }
+            }
         }
     }
 
@@ -2585,7 +2618,9 @@ private struct SettingsScaffoldView: View {
                 Spacer(minLength: 0)
 
                 Button("Open Herdr dashboard") {
-                    navigation.selectedDestination = .herdr
+                    if herdrIntegrationEnabled {
+                        navigation.selectedDestination = .herdr
+                    }
                 }
                 .buttonStyle(.bordered)
             }
@@ -2623,12 +2658,24 @@ private struct SettingsScaffoldView: View {
 
     @MainActor
     private func refreshHerdrTelemetryStatus() async {
+        guard herdrIntegrationEnabled else {
+            herdrExecutablePath = nil
+            herdrTelemetryStatus = nil
+            return
+        }
         herdrExecutablePath = HerdrIntegrationService.shared.herdrExecutablePath
         herdrTelemetryStatus = await HerdrTelemetryIngestor.shared.status(isEnabled: herdrTelemetryEnabled)
     }
 
     @MainActor
     private func setHerdrTelemetryEnabled(_ enabled: Bool) async {
+        guard herdrIntegrationEnabled else {
+            herdrTelemetryEnabled = false
+            HerdrTelemetryAutoImporter.shared.stop()
+            herdrStatusMessage = nil
+            await refreshHerdrTelemetryStatus()
+            return
+        }
         herdrTelemetryEnabled = enabled
         if enabled {
             HerdrTelemetryAutoImporter.shared.start()
@@ -2660,6 +2707,10 @@ private struct SettingsScaffoldView: View {
 
     @MainActor
     private func importHerdrTelemetry() async {
+        guard herdrIntegrationEnabled else {
+            HerdrTelemetryAutoImporter.shared.stop()
+            return
+        }
         guard herdrTelemetryEnabled else {
             herdrStatusMessage = "Enable Herdr telemetry before importing."
             await refreshHerdrTelemetryStatus()
@@ -2698,6 +2749,7 @@ private struct SettingsScaffoldView: View {
 
     @MainActor
     private func setupHerdrPlugin() async {
+        guard herdrIntegrationEnabled else { return }
         isSettingUpHerdrPlugin = true
         defer { isSettingUpHerdrPlugin = false }
 
@@ -2708,6 +2760,7 @@ private struct SettingsScaffoldView: View {
 
     @MainActor
     private func openHerdrDaemonPane() async {
+        guard herdrIntegrationEnabled else { return }
         isOpeningHerdrDaemon = true
         defer { isOpeningHerdrDaemon = false }
 

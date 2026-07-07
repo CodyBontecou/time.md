@@ -14,8 +14,13 @@ final class HerdrIntegrationService {
 
     private init() {}
 
+    var isIntegrationEnabled: Bool {
+        FeatureFlags.default.enableHerdrIntegration
+    }
+
     var herdrExecutablePath: String? {
-        findExecutable(named: "herdr")
+        guard isIntegrationEnabled else { return nil }
+        return findExecutable(named: "herdr")
     }
 
     var isHerdrAvailable: Bool {
@@ -23,10 +28,11 @@ final class HerdrIntegrationService {
     }
 
     var localPluginSourceExists: Bool {
-        FileManager.default.fileExists(atPath: localPluginPath)
+        isIntegrationEnabled && FileManager.default.fileExists(atPath: localPluginPath)
     }
 
     func configureForTimeMd(enabled: Bool, startDaemon: Bool) async -> HerdrCommandResult {
+        guard isIntegrationEnabled else { return disabledInBuildResult }
         guard isHerdrAvailable else {
             return HerdrCommandResult(
                 succeeded: false,
@@ -47,6 +53,7 @@ final class HerdrIntegrationService {
     }
 
     func setupPlugin() async -> HerdrCommandResult {
+        guard isIntegrationEnabled else { return disabledInBuildResult }
         guard isHerdrAvailable else {
             return HerdrCommandResult(
                 succeeded: false,
@@ -72,6 +79,7 @@ final class HerdrIntegrationService {
     }
 
     func emitSnapshot() async -> HerdrCommandResult {
+        guard isIntegrationEnabled else { return disabledInBuildResult }
         guard isHerdrAvailable else {
             return HerdrCommandResult(
                 succeeded: false,
@@ -86,6 +94,7 @@ final class HerdrIntegrationService {
     }
 
     func openDaemonPane() async -> HerdrCommandResult {
+        guard isIntegrationEnabled else { return disabledInBuildResult }
         guard isHerdrAvailable else {
             return HerdrCommandResult(
                 succeeded: false,
@@ -99,7 +108,15 @@ final class HerdrIntegrationService {
         )
     }
 
+    private var disabledInBuildResult: HerdrCommandResult {
+        HerdrCommandResult(
+            succeeded: false,
+            output: "Herdr integration is disabled in this build. Use a Debug build to work on it locally."
+        )
+    }
+
     private func patchPluginConfig(enabled: Bool) async -> HerdrCommandResult {
+        guard isIntegrationEnabled else { return disabledInBuildResult }
         let dirResult = await runHerdr(arguments: ["plugin", "config-dir", pluginID], timeoutSeconds: 10)
         guard dirResult.succeeded else { return dirResult }
 
@@ -147,6 +164,7 @@ final class HerdrIntegrationService {
     }
 
     private func runHerdr(arguments: [String], timeoutSeconds: TimeInterval) async -> HerdrCommandResult {
+        guard isIntegrationEnabled else { return disabledInBuildResult }
         guard let executable = herdrExecutablePath else {
             return HerdrCommandResult(succeeded: false, output: "Herdr was not found in PATH.")
         }

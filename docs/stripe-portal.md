@@ -2,7 +2,7 @@
 
 The time.md website is hosted on **Cloudflare Pages** with **Pages Functions**.
 
-The portal supports a one-time paid macOS app with a free trial. Users can download the installer before purchase, but after onboarding the app unlocks only through a **free trial** via Stripe Checkout Setup mode or a one-time **$19.99 USD** desktop license through Stripe Checkout. Trial checkout issues a trial key; paid checkout creates an activation key, stores fulfillment records in D1, and emails the customer through Cloudflare Email Service.
+The portal supports a one-time paid macOS app with a free trial. Users can download the installer before purchase, but after onboarding the app unlocks only through a **free trial** via Stripe Checkout Setup mode or a one-time desktop license through Stripe Checkout. Standard pricing is **$19.99 USD**; the soft-launch window charges **$5 USD** for 48 hours (configurable through launch pricing environment variables). Trial checkout issues a trial key; paid checkout creates an activation key, stores fulfillment records in D1, and emails the customer through Cloudflare Email Service.
 
 ## Cloudflare resources
 
@@ -68,9 +68,12 @@ Email delivery uses Cloudflare Email Service's REST API; there is no third-party
 | `TIME_MD_RELEASE_OBJECT_KEY` | Optional | R2 object key for trial/paid release download, e.g. `time.md-latest-macOS.zip`. |
 | `TIME_MD_DOWNLOAD_URL_TEMPLATE` | Optional | Versioned public release URL template for Sparkle/download-version, e.g. `https://cdn.example.com/time.md-v{version}-macOS.zip`. |
 | `TIME_MD_RELEASE_OBJECT_KEY_TEMPLATE` | Optional | Versioned R2 key template for Sparkle/download-version. Defaults to `time.md-v{version}-macOS.zip`. |
-| `STRIPE_PRICE_ID` | Optional | Existing Stripe Price ID. If omitted, the API creates inline price data for `$19.99 USD`. |
-| `STRIPE_UNIT_AMOUNT_CENTS` | Optional | Inline price amount in cents. Defaults to `1999`. Ignored when `STRIPE_PRICE_ID` is set. |
-| `STRIPE_CURRENCY` | Optional | Inline currency. Defaults to `usd`. Ignored when `STRIPE_PRICE_ID` is set. |
+| `STRIPE_PRICE_ID` | Optional | Existing Stripe Price ID for the standard license. If omitted, the API creates inline price data for `$19.99 USD`. |
+| `STRIPE_UNIT_AMOUNT_CENTS` | Optional | Standard inline price amount in cents. Defaults to `1999`. Ignored for standard checkouts when `STRIPE_PRICE_ID` is set. |
+| `TIME_MD_LAUNCH_OFFER_ENDS_AT` | Optional | ISO timestamp for the soft-launch cutoff. Defaults to `2026-07-09T11:10:19Z`; keep in sync with the static countdown copy. |
+| `STRIPE_LAUNCH_PRICE_ID` | Optional | Existing Stripe Price ID for the temporary launch price. If omitted during the launch window, the API creates inline `$5 USD` price data even when `STRIPE_PRICE_ID` is set. |
+| `STRIPE_LAUNCH_UNIT_AMOUNT_CENTS` | Optional | Launch inline price amount in cents. Defaults to `500`. |
+| `STRIPE_CURRENCY` | Optional | Inline currency. Defaults to `usd`. |
 | `STRIPE_AUTOMATIC_TAX` | Optional | Set to `true` to enable Stripe automatic tax if configured in Stripe. |
 
 ## Stripe webhook

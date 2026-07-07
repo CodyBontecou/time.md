@@ -1,6 +1,10 @@
 import { readEnv } from './http.js';
 
 const STRIPE_API_BASE = 'https://api.stripe.com/v1';
+const STANDARD_UNIT_AMOUNT_CENTS = 1999;
+const LAUNCH_UNIT_AMOUNT_CENTS = 500;
+// 48 hours from the soft-launch post. Keep in sync with site/script.js and site/index.html.
+const DEFAULT_LAUNCH_OFFER_ENDS_AT = '2026-07-09T11:10:19Z';
 const encoder = new TextEncoder();
 
 function toFormBody(params = {}) {
@@ -62,7 +66,77 @@ export async function stripeRequest(env, method, path, params = {}) {
   return payload;
 }
 
+function parsePositiveInteger(value, fallback) {
+  const amount = Number.parseInt(value, 10);
+  return Number.isFinite(amount) && amount > 0 ? amount : fallback;
+}
+
+export function launchOfferEndsAt(env) {
+  return readEnv(env, 'TIME_MD_LAUNCH_OFFER_ENDS_AT', DEFAULT_LAUNCH_OFFER_ENDS_AT);
+}
+
+export function isLaunchOfferActive(env, now = Date.now()) {
+  const endsAt = Date.parse(launchOfferEndsAt(env));
+  return Number.isFinite(endsAt) && now < endsAt;
+}
+
+function standardLicenseAmount(env) {
+  return parsePositiveInteger(readEnv(env, 'STRIPE_UNIT_AMOUNT_CENTS', String(STANDARD_UNIT_AMOUNT_CENTS)), STANDARD_UNIT_AMOUNT_CENTS);
+}
+
+function launchLicenseAmount(env) {
+  return parsePositiveInteger(readEnv(env, 'STRIPE_LAUNCH_UNIT_AMOUNT_CENTS', String(LAUNCH_UNIT_AMOUNT_CENTS)), LAUNCH_UNIT_AMOUNT_CENTS);
+}
+
+function currentLicenseAmount(env) {
+  return isLaunchOfferActive(env) ? launchLicenseAmount(env) : standardLicenseAmount(env);
+}
+
+function formatAmount(amount, currency) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+  }).format(amount / 100);
+}
+
+function buildInlineLineItemParams(env, amount, { launchActive = false } = {}) {
+  return {
+    'line_items[0][price_data][currency]': trialChargeCurrency(env),
+    'line_items[0][price_data][unit_amount]': amount,
+    'line_items[0][price_data][product_data][name]': readEnv(env, 'STRIPE_PRODUCT_NAME', 'time.md macOS Desktop License'),
+    'line_items[0][price_data][product_data][description]': launchActive
+      ? readEnv(
+          env,
+          'STRIPE_LAUNCH_PRODUCT_DESCRIPTION',
+          '48-hour soft launch price for the local-only time.md macOS desktop application.',
+        )
+      : readEnv(
+          env,
+          'STRIPE_PRODUCT_DESCRIPTION',
+          'One-time license for the local-only time.md macOS desktop application.',
+        ),
+    'line_items[0][price_data][product_data][metadata][app]': 'time.md',
+    'line_items[0][price_data][product_data][metadata][platform]': 'macOS',
+    'line_items[0][price_data][product_data][metadata][pricing]': launchActive ? 'soft-launch-48-hour' : 'standard',
+    'line_items[0][quantity]': 1,
+  };
+}
+
 function buildLineItemParams(env) {
+  const launchActive = isLaunchOfferActive(env);
+
+  if (launchActive) {
+    const launchPriceId = readEnv(env, 'STRIPE_LAUNCH_PRICE_ID');
+    if (launchPriceId) {
+      return {
+        'line_items[0][price]': launchPriceId,
+        'line_items[0][quantity]': 1,
+      };
+    }
+
+    return buildInlineLineItemParams(env, launchLicenseAmount(env), { launchActive: true });
+  }
+
   const priceId = readEnv(env, 'STRIPE_PRICE_ID');
   if (priceId) {
     return {
@@ -71,28 +145,21 @@ function buildLineItemParams(env) {
     };
   }
 
-  const amount = Number.parseInt(readEnv(env, 'STRIPE_UNIT_AMOUNT_CENTS', '1999'), 10);
-  return {
-    'line_items[0][price_data][currency]': readEnv(env, 'STRIPE_CURRENCY', 'usd') || 'usd',
-    'line_items[0][price_data][unit_amount]': Number.isFinite(amount) && amount > 0 ? amount : 1999,
-    'line_items[0][price_data][product_data][name]': readEnv(env, 'STRIPE_PRODUCT_NAME', 'time.md macOS Desktop License'),
-    'line_items[0][price_data][product_data][description]': readEnv(
-      env,
-      'STRIPE_PRODUCT_DESCRIPTION',
-      'One-time license for the local-only time.md macOS desktop application.',
-    ),
-    'line_items[0][price_data][product_data][metadata][app]': 'time.md',
-    'line_items[0][price_data][product_data][metadata][platform]': 'macOS',
-    'line_items[0][quantity]': 1,
-  };
+  return buildInlineLineItemParams(env, standardLicenseAmount(env));
 }
 
 export async function createCheckoutSession(env, { origin, customerEmail, source = 'marketing-site' }) {
+  const launchActive = isLaunchOfferActive(env);
+  const currency = trialChargeCurrency(env);
+  const currentAmountDisplay = formatAmount(currentLicenseAmount(env), currency);
+  const standardAmountDisplay = formatAmount(standardLicenseAmount(env), currency);
+  const launchEndsAt = launchOfferEndsAt(env);
+
   return stripeRequest(env, 'POST', '/checkout/sessions', {
     mode: 'payment',
     success_url: `${origin}/success.html?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/cancel.html`,
-    allow_promotion_codes: true,
+    allow_promotion_codes: !launchActive,
     billing_address_collection: 'auto',
     customer_creation: 'always',
     customer_email: customerEmail,
@@ -100,16 +167,20 @@ export async function createCheckoutSession(env, { origin, customerEmail, source
     'metadata[app]': 'time.md',
     'metadata[product]': 'desktop-license',
     'metadata[source]': String(source).slice(0, 80),
+    'metadata[pricing]': launchActive ? 'soft-launch-48-hour' : 'standard',
+    'metadata[launch_offer_ends_at]': launchActive ? launchEndsAt : undefined,
     'payment_intent_data[metadata][app]': 'time.md',
     'payment_intent_data[metadata][product]': 'desktop-license',
-    'custom_text[submit][message]': 'After payment, return to time.md to verify your order, receive your activation key, and download the macOS app.',
+    'payment_intent_data[metadata][pricing]': launchActive ? 'soft-launch-48-hour' : 'standard',
+    'custom_text[submit][message]': launchActive
+      ? `Soft launch price: ${currentAmountDisplay} (normally ${standardAmountDisplay}) until ${launchEndsAt}. After payment, return to time.md to verify your order, receive your activation key, and download the macOS app.`
+      : 'After payment, return to time.md to verify your order, receive your activation key, and download the macOS app.',
     ...buildLineItemParams(env),
   });
 }
 
 export function trialChargeAmount(env) {
-  const amount = Number.parseInt(readEnv(env, 'STRIPE_UNIT_AMOUNT_CENTS', '1999'), 10);
-  return Number.isFinite(amount) && amount > 0 ? amount : 1999;
+  return standardLicenseAmount(env);
 }
 
 export function trialChargeCurrency(env) {
@@ -118,12 +189,12 @@ export function trialChargeCurrency(env) {
 
 export async function createTrialCheckoutSession(env, { origin, customerEmail, source = 'trial-portal', returnToApp = false }) {
   const trialDays = Number.parseInt(readEnv(env, 'TIME_MD_TRIAL_DAYS', '14'), 10) || 14;
+  const launchActive = isLaunchOfferActive(env);
   const amount = trialChargeAmount(env);
   const currency = trialChargeCurrency(env);
-  const amountDisplay = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-  }).format(amount / 100);
+  const amountDisplay = formatAmount(amount, currency);
+  const launchAmountDisplay = formatAmount(launchLicenseAmount(env), currency);
+  const launchEndsAt = launchOfferEndsAt(env);
   const successUrl = returnToApp
     ? `${origin}/trial-success.html?open_app=1&session_id={CHECKOUT_SESSION_ID}`
     : `${origin}/trial-success.html?session_id={CHECKOUT_SESSION_ID}`;
@@ -143,12 +214,17 @@ export async function createTrialCheckoutSession(env, { origin, customerEmail, s
     'metadata[trial_days]': trialDays,
     'metadata[amount_total]': amount,
     'metadata[currency]': currency,
+    'metadata[pricing]': launchActive ? 'soft-launch-48-hour' : 'standard',
+    'metadata[launch_offer_ends_at]': launchActive ? launchEndsAt : undefined,
     'setup_intent_data[metadata][app]': 'time.md',
     'setup_intent_data[metadata][product]': 'desktop-trial',
     'setup_intent_data[metadata][trial_days]': trialDays,
     'setup_intent_data[metadata][amount_total]': amount,
     'setup_intent_data[metadata][currency]': currency,
-    'custom_text[submit][message]': `Your card is stored securely by Stripe to activate the ${trialDays}-day time.md trial. You will not be charged today. Buy the ${amountDisplay} license if you want to keep using time.md after the trial.`,
+    'setup_intent_data[metadata][pricing]': launchActive ? 'soft-launch-48-hour' : 'standard',
+    'custom_text[submit][message]': launchActive
+      ? `Your card is stored securely by Stripe to activate the ${trialDays}-day time.md trial. You will not be charged today. Buy during the 48-hour soft launch for ${launchAmountDisplay}; after ${launchEndsAt}, the standard one-time license is ${amountDisplay}.`
+      : `Your card is stored securely by Stripe to activate the ${trialDays}-day time.md trial. You will not be charged today. Buy the ${amountDisplay} license if you want to keep using time.md after the trial.`,
   });
 }
 

@@ -4,7 +4,24 @@
    ═══════════════════════════════════════════════ */
 
 const TIME_MD_DOWNLOAD_URL = 'https://timemd.app/api/download-trial';
+const TIME_MD_STANDARD_PRICE_LABEL = '$19.99';
+const TIME_MD_LAUNCH_PRICE_LABEL = '$5';
+// 48 hours from the soft-launch post. Keep in sync with cloudflare/lib/stripe.js.
+const TIME_MD_LAUNCH_OFFER_ENDS_AT = '2026-07-09T11:10:19Z';
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const launchOfferEndsAt = () => {
+  const configured = document.querySelector('[data-launch-ends-at]')?.dataset.launchEndsAt || TIME_MD_LAUNCH_OFFER_ENDS_AT;
+  const timestamp = Date.parse(configured);
+  return Number.isFinite(timestamp) ? timestamp : 0;
+};
+
+const isLaunchOfferActive = () => {
+  const endsAt = launchOfferEndsAt();
+  return endsAt > 0 && Date.now() < endsAt;
+};
+
+const currentLicensePriceLabel = () => (isLaunchOfferActive() ? TIME_MD_LAUNCH_PRICE_LABEL : TIME_MD_STANDARD_PRICE_LABEL);
 
 // Scroll reveal with IntersectionObserver
 const revealElements = document.querySelectorAll(
@@ -75,6 +92,80 @@ if (nav) {
   rebuildTicker();
   window.addEventListener('resize', scheduleRebuild, { passive: true });
   document.fonts?.ready.then(rebuildTicker).catch(() => {});
+})();
+
+// 48-hour launch pricing countdown and automatic expired-state copy.
+(() => {
+  const countdowns = document.querySelectorAll('[data-launch-countdown]');
+  const launchOffers = document.querySelectorAll('[data-launch-offer]');
+  const priceLabels = document.querySelectorAll('[data-license-price], [data-launch-price-label]');
+  if (countdowns.length === 0 && launchOffers.length === 0 && priceLabels.length === 0) return;
+
+  const endsAt = launchOfferEndsAt();
+  if (!endsAt) return;
+
+  const endDate = new Date(endsAt);
+  const dateLabel = endDate.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short',
+  });
+
+  document.querySelectorAll('[data-launch-ends-label]').forEach((el) => {
+    el.textContent = `Ends ${dateLabel}`;
+  });
+
+  const pad = (value) => String(value).padStart(2, '0');
+
+  const setCountdownText = (node, remainingMs) => {
+    const expired = remainingMs <= 0;
+    const remainingSeconds = Math.max(0, Math.floor(remainingMs / 1000));
+    const hours = Math.floor(remainingSeconds / 3600);
+    const minutes = Math.floor((remainingSeconds % 3600) / 60);
+    const seconds = remainingSeconds % 60;
+
+    const hoursEl = node.querySelector('[data-countdown-hours]');
+    const minutesEl = node.querySelector('[data-countdown-minutes]');
+    const secondsEl = node.querySelector('[data-countdown-seconds]');
+    const labelEl = node.querySelector('.countdown-label');
+    const dateEl = node.querySelector('[data-launch-ends-label]');
+
+    if (hoursEl) hoursEl.textContent = pad(hours);
+    if (minutesEl) minutesEl.textContent = pad(minutes);
+    if (secondsEl) secondsEl.textContent = pad(seconds);
+    if (labelEl && expired) labelEl.textContent = 'LAUNCH PRICE ENDED';
+    if (dateEl && expired) dateEl.textContent = `Ended ${dateLabel}`;
+    node.setAttribute('aria-label', expired ? `Launch price ended ${dateLabel}` : `Launch price ends in ${hours} hours, ${minutes} minutes, and ${seconds} seconds`);
+  };
+
+  const update = () => {
+    const remainingMs = endsAt - Date.now();
+    const expired = remainingMs <= 0;
+    document.documentElement.classList.toggle('launch-offer-expired', expired);
+
+    priceLabels.forEach((el) => {
+      el.textContent = expired ? TIME_MD_STANDARD_PRICE_LABEL : TIME_MD_LAUNCH_PRICE_LABEL;
+    });
+
+    launchOffers.forEach((el) => {
+      el.setAttribute('aria-label', expired ? 'Soft launch price has ended. Standard one-time license price is $19.99.' : 'Soft launch price is $5 for 48 hours, normally $19.99.');
+    });
+
+    countdowns.forEach((node) => setCountdownText(node, remainingMs));
+
+    if (expired && timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+  };
+
+  let timer = null;
+  update();
+  if (isLaunchOfferActive()) {
+    timer = setInterval(update, 1000);
+  }
 })();
 
 // Smooth scroll for anchor links
@@ -200,7 +291,7 @@ internalLinks.forEach((link) => {
     link.href = '/api/create-checkout-session';
     link.addEventListener('click', (event) => {
       event.preventDefault();
-      startCheckout('/api/create-checkout-session', 'time.md marketing page', 'Opening Stripe Checkout for the one-time $19.99 license…');
+      startCheckout('/api/create-checkout-session', 'time.md marketing page', `Opening Stripe Checkout for the one-time ${currentLicensePriceLabel()} license…`);
     });
   });
 })();

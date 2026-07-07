@@ -125,7 +125,7 @@
     "session-waterfall": doc("Chronological latest-day session waterfall with duration bars.", "sessions section.", [option("limit", "number", "60", "Maximum sessions rendered.")]),
     "fragmentation-scatter": doc("Daily active time vs context-switch intensity scatter plot.", "trend, sessions, and context_switches sections.", []),
     "day-archetypes": doc("Heuristic day classification table.", "trend, sessions, and context_switches sections.", [option("limit", "number", "14", "Maximum days rendered.")]),
-    projects: doc("Project-style summary based on categorized time.", "categories, sessions, and trend sections.", [option("limit", "number", "renderer default", "Limits project/category rows.")]),
+    projects: doc("Project-style summary based on categorized time, with app-level breakdowns when mappings are available.", "categories plus apps/daily matrix category mappings.", [option("limit", "number", "renderer default", "Limits project/category rows.")]),
     distribution: doc("Category distribution with optional stats, legend, and labels.", "categories section.", [option("stats", "true or false", "true", "Shows summary numbers."), option("legend", "true or false", "true", "Shows category legend."), option("label", "true or false", "true", "Shows the distribution label above the chart.")]),
     "web-history-timeline": doc("Recent browser visits timeline.", "browsing_history section.", [option("tab", "timeline, domains, activity", "timeline", "Selects the web history tab."), option("browser", "browser name", "All", "Filters to one browser.")]),
     "web-history-domains": doc("Top domains by visit count and duration.", "top_domains and browsing_history sections.", [option("limit", "number", "all", "Limits domain rows.")]),
@@ -190,14 +190,35 @@
       d.setDate(start.getDate() + i);
       days.push(d.toISOString().slice(0, 10));
     }
-    var appNames = ["Xcode", "Obsidian", "Safari", "Terminal", "Figma", "Slack", "Mail", "Messages", "Linear", "Arc"];
-    var categories = ["Developer Tools", "Productivity", "Web Browsing", "Communication", "Design", "Business", "Utilities"];
-    var apps = appNames.map(function (name, i) {
-      return { app_name: name, total_seconds: [39840, 32400, 29160, 25200, 17820, 14400, 9480, 7320, 6900, 5400][i], session_count: [42, 35, 68, 31, 18, 55, 37, 44, 21, 19][i] };
-    });
-    var cats = categories.map(function (name, i) {
-      return { category: name, total_seconds: [70840, 39400, 29160, 21720, 17820, 6900, 4200][i] };
-    });
+    var appCatalog = [
+      { app_name: "Xcode", category: "Developer Tools", bundle_id: "com.apple.dt.Xcode", total_seconds: 39840, session_count: 42 },
+      { app_name: "Obsidian", category: "Productivity", bundle_id: "md.obsidian", total_seconds: 32400, session_count: 35 },
+      { app_name: "Safari", category: "Web Browsing", bundle_id: "com.apple.Safari", total_seconds: 29160, session_count: 68 },
+      { app_name: "Terminal", category: "Developer Tools", bundle_id: "com.apple.Terminal", total_seconds: 25200, session_count: 31 },
+      { app_name: "Figma", category: "Design", bundle_id: "com.figma.Desktop", total_seconds: 17820, session_count: 18 },
+      { app_name: "Slack", category: "Communication", bundle_id: "com.tinyspeck.slackmacgap", total_seconds: 14400, session_count: 55 },
+      { app_name: "Mail", category: "Communication", bundle_id: "com.apple.mail", total_seconds: 9480, session_count: 37 },
+      { app_name: "Notion", category: "Productivity", bundle_id: "notion.id", total_seconds: 8700, session_count: 14 },
+      { app_name: "Messages", category: "Communication", bundle_id: "com.apple.MobileSMS", total_seconds: 7320, session_count: 44 },
+      { app_name: "Linear", category: "Business", bundle_id: "com.linear", total_seconds: 6900, session_count: 21 },
+      { app_name: "Arc", category: "Web Browsing", bundle_id: "company.thebrowser.Browser", total_seconds: 5400, session_count: 19 },
+      { app_name: "Finder", category: "Utilities", bundle_id: "com.apple.finder", total_seconds: 4200, session_count: 33 },
+      { app_name: "Music", category: "Entertainment", bundle_id: "com.apple.Music", total_seconds: 3600, session_count: 11 },
+      { app_name: "Simulator", category: "Developer Tools", bundle_id: "com.apple.iphonesimulator", total_seconds: 9600, session_count: 18 }
+    ];
+    var appNames = appCatalog.map(function (app) { return app.app_name; });
+    var appByName = appCatalog.reduce(function (map, app) { map[app.app_name] = app; return map; }, {});
+    var categories = ["Developer Tools", "Productivity", "Web Browsing", "Communication", "Design", "Business", "Utilities", "Entertainment"];
+    var apps = appCatalog.map(function (app) {
+      return { app_name: app.app_name, category: app.category, bundle_id: app.bundle_id, total_seconds: app.total_seconds, session_count: app.session_count };
+    }).sort(function (a, b) { return b.total_seconds - a.total_seconds; });
+    var categoryTotals = appCatalog.reduce(function (map, app) {
+      map[app.category] = (map[app.category] || 0) + app.total_seconds;
+      return map;
+    }, {});
+    var cats = categories.map(function (name) {
+      return { category: name, total_seconds: categoryTotals[name] || 0 };
+    }).filter(function (cat) { return cat.total_seconds > 0; });
     var trend = days.map(function (day, i) {
       return { date: day, total_seconds: Math.round((4.2 + Math.sin(i / 1.7) * 1.1 + (i % 4) * 0.32) * 3600) };
     });
@@ -212,17 +233,48 @@
       }
     }
     var sessions = [];
-    for (var s = 0; s < 28; s += 1) {
-      var day = days[days.length - 1 - (s % days.length)];
-      var hourBase = 9 + (s % 9);
-      var appName = appNames[s % appNames.length];
+    function addSession(day, appName, start, durationSeconds) {
+      var parts = start.split(":").map(Number);
+      var startMinutes = parts[0] * 60 + parts[1];
+      var endMinutes = Math.min(23 * 60 + 59, startMinutes + Math.max(1, Math.round(durationSeconds / 60)));
+      var endHour = Math.floor(endMinutes / 60);
+      var endMinute = endMinutes % 60;
+      var appMeta = appByName[appName] || { category: "Uncategorized", bundle_id: "" };
       sessions.push({
         app_name: appName,
-        start_time: day + "T" + String(hourBase).padStart(2, "0") + ":" + String((s * 7) % 60).padStart(2, "0") + ":00",
-        end_time: day + "T" + String(hourBase + 1).padStart(2, "0") + ":" + String((s * 7 + 24) % 60).padStart(2, "0") + ":00",
-        duration_seconds: 1300 + (s % 6) * 520
+        category: appMeta.category,
+        bundle_id: appMeta.bundle_id,
+        start_time: day + "T" + String(parts[0]).padStart(2, "0") + ":" + String(parts[1]).padStart(2, "0") + ":00",
+        end_time: day + "T" + String(endHour).padStart(2, "0") + ":" + String(endMinute).padStart(2, "0") + ":00",
+        duration_seconds: durationSeconds
       });
     }
+
+    var latestDay = days[days.length - 1];
+    [
+      ["Finder", "07:34", 4 * 60], ["Mail", "07:42", 9 * 60], ["Slack", "07:55", 7 * 60], ["Linear", "08:08", 18 * 60],
+      ["Obsidian", "08:32", 24 * 60], ["Safari", "09:01", 11 * 60], ["Xcode", "09:15", 42 * 60],
+      ["Terminal", "10:02", 13 * 60], ["Xcode", "10:18", 36 * 60], ["Simulator", "10:57", 9 * 60], ["Slack", "10:59", 5 * 60],
+      ["Safari", "11:07", 16 * 60], ["Obsidian", "11:28", 31 * 60], ["Messages", "12:04", 3 * 60],
+      ["Arc", "12:12", 18 * 60], ["Figma", "13:02", 43 * 60], ["Slack", "13:51", 8 * 60],
+      ["Linear", "14:03", 22 * 60], ["Xcode", "14:30", 48 * 60], ["Terminal", "15:23", 17 * 60],
+      ["Obsidian", "15:45", 29 * 60], ["Safari", "16:19", 14 * 60], ["Xcode", "16:38", 34 * 60],
+      ["Mail", "17:18", 6 * 60], ["Slack", "17:28", 10 * 60], ["Linear", "17:44", 19 * 60],
+      ["Figma", "18:11", 32 * 60], ["Notion", "18:49", 14 * 60], ["Arc", "19:06", 24 * 60], ["Obsidian", "19:36", 35 * 60],
+      ["Safari", "20:18", 27 * 60], ["Xcode", "20:53", 28 * 60], ["Terminal", "21:27", 15 * 60],
+      ["Messages", "21:48", 2 * 60], ["Obsidian", "22:02", 26 * 60], ["Safari", "22:35", 19 * 60], ["Music", "23:03", 24 * 60]
+    ].forEach(function (row) { addSession(latestDay, row[0], row[1], row[2]); });
+
+    days.slice(0, -1).forEach(function (day, dayIndex) {
+      [
+        [appNames[(dayIndex + 0) % appNames.length], "09:05", 24 * 60 + (dayIndex % 4) * 300],
+        [appNames[(dayIndex + 3) % appNames.length], "10:14", 18 * 60 + (dayIndex % 3) * 240],
+        [appNames[(dayIndex + 1) % appNames.length], "11:03", 34 * 60 + (dayIndex % 5) * 180],
+        [appNames[(dayIndex + 4) % appNames.length], "13:20", 42 * 60 + (dayIndex % 2) * 420],
+        [appNames[(dayIndex + 2) % appNames.length], "15:08", 28 * 60 + (dayIndex % 6) * 150],
+        [appNames[(dayIndex + 5) % appNames.length], "16:42", 16 * 60 + (dayIndex % 4) * 210]
+      ].forEach(function (row) { addSession(day, row[0], row[1], row[2]); });
+    });
     var domains = [
       ["developer.apple.com", 34, 6120], ["github.com", 52, 9180], ["obsidian.md", 19, 3840],
       ["linear.app", 28, 4560], ["vercel.com", 16, 3300], ["news.ycombinator.com", 22, 2760],
@@ -236,20 +288,114 @@
       }
     });
     var inputIntensity = [];
-    for (var k = 0; k < 36; k += 1) inputIntensity.push({ timestamp: days[Math.floor(k / 3) % days.length] + "T" + String(9 + (k % 10)).padStart(2, "0") + ":00:00", keystrokes: 80 + ((k * 47) % 420) });
+    days.forEach(function (day, dayIndex) {
+      [8, 9, 10, 11, 14, 15, 16, 20].forEach(function (hour, pointIndex) {
+        var morningBurst = hour >= 9 && hour <= 11 ? 220 : 90;
+        var afternoonBurst = hour >= 14 && hour <= 16 ? 180 : 40;
+        var cadence = ((dayIndex + 3) * (pointIndex + 5) * 37) % 360;
+        inputIntensity.push({
+          timestamp: day + "T" + String(hour).padStart(2, "0") + ":" + String((dayIndex * 7 + pointIndex * 11) % 60).padStart(2, "0") + ":00",
+          keystrokes: morningBurst + afternoonBurst + cadence
+        });
+      });
+    });
+
     var cursorBins = [];
-    for (var x = 0; x < 24; x += 1) {
-      for (var y = 0; y < 14; y += 1) {
-        var dx = x - 12;
-        var dy = y - 7;
-        var samples = Math.max(0, Math.round(120 - (dx * dx + dy * dy) * 2 + ((x * y) % 17) * 3));
-        if (samples > 8) cursorBins.push({ screen_id: 1, bin_x: x, bin_y: y, samples: samples });
+    function addCursorField(screenId, widthBins, heightBins, centers, baseSamples) {
+      for (var x = 0; x < widthBins; x += 1) {
+        for (var y = 0; y < heightBins; y += 1) {
+          var strongest = 0;
+          centers.forEach(function (center, centerIndex) {
+            var dx = x - center[0];
+            var dy = y - center[1];
+            var samples = Math.max(0, baseSamples - (dx * dx + dy * dy) * center[2] + ((x + 3) * (y + 5) + centerIndex * 19) % 31);
+            strongest = Math.max(strongest, samples);
+          });
+          if (strongest > 10) cursorBins.push({ screen_id: screenId, bin_x: x, bin_y: y, samples: Math.round(strongest) });
+        }
       }
     }
-    var mouseEvents = cursorBins.slice(0, 80).map(function (bin, i) {
-      return { timestamp: days[i % days.length] + "T12:" + String(i % 60).padStart(2, "0") + ":00", bundle_id: "com.apple.Safari", app_name: "Safari", kind: i % 5, button: 0, x: bin.bin_x * 64, y: bin.bin_y * 54, screen_id: 1, scroll_dx: 0, scroll_dy: i % 3 ? 0 : -12 };
+    addCursorField(1, 30, 18, [[7, 5, 3.2], [14, 8, 2.1], [23, 11, 2.8]], 180);
+    addCursorField(2, 22, 14, [[6, 4, 3.4], [15, 8, 2.6]], 120);
+
+    var inputApps = [
+      { app_name: "Safari", bundle_id: "com.apple.Safari", clicks: 46, screen_id: 1, x: 660, y: 250 },
+      { app_name: "Xcode", bundle_id: "com.apple.dt.Xcode", clicks: 39, screen_id: 1, x: 430, y: 310 },
+      { app_name: "Figma", bundle_id: "com.figma.Desktop", clicks: 31, screen_id: 1, x: 760, y: 420 },
+      { app_name: "Obsidian", bundle_id: "md.obsidian", clicks: 28, screen_id: 1, x: 340, y: 230 },
+      { app_name: "Linear", bundle_id: "com.linear", clicks: 22, screen_id: 2, x: 390, y: 210 },
+      { app_name: "Slack", bundle_id: "com.tinyspeck.slackmacgap", clicks: 20, screen_id: 2, x: 520, y: 260 },
+      { app_name: "Mail", bundle_id: "com.apple.mail", clicks: 15, screen_id: 2, x: 250, y: 180 },
+      { app_name: "Terminal", bundle_id: "com.apple.Terminal", clicks: 12, screen_id: 1, x: 520, y: 500 },
+      { app_name: "Messages", bundle_id: "com.apple.MobileSMS", clicks: 9, screen_id: 2, x: 450, y: 120 }
+    ];
+    var mouseEvents = [];
+    inputApps.forEach(function (app, appIndex) {
+      for (var clickIndex = 0; clickIndex < app.clicks; clickIndex += 1) {
+        var day = days[(appIndex * 2 + clickIndex) % days.length];
+        var hour = 8 + ((appIndex + clickIndex) % 14);
+        var minute = (appIndex * 13 + clickIndex * 7) % 60;
+        var offsetX = ((clickIndex % 7) - 3) * 18;
+        var offsetY = (((clickIndex * 2) % 7) - 3) * 14;
+        mouseEvents.push({
+          timestamp: day + "T" + String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0") + ":00",
+          bundle_id: app.bundle_id,
+          app_name: app.app_name,
+          kind: 1,
+          button: clickIndex % 9 === 0 ? 1 : 0,
+          x: Math.max(8, app.x + offsetX),
+          y: Math.max(8, app.y + offsetY),
+          screen_id: app.screen_id,
+          scroll_dx: 0,
+          scroll_dy: 0
+        });
+        if (clickIndex % 3 === 0) {
+          mouseEvents.push({
+            timestamp: day + "T" + String(hour).padStart(2, "0") + ":" + String((minute + 1) % 60).padStart(2, "0") + ":00",
+            bundle_id: app.bundle_id,
+            app_name: app.app_name,
+            kind: 3,
+            button: 0,
+            x: Math.max(8, app.x + offsetX + 12),
+            y: Math.max(8, app.y + offsetY + 10),
+            screen_id: app.screen_id,
+            scroll_dx: 0,
+            scroll_dy: -120 - (clickIndex % 5) * 40
+          });
+        }
+        if (clickIndex % 5 === 0) {
+          mouseEvents.push({
+            timestamp: day + "T" + String(hour).padStart(2, "0") + ":" + String((minute + 2) % 60).padStart(2, "0") + ":00",
+            bundle_id: app.bundle_id,
+            app_name: app.app_name,
+            kind: 0,
+            button: 0,
+            x: Math.max(8, app.x + offsetX + 24),
+            y: Math.max(8, app.y + offsetY + 18),
+            screen_id: app.screen_id,
+            scroll_dx: 0,
+            scroll_dy: 0
+          });
+        }
+      }
     });
-    var rawKeys = inputIntensity.map(function (point, i) { return { timestamp: point.timestamp, bundle_id: "md.obsidian", app_name: "Obsidian", key_code: 4 + (i % 20), modifiers: i % 4, char: "time"[i % 4], is_word_boundary: i % 5 === 0 ? 1 : 0, secure_input: 0 }; });
+    var rawKeyApps = [appByName.Obsidian, appByName.Xcode, appByName.Terminal, appByName.Slack, appByName.Linear].filter(Boolean);
+    var rawKeyChars = "timemdvisualizationfocusreviewbuildship";
+    var rawKeys = [];
+    for (var keyIndex = 0; keyIndex < 140; keyIndex += 1) {
+      var keyApp = rawKeyApps[keyIndex % rawKeyApps.length];
+      var keyDay = days[Math.floor(keyIndex / 10) % days.length];
+      rawKeys.push({
+        timestamp: keyDay + "T" + String(9 + (keyIndex % 10)).padStart(2, "0") + ":" + String((keyIndex * 4) % 60).padStart(2, "0") + ":00",
+        bundle_id: keyApp.bundle_id,
+        app_name: keyApp.app_name,
+        key_code: 4 + (keyIndex % 28),
+        modifiers: keyIndex % 11 === 0 ? 8 : keyIndex % 4,
+        char: rawKeyChars[keyIndex % rawKeyChars.length],
+        is_word_boundary: keyIndex % 6 === 0 ? 1 : 0,
+        secure_input: 0
+      });
+    }
     var contextSwitches = [];
     days.forEach(function (day, i) {
       [9, 10, 11, 14, 15, 16].forEach(function (hour, j) {
@@ -271,18 +417,27 @@
       { metric: "current_total_seconds", value: 171720 },
       { metric: "previous_total_seconds", value: 154800 },
       { metric: "percent_change", value: 10.9 },
-      { metric: "current_apps_used", value: 10 },
-      { metric: "previous_apps_used", value: 9 },
+      { metric: "current_apps_used", value: appCatalog.length },
+      { metric: "previous_apps_used", value: 11 },
       { metric: "app_delta:Xcode", value: 18.4 },
       { metric: "app_delta:Obsidian", value: 14.2 },
       { metric: "app_delta:Slack", value: -11.8 },
       { metric: "app_delta:Mail", value: -22.5 }
     ];
     var dailyMatrix = [];
+    var dayWeights = days.map(function (_day, i) { return 0.62 + (Math.sin(i / 1.8) + 1) * 0.18 + (i % 4) * 0.08; });
+    var dayWeightTotal = dayWeights.reduce(function (sum, value) { return sum + value; }, 0);
     days.forEach(function (day, i) {
-      categories.forEach(function (cat, j) {
-        var seconds = Math.max(0, Math.round((900 + ((i + 1) * (j + 2) % 9) * 420) * (j < 4 ? 1 : 0.45)));
-        dailyMatrix.push({ date: day, hour: 12, category: cat, total_seconds: seconds });
+      appCatalog.forEach(function (app, appIndex) {
+        var jitter = 0.82 + (((i + 2) * (appIndex + 3)) % 7) * 0.055;
+        var seconds = Math.max(60, Math.round(app.total_seconds * dayWeights[i] / dayWeightTotal * jitter));
+        dailyMatrix.push({
+          date: day,
+          hour: 9 + (appIndex % 9),
+          app_name: app.app_name,
+          category: app.category,
+          total_seconds: seconds
+        });
       });
     });
 
@@ -293,22 +448,22 @@
       metadata: { title: "time.md sample export", dateRangeStart: new Date(days[0] + "T00:00:00"), dateRangeEnd: new Date(days[days.length - 1] + "T23:59:59") },
       sections: [
         section("summary", "Summary", ["metric", "value"], [{ metric: "total_seconds", value: apps.reduce(function (sum, a) { return sum + a.total_seconds; }, 0) }]),
-        section("apps", "Top Apps", ["app_name", "total_seconds", "session_count"], apps),
+        section("apps", "Top Apps", ["app_name", "category", "bundle_id", "total_seconds", "session_count"], apps),
         section("categories", "Categories", ["category", "total_seconds"], cats),
         section("trend", "Trend", ["date", "total_seconds"], trend),
         section("heatmap", "Heatmap", ["weekday", "hour", "total_seconds"], heatmap),
-        section("sessions", "Sessions", ["app_name", "start_time", "end_time", "duration_seconds"], sessions),
+        section("sessions", "Sessions", ["app_name", "category", "bundle_id", "start_time", "end_time", "duration_seconds"], sessions),
         section("context_switches", "Context Switches", ["date", "hour", "switch_count"], contextSwitches),
         section("app_transitions", "App Transitions", ["from_app", "to_app", "count", "percentage"], appTransitions),
         section("focus_blocks", "Focus Blocks", ["start_time", "end_time", "duration_seconds", "app_name", "category", "interruptions"], focusBlocks),
         section("period_comparison", "Period Comparison", ["metric", "value"], periodComparison),
-        section("daily_matrix", "Daily Matrix", ["date", "hour", "category", "total_seconds"], dailyMatrix),
+        section("daily_matrix", "Daily Matrix", ["date", "hour", "app_name", "category", "total_seconds"], dailyMatrix),
         section("browsing_history", "Browsing History", ["visit_time", "url", "title", "domain", "browser"], visits),
         section("top_domains", "Top Domains", ["domain", "visit_count", "total_duration_seconds", "last_visit_time"], domains.map(function (d, i) { return { domain: d[0], visit_count: d[1], total_duration_seconds: d[2], last_visit_time: days[days.length - 1 - (i % 5)] + "T18:00:00" }; })),
         section("input_typing_intensity", "Typing Intensity", ["timestamp", "keystrokes"], inputIntensity),
         section("input_cursor_heatmap", "Cursor Heatmap", ["screen_id", "bin_x", "bin_y", "samples"], cursorBins),
-        section("input_top_keys", "Top Keys", ["key_code", "key_label", "count"], ["⌘", "Space", "E", "T", "I", "Return", "S", "A", "Backspace", "⇧"].map(function (key, i) { return { key_code: i + 1, key_label: key, count: 900 - i * 67 }; })),
-        section("input_top_words", "Top Words", ["word", "count"], ["project", "focus", "review", "today", "screen", "time", "build", "ship", "notes", "deep"].map(function (word, i) { return { word: word, count: 84 - i * 6 }; })),
+        section("input_top_keys", "Top Keys", ["key_code", "key_label", "count"], ["⌘", "Space", "E", "T", "I", "Return", "S", "A", "Backspace", "⇧", "P", "L", "N", "→", "Esc"].map(function (key, i) { return { key_code: i + 1, key_label: key, count: 1160 - i * 58 }; })),
+        section("input_top_words", "Top Words", ["word", "count"], ["project", "focus", "review", "today", "screen", "time", "build", "ship", "notes", "deep", "timeline", "lane", "input", "release", "mock", "data"].map(function (word, i) { return { word: word, count: 126 - i * 6 }; })),
         section("input_raw_keystrokes", "Raw Keystrokes", ["timestamp", "bundle_id", "app_name", "key_code", "modifiers", "char", "is_word_boundary", "secure_input"], rawKeys),
         section("input_raw_mouse_events", "Raw Mouse Events", ["timestamp", "bundle_id", "app_name", "kind", "button", "x", "y", "screen_id", "scroll_dx", "scroll_dy"], mouseEvents)
       ]

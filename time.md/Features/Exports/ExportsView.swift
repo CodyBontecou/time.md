@@ -18,7 +18,7 @@ struct ExportsView: View {
     @State private var selectedFormat: ExportFormat = .csv
     @State private var isExporting = false
     @State private var showSuccess = false
-    @State private var lastExportURL: URL?
+    @State private var lastDeliveryResult: ExportDeliveryResult?
     @State private var showError = false
     @State private var errorMessage = ""
     @State private var showPreview = false
@@ -57,6 +57,13 @@ struct ExportsView: View {
 
     // Export destination and filenames
     @State private var exportDirectory: URL? = ExportSettings.load().resolveDefaultExportDirectory()
+    @State private var selectedDeliveryKind: ExportDeliveryKind = ExportSettings.load().resolvedDeliveryDestination.kind
+    @State private var apiDestination: ExternalAPIExportDestination = ExportSettings.load().rememberedExternalAPIDestination ?? ExternalAPIExportDestination()
+    @State private var apiSecretInput = ""
+    @State private var apiHasSavedSecret = false
+    @State private var apiStatusMessage: String?
+    @State private var apiStatusIsError = false
+    @State private var isTestingAPI = false
     @State private var exportFilenameTemplate = ExportSettings.load().resolvedExportFilenameTemplate
     @State private var autoExportFilenameTemplate = ExportSettings.load().resolvedAutoSaveFilenameTemplate
     @State private var showDirectoryPicker = false
@@ -116,6 +123,7 @@ struct ExportsView: View {
         }
         .onScreenTask(.export) {
             hydrateScheduleStateFromStore()
+            hydrateDeliveryStateFromSettings()
             await loadAvailableData()
         }
         .onChange(of: selectedFormat) { _, _ in persistAutoSaveSettingsIfUserConfigured() }
@@ -144,6 +152,18 @@ struct ExportsView: View {
         autoExportFilenameTemplate = settings.resolvedAutoSaveFilenameTemplate
         applyAutomationFormState(state)
         hydratedAutomationState = state
+    }
+
+    private func hydrateDeliveryStateFromSettings() {
+        let settings = ExportSettings.load()
+        let destination = settings.resolvedDeliveryDestination
+        selectedDeliveryKind = destination.kind
+        exportDirectory = settings.resolveDefaultExportDirectory()
+        if let api = settings.rememberedExternalAPIDestination {
+            apiDestination = api
+        }
+        let savedSecret = try? KeychainExternalAPIExportCredentialStore().readSecret(credentialID: apiDestination.credentialID)
+        apiHasSavedSecret = !(savedSecret ?? "").isEmpty
     }
 
     private var currentAutomationFormState: ExportAutomationFormState {
@@ -234,7 +254,6 @@ struct ExportsView: View {
 
     enum ExportPane: String, CaseIterable, Identifiable {
         case configure
-        case data
         case filters
         case destination
         case automation
@@ -244,7 +263,7 @@ struct ExportsView: View {
 
         var group: ExportPaneGroup {
             switch self {
-            case .configure, .data: return .configure
+            case .configure: return .configure
             case .filters: return .refine
             case .destination, .automation, .run: return .deliver
             }
@@ -253,7 +272,6 @@ struct ExportsView: View {
         var title: String {
             switch self {
             case .configure: return String(localized: "Configure")
-            case .data: return String(localized: "Data Sections")
             case .filters: return String(localized: "Filters")
             case .destination: return String(localized: "Destination")
             case .automation: return String(localized: "Automation")
@@ -263,8 +281,7 @@ struct ExportsView: View {
 
         var subtitle: String {
             switch self {
-            case .configure: return String(localized: "Choose the export mode and file format.")
-            case .data: return String(localized: "Select exactly which time.md sections are included.")
+            case .configure: return String(localized: "Choose the export mode, file format, and data sections.")
             case .filters: return String(localized: "Narrow exports by presets, apps, and categories.")
             case .destination: return String(localized: "Control where exports are written and how files are named.")
             case .automation: return String(localized: "Keep formatted files fresh or schedule recurring exports.")
@@ -275,7 +292,6 @@ struct ExportsView: View {
         var systemImage: String {
             switch self {
             case .configure: return "slider.horizontal.3"
-            case .data: return "square.grid.3x2"
             case .filters: return "line.3.horizontal.decrease.circle"
             case .destination: return "folder"
             case .automation: return "clock.arrow.circlepath"
@@ -578,7 +594,6 @@ struct ExportsView: View {
         case .configure:
             exportModeSection
             formatSelectionSection
-        case .data:
             sectionSelectionSection
         case .filters:
             filterSection
@@ -1213,51 +1228,31 @@ struct ExportsView: View {
 
     private var destinationSection: some View {
         exportPanel {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Destination")
-                    .geistSectionTitle()
-
-                HStack(spacing: 12) {
-                    Image(systemName: "folder")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(BrutalTheme.accent)
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: exportDirectory?.lastPathComponent ?? "time.md Exports")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(BrutalTheme.textPrimary)
-                            .lineLimit(1)
-
-                        Text(verbatim: exportDirectoryDisplayPath)
-                            .font(.system(size: 10, weight: .medium, design: .monospaced))
-                            .foregroundColor(BrutalTheme.textTertiary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text("Destination")
+                        .geistSectionTitle()
 
                     Spacer()
 
-                    if exportDirectory != nil {
-                        Button {
-                            var settings = ExportSettings.load()
-                            settings.setDefaultExportDirectory(nil)
-                            exportDirectory = nil
-                            ScreenTimeAutoSaveWriter.shared.requestWrite(delay: 1)
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.system(size: 14))
-                                .foregroundColor(BrutalTheme.textTertiary)
+                    Picker("Destination", selection: $selectedDeliveryKind) {
+                        ForEach(ExportDeliveryKind.allCases) { kind in
+                            Label(kind.displayName, systemImage: kind.systemImage).tag(kind)
                         }
-                        .buttonStyle(.plain)
-                        .help("Reset to default (~/Downloads/time.md Exports)")
                     }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(width: 260)
+                }
 
-                    Button {
-                        showDirectoryPicker = true
-                    } label: {
-                        Text("Choose…")
-                    }
-                    .buttonStyle(GeistSecondaryButtonStyle())
+                if selectedDeliveryKind == .localFolder {
+                    localFolderDestinationControls
+                } else {
+                    externalAPIDestinationControls
+                }
+
+                if selectedDeliveryKind == .externalAPI, hasExternalDeliverySensitiveSections {
+                    sensitiveExternalDeliveryWarning
                 }
 
                 Divider().opacity(0.3)
@@ -1274,9 +1269,276 @@ struct ExportsView: View {
                 var settings = ExportSettings.load()
                 settings.setDefaultExportDirectory(url)
                 exportDirectory = url
+                selectedDeliveryKind = .localFolder
                 ScreenTimeAutoSaveWriter.shared.requestWrite(delay: 1)
             }
         }
+    }
+
+    private var localFolderDestinationControls: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "folder")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(BrutalTheme.accent)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: exportDirectory?.lastPathComponent ?? "time.md Exports")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(BrutalTheme.textPrimary)
+                    .lineLimit(1)
+
+                Text(verbatim: exportDirectoryDisplayPath)
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundColor(BrutalTheme.textTertiary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+
+            Spacer()
+
+            if exportDirectory != nil {
+                Button {
+                    var settings = ExportSettings.load()
+                    settings.setDefaultExportDirectory(nil)
+                    exportDirectory = nil
+                    selectedDeliveryKind = .localFolder
+                    ScreenTimeAutoSaveWriter.shared.requestWrite(delay: 1)
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 14))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                }
+                .buttonStyle(.plain)
+                .help("Reset to default (~/Downloads/time.md Exports)")
+            }
+
+            Button {
+                showDirectoryPicker = true
+            } label: {
+                Text("Choose…")
+            }
+            .buttonStyle(GeistSecondaryButtonStyle())
+        }
+    }
+
+    private var externalAPIDestinationControls: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Image(systemName: "network")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(BrutalTheme.accent)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("API Endpoint")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(BrutalTheme.textPrimary)
+                    TextField("https://api.example.com/timemd/exports", text: $apiDestination.endpointURLString)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                }
+
+                Picker("Method", selection: $apiDestination.method) {
+                    ForEach(ExternalAPIHTTPMethod.allCases) { method in
+                        Text(method.rawValue).tag(method)
+                    }
+                }
+                .pickerStyle(.menu)
+                .frame(width: 90)
+            }
+
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("BODY")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                        .tracking(0.5)
+                    Picker("Body", selection: $apiDestination.bodyMode) {
+                        ForEach(ExternalAPIBodyMode.allCases) { mode in
+                            Text(mode.displayName).tag(mode)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("AUTH")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                        .tracking(0.5)
+                    Picker("Auth", selection: $apiDestination.authMode) {
+                        ForEach(ExternalAPIAuthMode.allCases) { mode in
+                            Text(mode.displayName).tag(mode)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                }
+
+                if apiDestination.authMode == .apiKeyHeader {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("API KEY HEADER")
+                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .foregroundColor(BrutalTheme.textTertiary)
+                            .tracking(0.5)
+                        TextField("X-API-Key", text: $apiDestination.apiKeyHeaderName)
+                            .textFieldStyle(.roundedBorder)
+                            .font(.system(size: 12, weight: .medium, design: .monospaced))
+                    }
+                    .frame(width: 170)
+                }
+
+                Spacer()
+
+                Stepper("Retries: \(apiDestination.retryCount)", value: $apiDestination.retryCount, in: 0...5)
+                    .font(.system(size: 11, weight: .medium))
+                    .frame(width: 120)
+
+                Stepper("Timeout: \(Int(apiDestination.timeoutSeconds))s", value: $apiDestination.timeoutSeconds, in: 5...120, step: 5)
+                    .font(.system(size: 11, weight: .medium))
+                    .frame(width: 140)
+            }
+
+            if apiDestination.authMode.requiresSecret {
+                HStack(spacing: 10) {
+                    SecureField(apiHasSavedSecret ? "Paste a new secret to replace the saved one" : "Paste secret", text: $apiSecretInput)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+
+                    Button("Save Secret") {
+                        saveAPISecretFromField()
+                    }
+                    .buttonStyle(GeistSecondaryButtonStyle())
+                    .disabled(apiSecretInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                    if apiHasSavedSecret {
+                        Button(role: .destructive) {
+                            clearAPISecret()
+                        } label: {
+                            Text("Clear")
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundColor(BrutalTheme.danger.opacity(0.85))
+                    }
+                }
+
+                HStack(spacing: 6) {
+                    Image(systemName: apiHasSavedSecret ? "lock.fill" : "lock.open")
+                        .font(.system(size: 10, weight: .semibold))
+                    Text(apiHasSavedSecret ? "Secret saved in Keychain. It is not stored in export settings." : "No secret saved yet. Exports will fail until a secret is saved or pasted before export.")
+                }
+                .font(.system(size: 10, weight: .medium))
+                .foregroundColor(apiHasSavedSecret ? BrutalTheme.textTertiary : BrutalTheme.warning.opacity(0.9))
+            }
+
+            customAPIHeadersEditor
+
+            HStack(spacing: 8) {
+                Button {
+                    saveAPIDestinationFromForm()
+                } label: {
+                    Text("Save API Destination")
+                }
+                .buttonStyle(GeistSecondaryButtonStyle())
+
+                Button {
+                    testAPIDestinationFromForm()
+                } label: {
+                    HStack(spacing: 6) {
+                        if isTestingAPI {
+                            ProgressView().scaleEffect(0.6)
+                        } else {
+                            Image(systemName: "bolt.horizontal.circle")
+                                .font(.system(size: 11, weight: .semibold))
+                        }
+                        Text(isTestingAPI ? "Testing…" : "Test Connection")
+                    }
+                }
+                .buttonStyle(GeistSecondaryButtonStyle())
+                .disabled(isTestingAPI)
+
+                if let apiStatusMessage {
+                    Text(verbatim: apiStatusMessage)
+                        .font(.system(size: 10, weight: .medium, design: .monospaced))
+                        .foregroundColor(apiStatusIsError ? BrutalTheme.danger : BrutalTheme.positive)
+                        .lineLimit(2)
+                }
+
+                Spacer()
+            }
+        }
+    }
+
+    private var customAPIHeadersEditor: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Text("CUSTOM HEADERS")
+                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .foregroundColor(BrutalTheme.textTertiary)
+                    .tracking(0.5)
+
+                Spacer()
+
+                Button {
+                    apiDestination.customHeaders.append(ExternalAPIHeaderField())
+                } label: {
+                    Label("Add Header", systemImage: "plus")
+                        .font(.system(size: 10, weight: .semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundColor(BrutalTheme.accent)
+            }
+
+            if apiDestination.customHeaders.isEmpty {
+                Text("Optional non-secret headers. Use the Auth controls for tokens so secrets stay in Keychain.")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(BrutalTheme.textTertiary)
+            } else {
+                ForEach($apiDestination.customHeaders) { $header in
+                    HStack(spacing: 8) {
+                        Toggle("", isOn: $header.isEnabled)
+                            .toggleStyle(.checkbox)
+                            .labelsHidden()
+                        TextField("Header-Name", text: $header.name)
+                            .textFieldStyle(.roundedBorder)
+                            .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        TextField("Value", text: $header.value)
+                            .textFieldStyle(.roundedBorder)
+                            .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        Button {
+                            apiDestination.customHeaders.removeAll { $0.id == header.id }
+                        } label: {
+                            Image(systemName: "trash")
+                                .font(.system(size: 10, weight: .semibold))
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundColor(BrutalTheme.textTertiary)
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .fill(BrutalTheme.surfaceAlt.opacity(0.45))
+        )
+    }
+
+    private var sensitiveExternalDeliveryWarning: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(BrutalTheme.warning)
+            Text("This export includes web history or input-tracking data. External API delivery sends that data off-device to the configured endpoint.")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(BrutalTheme.warning.opacity(0.95))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(10)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(BrutalTheme.warning.opacity(0.08))
+        )
     }
 
     private static var defaultExportDirectoryURL: URL {
@@ -1290,6 +1552,94 @@ struct ExportsView: View {
             return dir.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
         }
         return "~/Downloads/time.md Exports"
+    }
+
+    private var hasExternalDeliverySensitiveSections: Bool {
+        sectionSelection.sections.contains { section in
+            section.isWebBrowsing || section.isInputTracking || section == .rawSessions
+        }
+    }
+
+    private func currentDeliveryDestination() throws -> ExportDeliveryDestination {
+        switch selectedDeliveryKind {
+        case .localFolder:
+            return .localFolder(path: exportDirectory?.path)
+        case .externalAPI:
+            return .externalAPI(try apiDestination.validatingForSave())
+        }
+    }
+
+    @discardableResult
+    private func persistDeliveryDestination(saveSecretIfNeeded: Bool = false) throws -> ExportDeliveryDestination {
+        let destination = try currentDeliveryDestination()
+        var settings = ExportSettings.load()
+        settings.setDeliveryDestination(destination)
+
+        if saveSecretIfNeeded, case .externalAPI(let api) = destination {
+            let secret = apiSecretInput.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !secret.isEmpty {
+                try KeychainExternalAPIExportCredentialStore().saveSecret(secret, credentialID: api.credentialID)
+                apiSecretInput = ""
+                apiHasSavedSecret = true
+            }
+        }
+
+        return destination
+    }
+
+    private func saveAPIDestinationFromForm() {
+        do {
+            _ = try persistDeliveryDestination(saveSecretIfNeeded: true)
+            apiStatusIsError = false
+            apiStatusMessage = "Saved"
+        } catch {
+            apiStatusIsError = true
+            apiStatusMessage = error.localizedDescription
+        }
+    }
+
+    private func saveAPISecretFromField() {
+        do {
+            let secret = apiSecretInput.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !secret.isEmpty else { return }
+            try KeychainExternalAPIExportCredentialStore().saveSecret(secret, credentialID: apiDestination.credentialID)
+            apiSecretInput = ""
+            apiHasSavedSecret = true
+            apiStatusIsError = false
+            apiStatusMessage = "Secret saved"
+        } catch {
+            apiStatusIsError = true
+            apiStatusMessage = error.localizedDescription
+        }
+    }
+
+    private func clearAPISecret() {
+        do {
+            try KeychainExternalAPIExportCredentialStore().deleteSecret(credentialID: apiDestination.credentialID)
+            apiHasSavedSecret = false
+            apiSecretInput = ""
+            apiStatusIsError = false
+            apiStatusMessage = "Secret cleared"
+        } catch {
+            apiStatusIsError = true
+            apiStatusMessage = error.localizedDescription
+        }
+    }
+
+    private func testAPIDestinationFromForm() {
+        Task {
+            isTestingAPI = true
+            defer { isTestingAPI = false }
+            do {
+                guard case .externalAPI(let api) = try persistDeliveryDestination(saveSecretIfNeeded: true) else { return }
+                let response = try await appEnvironment.exportCoordinator.testExternalAPIDestination(api)
+                apiStatusIsError = false
+                apiStatusMessage = "HTTP \(response.statusCode)"
+            } catch {
+                apiStatusIsError = true
+                apiStatusMessage = error.localizedDescription
+            }
+        }
     }
 
     private var autoExportPreviewFilename: String {
@@ -1368,9 +1718,7 @@ struct ExportsView: View {
                     }
                 }
 
-                Text(scheduleStore.schedule == nil
-                     ? "Snapshot JSON is maintained automatically. Turn on Live Auto-Export to keep a formatted \(autoExportPreviewFilename) file updated in this destination."
-                     : "Scheduled exports use the current sections, format, date range, and destination above. Updating this schedule also turns on Live Auto-Export.")
+                Text(automationDescription)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(BrutalTheme.textTertiary)
 
@@ -1443,6 +1791,17 @@ struct ExportsView: View {
         }
     }
 
+    private var automationDescription: String {
+        if selectedDeliveryKind == .externalAPI {
+            return scheduleStore.schedule == nil
+                ? "Manual and scheduled exports can post to the external API. Live Auto-Export remains local-file only and will not call your API."
+                : "Scheduled exports use the current sections, format, date range, and destination above. Live Auto-Export remains local-file only."
+        }
+        return scheduleStore.schedule == nil
+            ? "Snapshot JSON is maintained automatically. Turn on Live Auto-Export to keep a formatted \(autoExportPreviewFilename) file updated in this destination."
+            : "Scheduled exports use the current sections, format, date range, and destination above. Updating this schedule also turns on Live Auto-Export."
+    }
+
     private var liveAutoExportControls: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
@@ -1456,7 +1815,7 @@ struct ExportsView: View {
                         .foregroundColor(BrutalTheme.textPrimary)
 
                     Text(isFormattedAutoExportEnabled
-                         ? "Maintains \(autoExportPreviewFilename) with the selected format, sections, and date range."
+                         ? "Maintains \(autoExportPreviewFilename) locally with the selected format, sections, and date range."
                          : "Off. Existing auto-export files are left in place but will not be refreshed.")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(BrutalTheme.textTertiary)
@@ -1599,21 +1958,25 @@ struct ExportsView: View {
     }()
 
     private func saveOrUpdateSchedule() {
-        let settings = ExportSettings.load()
-        let path = settings.defaultExportDirectoryPath
-
-        let schedule = ExportSchedule(
-            frequency: .daily,
-            hour: scheduleHour,
-            minute: scheduleMinute,
-            format: selectedFormat,
-            sections: sectionSelection,
-            relativeDateRange: scheduleRange,
-            outputPath: path,
-            isEnabled: true
-        )
-        scheduleStore.save(schedule)
-        persistAutoSaveSettings(forceEnableFormattedAutoSave: true)
+        do {
+            let deliveryDestination = try persistDeliveryDestination(saveSecretIfNeeded: true)
+            let schedule = ExportSchedule(
+                frequency: .daily,
+                hour: scheduleHour,
+                minute: scheduleMinute,
+                format: selectedFormat,
+                sections: sectionSelection,
+                relativeDateRange: scheduleRange,
+                outputPath: deliveryDestination.localFolderPath,
+                deliveryDestination: deliveryDestination,
+                isEnabled: true
+            )
+            scheduleStore.save(schedule)
+            persistAutoSaveSettings(forceEnableFormattedAutoSave: true)
+        } catch {
+            errorMessage = error.localizedDescription
+            withAnimation { showError = true }
+        }
     }
 
     // MARK: - Export Summary
@@ -1657,7 +2020,7 @@ struct ExportsView: View {
                         .font(.system(size: 11, weight: .medium, design: .monospaced))
                         .foregroundColor(BrutalTheme.textTertiary)
                 } else {
-                    Text("Use the Export button in the sidebar to create the file.")
+                    Text(selectedDeliveryKind == .externalAPI ? "Use the Export button in the sidebar to deliver this export to the configured API." : "Use the Export button in the sidebar to create the file.")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(BrutalTheme.textTertiary)
                 }
@@ -1683,6 +2046,10 @@ struct ExportsView: View {
             parts.append("and \(selectedCategories.count) categor\(selectedCategories.count == 1 ? "y" : "ies")")
         }
 
+        if selectedDeliveryKind == .externalAPI {
+            parts.append("to the configured external API")
+        }
+
         return parts.joined(separator: " ")
     }
 
@@ -1691,38 +2058,48 @@ struct ExportsView: View {
     private var statusSection: some View {
         exportPanel {
             VStack(alignment: .leading, spacing: 12) {
-                if showSuccess, let url = lastExportURL {
+                if showSuccess, let result = lastDeliveryResult {
                     HStack(spacing: 12) {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 20, weight: .semibold))
                             .foregroundColor(BrutalTheme.positive)
 
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Export Complete")
+                            Text(LocalizedStringKey(result.summaryTitle))
                                 .font(.system(size: 14, weight: .bold))
                                 .foregroundColor(BrutalTheme.textPrimary)
 
-                            Text(verbatim: url.lastPathComponent)
+                            Text(verbatim: result.summaryDetail)
                                 .font(.system(size: 11, weight: .medium, design: .monospaced))
                                 .foregroundColor(BrutalTheme.textTertiary)
+
+                            if result.kind == .externalAPI, let endpoint = result.endpointURL {
+                                Text(verbatim: endpoint.absoluteString)
+                                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                                    .foregroundColor(BrutalTheme.textTertiary)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                            }
                         }
 
                         Spacer()
 
-                        Button {
-                            NSWorkspace.shared.activateFileViewerSelecting([url])
-                        } label: {
-                            HStack(spacing: 4) {
-                                Image(systemName: "folder")
-                                    .font(.system(size: 11, weight: .semibold))
-                                Text("Show")
-                                    .font(.system(size: 11, weight: .semibold))
+                        if let url = result.localURL {
+                            Button {
+                                NSWorkspace.shared.activateFileViewerSelecting([url])
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "folder")
+                                        .font(.system(size: 11, weight: .semibold))
+                                    Text("Show")
+                                        .font(.system(size: 11, weight: .semibold))
+                                }
+                                .foregroundColor(BrutalTheme.accent)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
                             }
-                            .foregroundColor(BrutalTheme.accent)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
+                            .buttonStyle(.bordered)
                         }
-                        .buttonStyle(.bordered)
                     }
                 }
 
@@ -2234,21 +2611,24 @@ struct ExportsView: View {
         isExporting = true
         showSuccess = false
         showError = false
+        lastDeliveryResult = nil
         exportProgress.reset()
 
         do {
+            let destination = try persistDeliveryDestination(saveSecretIfNeeded: true)
             let coordinator = appEnvironment.exportCoordinator
             let settings = ExportSettings.load()
 
-            let url = try await coordinator.exportCombined(
+            let result = try await coordinator.deliverCombined(
                 config: currentCombinedExportConfig(),
                 filters: currentExportSnapshot(),
                 settings: settings,
+                destination: destination,
                 progress: exportProgress
             )
 
             await MainActor.run {
-                lastExportURL = url
+                lastDeliveryResult = result
                 withAnimation { showSuccess = true }
             }
         } catch {

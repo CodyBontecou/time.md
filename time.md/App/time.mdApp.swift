@@ -247,7 +247,8 @@ struct TimeMdApp: App {
         WebsiteAccessEventSource.shared.start()
         AppBlockActivationWatcher.shared.start()
         BrowserPathBlockActivationWatcher.shared.start()
-        if UserDefaults.standard.bool(forKey: HerdrTelemetryIngestor.enabledKey) {
+        if FeatureFlags.default.enableHerdrIntegration,
+           UserDefaults.standard.bool(forKey: HerdrTelemetryIngestor.enabledKey) {
             HerdrTelemetryAutoImporter.shared.start()
         }
         reconcileDomainBlocksOnLaunch()
@@ -307,7 +308,8 @@ struct TimeMdApp: App {
             }
         }
 
-        if UserDefaults.standard.bool(forKey: HerdrTelemetryIngestor.enabledKey) {
+        if FeatureFlags.default.enableHerdrIntegration,
+           UserDefaults.standard.bool(forKey: HerdrTelemetryIngestor.enabledKey) {
             Task.detached(priority: .utility) {
                 await DataAccessContext.withScope(.background("herdr-launch-import")) {
                     do {

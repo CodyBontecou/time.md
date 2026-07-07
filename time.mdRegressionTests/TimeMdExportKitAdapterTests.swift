@@ -31,9 +31,10 @@ final class TimeMdExportKitAdapterTests: XCTestCase {
         XCTAssertTrue(markdown.contains("| metric"))
 
         let obsidian = try registry.render(record: record, formatID: TimeMdExportKitAdapter.descriptor(for: .obsidian).id).content
-        XCTAssertTrue(obsidian.contains("type: screentime-export"))
+        XCTAssertEqual(obsidian, "---\n\(yaml.trimmingCharacters(in: .newlines))\n---\n")
+        XCTAssertTrue(obsidian.hasPrefix("---\n# time.md Combined Export"))
         XCTAssertTrue(obsidian.contains("schema_version: 1"))
-        XCTAssertTrue(obsidian.contains("# 📊 time.md Data Export"))
+        XCTAssertFalse(obsidian.contains("# 📊 time.md Data Export"))
     }
 
     func testPathPlanningRejectsTraversalAndAllowsNestedRelativePaths() throws {
@@ -101,6 +102,41 @@ final class TimeMdExportKitAdapterTests: XCTestCase {
         XCTAssertTrue(preview.records.first?.files.first?.content.contains("time.md Data Export") == true)
         XCTAssertEqual(preview.totalRecordCount, 1)
         XCTAssertEqual(preview.renderedRecordCount, 1)
+    }
+
+    func testMultipleFormatPreviewAvoidsMarkdownObsidianFilenameCollision() async throws {
+        let record = makeCombinedRecord()
+        let preview = try await TimeMdExportKitAdapter.buildPreview(
+            record: record,
+            formats: [.markdown, .obsidian],
+            baseFilename: "preview-summary"
+        )
+
+        let files = try XCTUnwrap(preview.records.first?.files)
+        XCTAssertEqual(files.map(\.relativePath), [
+            "preview-summary-markdown.md",
+            "preview-summary-obsidian.md"
+        ])
+        XCTAssertTrue(files[0].content.contains("time.md Data Export"))
+        XCTAssertTrue(files[1].content.contains("schema_version: 1"))
+    }
+
+    func testRunExportsWritesMultipleFormats() async throws {
+        let record = makeCombinedRecord()
+        let fileSystem = InMemoryExportFileSystem()
+        let destination = URL(fileURLWithPath: "/tmp/timemd-exportkit-tests", isDirectory: true)
+
+        let written = try await TimeMdExportKitAdapter.runExports(
+            record: record,
+            formats: [.csv, .json],
+            baseFilename: "summary",
+            to: destination,
+            fileWriter: ExportFileWriter(fileSystem: fileSystem)
+        )
+
+        XCTAssertEqual(written.map(\.format), [.csv, .json])
+        XCTAssertNotNil(fileSystem.files["/tmp/timemd-exportkit-tests/summary.csv"])
+        XCTAssertNotNil(fileSystem.files["/tmp/timemd-exportkit-tests/summary.json"])
     }
 
     func testExternalAPIRequestBuilderCreatesEnvelopeWithAuthAndMetadata() throws {

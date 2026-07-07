@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.7] - 2026-07-07
+
+### Added
+- Manual exports can now generate multiple selected formats in one run, including local files and external API deliveries.
+
+### Changed
+- Obsidian exports now write the standard YAML export payload entirely inside Markdown frontmatter, making the `.md` output easier to parse consistently.
+- Improved export previews to show per-file output when multiple formats are selected.
+
 ## [3.0.6] - 2026-07-02
 
 ### Added

@@ -16,16 +16,17 @@ struct ExportsView: View {
 
     @Environment(\.appEnvironment) private var appEnvironment
     @State private var selectedFormat: ExportFormat = .csv
+    @State private var selectedAdditionalFormats: Set<ExportFormat> = []
     @State private var isExporting = false
     @State private var showSuccess = false
-    @State private var lastDeliveryResult: ExportDeliveryResult?
+    @State private var lastDeliveryResults: [ExportDeliveryResult] = []
     @State private var showError = false
     @State private var errorMessage = ""
     @State private var showPreview = false
     @State private var isLoadingPreview = false
     @State private var exportPreview: TimeMdExportPreview?
     @State private var previewErrorMessage: String?
-    @State private var didCopyPreview = false
+    @State private var copiedPreviewFileID: String?
 
     // Export navigation
     @State private var selectedExportPane: ExportPane = .configure
@@ -177,6 +178,46 @@ struct ExportsView: View {
         )
     }
 
+    private var selectedExportFormats: [ExportFormat] {
+        ExportFormat.allCases.filter { format in
+            format == selectedFormat || selectedAdditionalFormats.contains(format)
+        }
+    }
+
+    private var selectedFormatSummary: String {
+        let formats = selectedExportFormats
+        if formats.count <= 2 {
+            return formats.map(\.displayName).joined(separator: " + ")
+        }
+        return "\(formats.count) formats"
+    }
+
+    private var selectedFormatDetail: String {
+        selectedExportFormats.map(\.displayName).joined(separator: ", ")
+    }
+
+    private var selectedFormatExportButtonTitle: String {
+        selectedExportFormats.count == 1 ? "Export \(selectedFormat.displayName)" : "Export \(selectedExportFormats.count) Formats"
+    }
+
+    private func isFormatSelected(_ format: ExportFormat) -> Bool {
+        format == selectedFormat || selectedAdditionalFormats.contains(format)
+    }
+
+    private func toggleExportFormat(_ format: ExportFormat) {
+        var formats = selectedExportFormats
+        if formats.contains(format) {
+            guard formats.count > 1 else { return }
+            formats.removeAll { $0 == format }
+        } else {
+            formats.append(format)
+        }
+
+        let orderedFormats = ExportFormat.allCases.filter { formats.contains($0) }
+        selectedFormat = orderedFormats.first ?? .csv
+        selectedAdditionalFormats = Set(orderedFormats.dropFirst())
+    }
+
     private func persistAutoSaveSettingsIfUserConfigured() {
         persistAutoSaveSettings()
     }
@@ -240,6 +281,7 @@ struct ExportsView: View {
         scheduleMinute = state.scheduleMinute
         scheduleRange = state.scheduleRange
         selectedFormat = state.selectedFormat
+        selectedAdditionalFormats.remove(state.selectedFormat)
         sectionSelection = state.sectionSelection
         exportMode = state.exportMode
     }
@@ -467,7 +509,7 @@ struct ExportsView: View {
                                 .font(.system(size: 12, weight: .semibold))
                         }
 
-                        Text(isExporting ? "Exporting…" : "Export \(selectedFormat.displayName)")
+                        Text(isExporting ? "Exporting…" : selectedFormatExportButtonTitle)
                             .font(.system(size: 13, weight: .semibold))
                     }
                     .foregroundColor(BrutalTheme.activeButtonText)
@@ -527,7 +569,7 @@ struct ExportsView: View {
             VStack(spacing: 0) {
                 exportSummaryRow("Mode", value: exportMode.title, icon: exportMode.systemImage)
                 exportMiniDivider
-                exportSummaryRow("Format", value: selectedFormat.displayName, icon: selectedFormat.systemImage)
+                exportSummaryRow("Formats", value: selectedFormatSummary, icon: selectedExportFormats.count == 1 ? selectedFormat.systemImage : "doc.on.doc")
                 exportMiniDivider
                 exportSummaryRow("Sections", value: "\(sectionSelection.count) selected", icon: "checklist")
                 exportMiniDivider
@@ -1161,8 +1203,14 @@ struct ExportsView: View {
     private var formatSelectionSection: some View {
         exportPanel {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Format")
-                    .geistSectionTitle()
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("Formats")
+                        .geistSectionTitle()
+
+                    Text("Select one or more")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                }
 
                 LazyVGrid(columns: [
                     GridItem(.flexible()),
@@ -1180,11 +1228,11 @@ struct ExportsView: View {
     }
 
     private func formatCard(_ format: ExportFormat) -> some View {
-        let isSelected = selectedFormat == format
+        let isSelected = isFormatSelected(format)
 
         return Button {
             withAnimation(.easeInOut(duration: 0.15)) {
-                selectedFormat = format
+                toggleExportFormat(format)
             }
         } label: {
             VStack(spacing: 8) {
@@ -1646,6 +1694,17 @@ struct ExportsView: View {
         "\(ExportSettings.normalizedFilenameTemplate(autoExportFilenameTemplate, fallback: ExportSettings.defaultAutoSaveFilenameTemplate)).\(selectedFormat.fileExtension)"
     }
 
+    private var manualExportPreviewSuffix: String {
+        if selectedExportFormats.count == 1 {
+            return "-YYYYMMDD-HHMMSS.\(selectedFormat.fileExtension)"
+        }
+        var extensions: [String] = []
+        for format in selectedExportFormats where !extensions.contains(format.fileExtension) {
+            extensions.append(format.fileExtension)
+        }
+        return "-YYYYMMDD-HHMMSS.\(extensions.joined(separator: ", "))"
+    }
+
     private var filenameTemplateFields: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("FILE NAMES")
@@ -1658,7 +1717,7 @@ struct ExportsView: View {
                     title: "Manual exports",
                     placeholder: ExportSettings.defaultExportFilenameTemplate,
                     text: $exportFilenameTemplate,
-                    suffix: "-YYYYMMDD-HHMMSS.\(selectedFormat.fileExtension)"
+                    suffix: manualExportPreviewSuffix
                 )
 
                 filenameTemplateField(
@@ -2001,7 +2060,7 @@ struct ExportsView: View {
 
                     Spacer(minLength: 0)
 
-                    Text(selectedFormat.displayName)
+                    Text(verbatim: selectedFormatSummary)
                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .foregroundColor(BrutalTheme.textSecondary)
                         .padding(.horizontal, 10)
@@ -2032,7 +2091,8 @@ struct ExportsView: View {
         var parts: [String] = []
 
         let sectionCount = sectionSelection.count
-        parts.append("Exports \(sectionCount) data section\(sectionCount == 1 ? "" : "s") for the selected date range")
+        let formatCount = selectedExportFormats.count
+        parts.append("Exports \(sectionCount) data section\(sectionCount == 1 ? "" : "s") as \(formatCount) file format\(formatCount == 1 ? "" : "s") for the selected date range")
 
         if let preset = selectedPreset, preset.hasFilters {
             parts.append("with \(preset.name.lowercased()) filter")
@@ -2058,22 +2118,32 @@ struct ExportsView: View {
     private var statusSection: some View {
         exportPanel {
             VStack(alignment: .leading, spacing: 12) {
-                if showSuccess, let result = lastDeliveryResult {
+                if showSuccess, !lastDeliveryResults.isEmpty {
+                    let results = lastDeliveryResults
+                    let title = results.count == 1
+                        ? results[0].summaryTitle
+                        : (results[0].kind == .externalAPI ? "\(results.count) Exports Delivered" : "\(results.count) Exports Complete")
+                    let detail = results.count == 1
+                        ? results[0].summaryDetail
+                        : results.map(\.filename).joined(separator: ", ")
+                    let localURLs = results.compactMap(\.localURL)
+
                     HStack(spacing: 12) {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 20, weight: .semibold))
                             .foregroundColor(BrutalTheme.positive)
 
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(LocalizedStringKey(result.summaryTitle))
+                            Text(verbatim: title)
                                 .font(.system(size: 14, weight: .bold))
                                 .foregroundColor(BrutalTheme.textPrimary)
 
-                            Text(verbatim: result.summaryDetail)
+                            Text(verbatim: detail)
                                 .font(.system(size: 11, weight: .medium, design: .monospaced))
                                 .foregroundColor(BrutalTheme.textTertiary)
+                                .lineLimit(2)
 
-                            if result.kind == .externalAPI, let endpoint = result.endpointURL {
+                            if results[0].kind == .externalAPI, let endpoint = results[0].endpointURL {
                                 Text(verbatim: endpoint.absoluteString)
                                     .font(.system(size: 10, weight: .medium, design: .monospaced))
                                     .foregroundColor(BrutalTheme.textTertiary)
@@ -2084,9 +2154,9 @@ struct ExportsView: View {
 
                         Spacer()
 
-                        if let url = result.localURL {
+                        if !localURLs.isEmpty {
                             Button {
-                                NSWorkspace.shared.activateFileViewerSelecting([url])
+                                NSWorkspace.shared.activateFileViewerSelecting(localURLs)
                             } label: {
                                 HStack(spacing: 4) {
                                     Image(systemName: "folder")
@@ -2306,25 +2376,12 @@ struct ExportsView: View {
                         .font(.system(size: 16, weight: .bold))
                         .foregroundColor(BrutalTheme.textPrimary)
 
-                    Text("Expected \(selectedFormat.displayName) output for the current export settings.")
+                    Text("Expected \(selectedFormatDetail) output for the current export settings.")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(BrutalTheme.textTertiary)
                 }
 
                 Spacer()
-
-                Button {
-                    copyPreviewToClipboard()
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: didCopyPreview ? "checkmark" : "doc.on.doc")
-                            .font(.system(size: 11, weight: .semibold))
-                        Text(didCopyPreview ? "Copied" : "Copy")
-                            .font(.system(size: 11, weight: .semibold))
-                    }
-                }
-                .buttonStyle(.bordered)
-                .disabled(isLoadingPreview || exportPreview?.files.isEmpty != false)
 
                 Button {
                     Task { await loadExportPreview() }
@@ -2436,7 +2493,7 @@ struct ExportsView: View {
     private func exportPreviewFileCard(_ file: TimeMdExportPreviewFile) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Image(systemName: selectedFormat.systemImage)
+                Image(systemName: selectedExportFormats.count == 1 ? selectedFormat.systemImage : "doc.text")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(BrutalTheme.accent)
 
@@ -2451,6 +2508,18 @@ struct ExportsView: View {
                 Text(verbatim: file.formatName)
                     .font(.system(size: 10, weight: .semibold, design: .monospaced))
                     .foregroundColor(BrutalTheme.textSecondary)
+
+                Button {
+                    copyPreviewFileToClipboard(file)
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: copiedPreviewFileID == file.id ? "checkmark" : "doc.on.doc")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text(copiedPreviewFileID == file.id ? "Copied" : "Copy")
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                }
+                .buttonStyle(.bordered)
 
                 Text(verbatim: file.sizeLabel)
                     .font(.system(size: 10, weight: .semibold, design: .monospaced))
@@ -2498,28 +2567,16 @@ struct ExportsView: View {
         Task { await loadExportPreview() }
     }
 
-    private func copyPreviewToClipboard() {
-        guard let exportPreview, !exportPreview.files.isEmpty else { return }
-
-        let clipboardText = exportPreview.files.map { file in
-            if exportPreview.files.count == 1 {
-                return file.content
-            }
-            return """
-            # \(file.filename)
-
-            \(file.content)
-            """
-        }
-        .joined(separator: "\n\n")
-
+    private func copyPreviewFileToClipboard(_ file: TimeMdExportPreviewFile) {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(clipboardText, forType: .string)
+        NSPasteboard.general.setString(file.content, forType: .string)
 
-        didCopyPreview = true
+        copiedPreviewFileID = file.id
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1.4))
-            didCopyPreview = false
+            if copiedPreviewFileID == file.id {
+                copiedPreviewFileID = nil
+            }
         }
     }
 
@@ -2527,11 +2584,12 @@ struct ExportsView: View {
         isLoadingPreview = true
         previewErrorMessage = nil
         exportPreview = nil
-        didCopyPreview = false
+        copiedPreviewFileID = nil
 
         do {
             let preview = try await appEnvironment.exportCoordinator.previewCombined(
                 config: currentCombinedExportConfig(),
+                formats: selectedExportFormats,
                 filters: currentExportSnapshot(),
                 settings: ExportSettings.load()
             )
@@ -2611,7 +2669,7 @@ struct ExportsView: View {
         isExporting = true
         showSuccess = false
         showError = false
-        lastDeliveryResult = nil
+        lastDeliveryResults = []
         exportProgress.reset()
 
         do {
@@ -2619,8 +2677,9 @@ struct ExportsView: View {
             let coordinator = appEnvironment.exportCoordinator
             let settings = ExportSettings.load()
 
-            let result = try await coordinator.deliverCombined(
+            let results = try await coordinator.deliverCombined(
                 config: currentCombinedExportConfig(),
+                formats: selectedExportFormats,
                 filters: currentExportSnapshot(),
                 settings: settings,
                 destination: destination,
@@ -2628,7 +2687,7 @@ struct ExportsView: View {
             )
 
             await MainActor.run {
-                lastDeliveryResult = result
+                lastDeliveryResults = results
                 withAnimation { showSuccess = true }
             }
         } catch {

@@ -17,7 +17,7 @@
 
 Existing app-owned settings remain in `ExportSettings`, `CombinedExportConfig`, `ExportSectionSelection`, `ExportFieldSelection`, and `ExportSchedule`. Delivery destinations are app-owned: local folders still write to user-selected folders or `~/Downloads/time.md Exports`, and manual/scheduled exports can also post the rendered artifact to a configured external HTTPS API. API credentials are stored in Keychain; non-secret destination metadata is stored with export settings/schedules.
 
-Supported text formats are preserved: CSV, JSON, YAML, Markdown, and Obsidian-flavored Markdown. Preview UI is currently limited to the export screen/status UI; the new adapter exposes `ExportPreviewBuilder` for no-write previews and tests.
+Supported text formats are preserved: CSV, JSON, YAML, Markdown, and Obsidian Markdown with the YAML export stored entirely in frontmatter. Preview UI is currently limited to the export screen/status UI; the new adapter exposes `ExportPreviewBuilder` for no-write previews and tests.
 
 ## App adapter mapping
 
@@ -25,7 +25,7 @@ Supported text formats are preserved: CSV, JSON, YAML, Markdown, and Obsidian-fl
 
 - `TimeMdExportRecord`: app-owned `ExportRecord` wrapper around `ExportCoordinator.ExportReport` or an ordered combined report dictionary. It stores filters/settings so renderers can preserve existing time.md copy and formatting.
 - `TimeMdExportKitAdapter.descriptor(for:)`: maps the app `ExportFormat` enum to `ExportFormatDescriptor` IDs (`timemd-csv`, `timemd-json`, etc.).
-- ExportKit renderers: `rendererRegistry()` registers closures that render `TimeMdExportRecord` into the existing CSV/JSON/YAML/Markdown/Obsidian output shapes.
+- ExportKit renderers: `rendererRegistry()` registers closures that render `TimeMdExportRecord` into the CSV/JSON/YAML/Markdown output shapes, with Obsidian emitted as the YAML shape wrapped in Markdown frontmatter.
 - Path planning: `planFile(...)` uses `ExportPathTemplate` with `.rejectTraversalAndAbsolutePaths`, preserving nested relative filenames while rejecting `..`, absolute paths, and NULs.
 - Destination writing: `write(...)` and `runExport(...)` use `ExportFileWriter`/`FileManagerExportFileSystem` and `ExportDestination` rooted at the resolved output directory. `renderPlannedFile(...)` exposes the same planned artifact for non-file delivery such as external API uploads.
 - Orchestration: `runExport(...)` wraps a single app export record in `ExportRunOrchestrator` so success/failure mapping uses ExportKit result primitives.

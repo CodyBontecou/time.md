@@ -3,7 +3,7 @@ import CoreGraphics
 import Foundation
 import ExportKit
 
-enum ExportFormat: String, CaseIterable, Identifiable, Codable {
+enum ExportFormat: String, CaseIterable, Identifiable, Codable, Hashable {
     case csv
     case json
     case yaml
@@ -51,9 +51,9 @@ enum ExportFormat: String, CaseIterable, Identifiable, Codable {
         }
     }
     
-    /// Whether this format supports knowledge base linking (Obsidian)
+    /// Historical capability flag; current Obsidian export is YAML frontmatter only.
     var supportsWikiLinks: Bool {
-        self == .obsidian
+        false
     }
     
     /// Whether this format uses YAML frontmatter
@@ -100,7 +100,9 @@ protocol ExportCoordinating: Sendable {
     // Combined export methods
     func exportCombined(config: CombinedExportConfig, filters: FilterSnapshot, settings: ExportSettings, progress: ExportProgress?) async throws -> URL
     func deliverCombined(config: CombinedExportConfig, filters: FilterSnapshot, settings: ExportSettings, destination: ExportDeliveryDestination?, progress: ExportProgress?) async throws -> ExportDeliveryResult
+    func deliverCombined(config: CombinedExportConfig, formats: [ExportFormat], filters: FilterSnapshot, settings: ExportSettings, destination: ExportDeliveryDestination?, progress: ExportProgress?) async throws -> [ExportDeliveryResult]
     func previewCombined(config: CombinedExportConfig, filters: FilterSnapshot, settings: ExportSettings) async throws -> TimeMdExportPreview
+    func previewCombined(config: CombinedExportConfig, formats: [ExportFormat], filters: FilterSnapshot, settings: ExportSettings) async throws -> TimeMdExportPreview
     func estimateCombinedExport(sections: ExportSectionSelection, filters: FilterSnapshot, format: ExportFormat) async throws -> ExportEstimate
     func testExternalAPIDestination(_ destination: ExternalAPIExportDestination) async throws -> ExternalAPIExportResponse
 }
@@ -225,6 +227,27 @@ struct ExportCoordinator: ExportCoordinating {
         destination requestedDestination: ExportDeliveryDestination? = nil,
         progress: ExportProgress?
     ) async throws -> ExportDeliveryResult {
+        guard let result = try await deliverCombined(
+            config: config,
+            formats: [config.format],
+            filters: filters,
+            settings: settings,
+            destination: requestedDestination,
+            progress: progress
+        ).first else {
+            throw ExportError.unsupportedDestination
+        }
+        return result
+    }
+
+    func deliverCombined(
+        config: CombinedExportConfig,
+        formats: [ExportFormat],
+        filters: FilterSnapshot,
+        settings: ExportSettings,
+        destination requestedDestination: ExportDeliveryDestination? = nil,
+        progress: ExportProgress?
+    ) async throws -> [ExportDeliveryResult] {
         let destination = requestedDestination ?? settings.resolvedDeliveryDestination
         let prepared = try await buildCombinedExportRecord(
             config: config,
@@ -236,43 +259,50 @@ struct ExportCoordinator: ExportCoordinating {
         switch destination {
         case .localFolder:
             let outputDirectory = try ensureOutputDirectory(for: destination)
-            let fileURL = try await TimeMdExportKitAdapter.runExport(
+            let writtenFiles = try await TimeMdExportKitAdapter.runExports(
                 record: prepared.record,
-                format: config.format,
+                formats: formats,
                 baseFilename: prepared.filename,
                 to: outputDirectory
             )
             if let progress {
                 await MainActor.run { progress.markComplete() }
             }
-            return ExportDeliveryResult.local(
-                url: fileURL,
-                format: config.format,
-                bytes: fileSize(at: fileURL)
-            )
+            return writtenFiles.map { written in
+                ExportDeliveryResult.local(
+                    url: written.url,
+                    format: written.format,
+                    bytes: fileSize(at: written.url)
+                )
+            }
 
         case .externalAPI(let apiDestination):
-            let plannedFile = try TimeMdExportKitAdapter.renderPlannedFile(
+            let plannedFiles = try TimeMdExportKitAdapter.renderPlannedFiles(
                 record: prepared.record,
-                format: config.format,
+                formats: formats,
                 baseFilename: prepared.filename
             )
             let credential = try externalAPICredentialStore.readSecret(credentialID: apiDestination.credentialID)
-            let response = try await externalAPIClient.send(
-                file: plannedFile,
-                destination: apiDestination,
-                credential: credential,
-                isTest: false
-            )
+            let endpointURL = try ExternalAPIExportRequestBuilder.validatedEndpointURL(for: apiDestination)
+            var results: [ExportDeliveryResult] = []
+            for planned in plannedFiles {
+                let response = try await externalAPIClient.send(
+                    file: planned.file,
+                    destination: apiDestination,
+                    credential: credential,
+                    isTest: false
+                )
+                results.append(ExportDeliveryResult.remote(
+                    file: planned.file,
+                    format: planned.format,
+                    endpointURL: endpointURL,
+                    response: response
+                ))
+            }
             if let progress {
                 await MainActor.run { progress.markComplete() }
             }
-            return ExportDeliveryResult.remote(
-                file: plannedFile,
-                format: config.format,
-                endpointURL: try ExternalAPIExportRequestBuilder.validatedEndpointURL(for: apiDestination),
-                response: response
-            )
+            return results
         }
     }
 
@@ -304,6 +334,15 @@ struct ExportCoordinator: ExportCoordinating {
     }
 
     func previewCombined(config: CombinedExportConfig, filters: FilterSnapshot, settings: ExportSettings) async throws -> TimeMdExportPreview {
+        try await previewCombined(
+            config: config,
+            formats: [config.format],
+            filters: filters,
+            settings: settings
+        )
+    }
+
+    func previewCombined(config: CombinedExportConfig, formats: [ExportFormat], filters: FilterSnapshot, settings: ExportSettings) async throws -> TimeMdExportPreview {
         let prepared = try await buildCombinedExportRecord(
             config: config,
             filters: filters,
@@ -312,7 +351,7 @@ struct ExportCoordinator: ExportCoordinating {
         )
         return try await TimeMdExportKitAdapter.buildDisplayPreview(
             record: prepared.record,
-            format: config.format,
+            formats: formats,
             baseFilename: prepared.filename
         )
     }
@@ -1787,9 +1826,9 @@ extension ExportCoordinator {
 
     // MARK: - YAML Export
 
-    func writeYAML(report: ExportReport, to fileURL: URL, settings: ExportSettings, filters: FilterSnapshot) throws {
+    private func yamlContent(report: ExportReport, filters: FilterSnapshot) -> String {
         var lines: [String] = []
-        
+
         // YAML header with metadata
         lines.append("# \(report.title)")
         lines.append("")
@@ -1804,7 +1843,7 @@ extension ExportCoordinator {
         lines.append("  granularity: \(filters.granularity.rawValue)")
         lines.append("  filters: \"\(escapeYAMLString(report.filterSummary))\"")
         lines.append("")
-        
+
         // Sections
         lines.append("sections:")
         for section in report.sections {
@@ -1819,7 +1858,7 @@ extension ExportCoordinator {
                 for (index, header) in section.headers.enumerated() {
                     if index < row.count {
                         // Try to detect if it's a number
-                        if let _ = Double(row[index]) {
+                        if Double(row[index]) != nil {
                             lines.append("        \(header): \(row[index])")
                         } else {
                             lines.append("        \(header): \"\(escapeYAMLString(row[index]))\"")
@@ -1828,9 +1867,13 @@ extension ExportCoordinator {
                 }
             }
         }
-        
-        let content = lines.joined(separator: "\n") + "\n"
-        
+
+        return lines.joined(separator: "\n") + "\n"
+    }
+
+    func writeYAML(report: ExportReport, to fileURL: URL, settings: ExportSettings, filters: FilterSnapshot) throws {
+        let content = yamlContent(report: report, filters: filters)
+
         do {
             try content.write(to: fileURL, atomically: true, encoding: .utf8)
         } catch {
@@ -1913,135 +1956,14 @@ extension ExportCoordinator {
         }
     }
 
+    private func markdownFrontmatterContent(wrappingYAML yamlContent: String) -> String {
+        let yaml = yamlContent.trimmingCharacters(in: .newlines)
+        return "---\n\(yaml)\n---\n"
+    }
+
     func writeObsidian(report: ExportReport, to fileURL: URL, settings: ExportSettings, filters: FilterSnapshot) throws {
-        let obsOpts = settings.obsidianOptions
-        let mdOpts = settings.markdownOptions
-        var lines: [String] = []
-        
-        // Extract top apps for frontmatter
-        var topApps: [String] = []
-        var totalSeconds: Double = 0
-        
-        for section in report.sections {
-            if section.title == "Apps" || section.title == "Top Apps" {
-                topApps = section.rows.prefix(5).compactMap { $0.first }
-            }
-            if section.title == "Summary" {
-                for row in section.rows {
-                    if row.first == "total_seconds", let val = Double(row.last ?? "") {
-                        totalSeconds = val
-                    }
-                }
-            }
-        }
-        
-        // Generate frontmatter
-        if obsOpts.includeFrontmatter {
-            let frontmatter = obsOpts.generateFrontmatter(
-                title: report.title,
-                date: report.generatedAt,
-                totalSeconds: totalSeconds,
-                topApps: topApps,
-                filters: report.filterSummary
-            )
-            lines.append(frontmatter)
-        }
-        
-        // Title with optional emoji
-        let titleEmoji = mdOpts.includeEmoji ? "📊 " : ""
-        lines.append(formatHeading("\(titleEmoji)\(report.title)", level: 1, style: mdOpts.headingStyle))
-        lines.append("")
-        
-        // Metadata with wiki-style date link
-        if mdOpts.includeMetadataHeader {
-            let dateLink = obsOpts.includeWikiLinks ? "[[\(formatObsidianDate(report.generatedAt, format: obsOpts.dailyNoteFormat))]]" : isoDateTime(report.generatedAt)
-            let rangeStart = obsOpts.includeWikiLinks ? "[[\(formatObsidianDate(filters.startDate, format: obsOpts.dailyNoteFormat))]]" : shortDate(filters.startDate)
-            let rangeEnd = obsOpts.includeWikiLinks ? "[[\(formatObsidianDate(filters.endDate, format: obsOpts.dailyNoteFormat))]]" : shortDate(filters.endDate)
-            
-            lines.append("| Property | Value |")
-            lines.append("|----------|-------|")
-            lines.append("| **Schema Version** | \(ExportSchema.currentVersion) |")
-            lines.append("| **Generated** | \(dateLink) |")
-            lines.append("| **Date Range** | \(rangeStart) → \(rangeEnd) |")
-            lines.append("| **Granularity** | \(filters.granularity.rawValue) |")
-            
-            if totalSeconds > 0 {
-                let hours = totalSeconds / 3600
-                lines.append("| **Total Time** | \(String(format: "%.1f", hours)) hours |")
-            }
-            lines.append("")
-            
-            // Tags inline
-            if obsOpts.includeTags {
-                var tags = ["#timemd", "#screentime"]
-                tags.append(contentsOf: obsOpts.customTags.map { "#\($0)" })
-                lines.append(tags.joined(separator: " "))
-                lines.append("")
-            }
-            
-            lines.append("---")
-            lines.append("")
-        }
-        
-        // Table of contents with callout
-        if mdOpts.includeTableOfContents && report.sections.count > 1 {
-            lines.append("> [!summary] Table of Contents")
-            for section in report.sections {
-                let anchor = section.title.lowercased().replacingOccurrences(of: " ", with: "-")
-                lines.append("> - [\(section.title)](#\(anchor))")
-            }
-            lines.append("")
-        }
-        
-        // Sections
-        for section in report.sections {
-            let sectionEmoji = sectionEmoji(for: section.title, includeEmoji: mdOpts.includeEmoji)
-            lines.append(formatHeading("\(sectionEmoji)\(section.title)", level: 2, style: mdOpts.headingStyle))
-            lines.append("")
-            
-            // For apps, use wiki links if enabled
-            let shouldLinkApps = obsOpts.includeWikiLinks && 
-                (section.title == "Apps" || section.title == "Top Apps" || section.title == "Raw Sessions")
-            
-            let tableLines = formatMarkdownTable(
-                headers: section.headers,
-                rows: section.rows,
-                style: mdOpts.tableStyle,
-                linkApps: shouldLinkApps,
-                appFolder: obsOpts.appNoteFolder
-            )
-            lines.append(contentsOf: tableLines)
-            lines.append("")
-        }
-        
-        // Backlinks section for Obsidian
-        if obsOpts.createBacklinks {
-            lines.append("---")
-            lines.append("")
-            lines.append(formatHeading("🔗 Related", level: 2, style: mdOpts.headingStyle))
-            lines.append("")
-            
-            // Link to daily notes in range
-            let dateLink = formatObsidianDate(report.generatedAt, format: obsOpts.dailyNoteFormat)
-            lines.append("- Daily Note: [[\(dateLink)]]")
-            
-            // Link to top apps
-            if obsOpts.includeWikiLinks && !topApps.isEmpty {
-                lines.append("- Top Apps:")
-                for app in topApps.prefix(5) {
-                    let appLink = obsOpts.appNoteFolder.isEmpty ? app : "\(obsOpts.appNoteFolder)/\(app)"
-                    lines.append("  - [[\(appLink)|\(app)]]")
-                }
-            }
-            lines.append("")
-        }
-        
-        // Footer
-        let footerEmoji = mdOpts.includeEmoji ? "⏱️ " : ""
-        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.app)*")
-        
-        let content = lines.joined(separator: "\n")
-        
+        let content = markdownFrontmatterContent(wrappingYAML: yamlContent(report: report, filters: filters))
+
         do {
             try content.write(to: fileURL, atomically: true, encoding: .utf8)
         } catch {
@@ -2134,141 +2056,17 @@ extension ExportCoordinator {
     }
     
     private func writeCombinedObsidian(reports: [ExportSection: ExportReport], sections: [ExportSection], to fileURL: URL, settings: ExportSettings, filters: FilterSnapshot) throws {
-        let obsOpts = settings.obsidianOptions
-        let mdOpts = settings.markdownOptions
-        var lines: [String] = []
-        
-        // Calculate totals for frontmatter
-        var totalSeconds: Double = 0
-        var topApps: [String] = []
-        
-        for section in sections {
-            guard let report = reports[section] else { continue }
-            for sectionData in report.sections {
-                if sectionData.title == "Summary" {
-                    for row in sectionData.rows {
-                        if row.first == "total_seconds", let val = Double(row.last ?? "") {
-                            totalSeconds = val
-                        }
-                    }
-                }
-                if sectionData.title == "Apps" || sectionData.title == "Top Apps" {
-                    topApps = sectionData.rows.prefix(5).compactMap { $0.first }
-                }
-            }
-        }
-        
-        // Frontmatter
-        if obsOpts.includeFrontmatter {
-            let frontmatter = obsOpts.generateFrontmatter(
-                title: "time.md Data Export",
-                date: Date(),
-                totalSeconds: totalSeconds,
-                topApps: topApps,
-                filters: summary(for: filters),
-                additionalFields: [
-                    "section_count": sections.count,
-                    "export_type": "combined"
-                ]
-            )
-            lines.append(frontmatter)
-        }
-        
-        // Title
-        let titleEmoji = mdOpts.includeEmoji ? "📊 " : ""
-        lines.append(formatHeading("\(titleEmoji)time.md Data Export", level: 1, style: mdOpts.headingStyle))
-        lines.append("")
-        
-        // Metadata table
-        if mdOpts.includeMetadataHeader {
-            let dateLink = obsOpts.includeWikiLinks ? "[[\(formatObsidianDate(Date(), format: obsOpts.dailyNoteFormat))]]" : isoDateTime(Date())
-            let rangeStart = obsOpts.includeWikiLinks ? "[[\(formatObsidianDate(filters.startDate, format: obsOpts.dailyNoteFormat))]]" : shortDate(filters.startDate)
-            let rangeEnd = obsOpts.includeWikiLinks ? "[[\(formatObsidianDate(filters.endDate, format: obsOpts.dailyNoteFormat))]]" : shortDate(filters.endDate)
-            
-            lines.append("| Property | Value |")
-            lines.append("|----------|-------|")
-            lines.append("| **Schema Version** | \(ExportSchema.currentVersion) |")
-            lines.append("| **Generated** | \(dateLink) |")
-            lines.append("| **Date Range** | \(rangeStart) → \(rangeEnd) |")
-            lines.append("| **Sections** | \(sections.count) |")
-            
-            if totalSeconds > 0 {
-                lines.append("| **Total Time** | \(String(format: "%.1f", totalSeconds / 3600)) hours |")
-            }
-            lines.append("")
-            
-            // Tags
-            if obsOpts.includeTags {
-                var tags = ["#timemd", "#screentime", "#data-export"]
-                tags.append(contentsOf: obsOpts.customTags.map { "#\($0)" })
-                lines.append(tags.joined(separator: " "))
-                lines.append("")
-            }
-            
-            lines.append("---")
-            lines.append("")
-        }
-        
-        // Table of contents in callout
-        if mdOpts.includeTableOfContents {
-            lines.append("> [!summary] Sections")
-            for section in sections {
-                let anchor = section.displayName.lowercased().replacingOccurrences(of: " ", with: "-")
-                let emoji = sectionEmoji(for: section.displayName, includeEmoji: mdOpts.includeEmoji)
-                lines.append("> - [\(emoji)\(section.displayName)](#\(anchor))")
-            }
-            lines.append("")
-        }
-        
-        // Each section
-        for section in sections {
-            guard let report = reports[section] else { continue }
-            
-            let emoji = sectionEmoji(for: section.displayName, includeEmoji: mdOpts.includeEmoji)
-            lines.append(formatHeading("\(emoji)\(section.displayName)", level: 2, style: mdOpts.headingStyle))
-            lines.append("")
-            
-            for sectionData in report.sections {
-                if report.sections.count > 1 {
-                    lines.append(formatHeading(sectionData.title, level: 3, style: mdOpts.headingStyle))
-                    lines.append("")
-                }
-                
-                let shouldLinkApps = obsOpts.includeWikiLinks && 
-                    (sectionData.title == "Apps" || sectionData.title == "Top Apps" || sectionData.title == "Raw Sessions")
-                
-                let tableLines = formatMarkdownTable(
-                    headers: sectionData.headers,
-                    rows: sectionData.rows,
-                    style: mdOpts.tableStyle,
-                    linkApps: shouldLinkApps,
-                    appFolder: obsOpts.appNoteFolder
-                )
-                lines.append(contentsOf: tableLines)
-                lines.append("")
-            }
-        }
-        
-        // Backlinks
-        if obsOpts.createBacklinks && !topApps.isEmpty {
-            lines.append("---")
-            lines.append("")
-            lines.append(formatHeading("🔗 Related", level: 2, style: mdOpts.headingStyle))
-            lines.append("")
-            lines.append("**Top Apps:**")
-            for app in topApps.prefix(5) {
-                let appLink = obsOpts.appNoteFolder.isEmpty ? app : "\(obsOpts.appNoteFolder)/\(app)"
-                lines.append("- [[\(appLink)|\(app)]]")
-            }
-            lines.append("")
-        }
-        
-        // Footer
-        let footerEmoji = mdOpts.includeEmoji ? "⏱️ " : ""
-        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.app)*")
-        
-        let content = lines.joined(separator: "\n")
-        
+        let record = TimeMdExportRecord.combined(
+            reports: reports,
+            sections: sections,
+            filters: filters,
+            settings: settings
+        )
+        let descriptor = TimeMdExportKitAdapter.descriptor(for: .obsidian)
+        let content = try TimeMdExportKitAdapter.rendererRegistry()
+            .render(record: record, formatID: descriptor.id)
+            .content
+
         do {
             try content.write(to: fileURL, atomically: true, encoding: .utf8)
         } catch {
@@ -2616,13 +2414,13 @@ extension ExportCoordinator {
         }
     }
 
-    func writeRawSessionsYAML(sessions: [RawSession], to fileURL: URL, settings: ExportSettings, filters: FilterSnapshot, progress: ExportProgress?) throws {
+    private func rawSessionsYAMLContent(sessions: [RawSession], settings: ExportSettings, filters: FilterSnapshot, progress: ExportProgress?) -> String {
         let fieldSelection = settings.fieldSelection(for: .details)
         let selectedFields = fieldSelection.filter(ExportField.rawSessionFields)
         let fieldsToExport = selectedFields.isEmpty ? ExportField.rawSessionFields : selectedFields
-        
+
         var lines: [String] = []
-        
+
         // YAML header with metadata
         lines.append("# time.md Raw Sessions Export")
         lines.append("# Generated: \(isoDateTime(Date()))")
@@ -2643,7 +2441,7 @@ extension ExportCoordinator {
         }
         lines.append("")
         lines.append("sessions:")
-        
+
         for (index, session) in sessions.enumerated() {
             // Check cancellation every 1000 rows
             if let progress, index % 1000 == 0 {
@@ -2652,7 +2450,7 @@ extension ExportCoordinator {
                     progress.update(current: index, total: sessions.count)
                 }
             }
-            
+
             lines.append("  - ")
             for field in fieldsToExport {
                 switch field {
@@ -2669,16 +2467,20 @@ extension ExportCoordinator {
                 }
             }
         }
-        
-        let content = lines.joined(separator: "\n") + "\n"
-        
+
+        return lines.joined(separator: "\n") + "\n"
+    }
+
+    func writeRawSessionsYAML(sessions: [RawSession], to fileURL: URL, settings: ExportSettings, filters: FilterSnapshot, progress: ExportProgress?) throws {
+        let content = rawSessionsYAMLContent(sessions: sessions, settings: settings, filters: filters, progress: progress)
+
         do {
             try content.write(to: fileURL, atomically: true, encoding: .utf8)
         } catch {
             throw ExportError.writeFailed(path: fileURL.path, details: error.localizedDescription)
         }
     }
-    
+
     func escapeYAMLString(_ value: String) -> String {
         value
             .replacingOccurrences(of: "\\", with: "\\\\")
@@ -2748,105 +2550,9 @@ extension ExportCoordinator {
     }
     
     func writeRawSessionsObsidian(sessions: [RawSession], to fileURL: URL, settings: ExportSettings, filters: FilterSnapshot, progress: ExportProgress?) throws {
-        let obsOpts = settings.obsidianOptions
-        let mdOpts = settings.markdownOptions
-        var lines: [String] = []
-        
-        // Calculate stats for frontmatter
-        let totalSeconds = sessions.reduce(0) { $0 + $1.durationSeconds }
-        let topApps = Dictionary(grouping: sessions, by: { $0.appName })
-            .mapValues { $0.reduce(0) { $0 + $1.durationSeconds } }
-            .sorted { $0.value > $1.value }
-            .prefix(5)
-            .map { AppNameDisplay.resolvedName(for: $0.key) }
-        
-        // Frontmatter
-        if obsOpts.includeFrontmatter {
-            let frontmatter = obsOpts.generateFrontmatter(
-                title: "Raw Sessions Export",
-                date: Date(),
-                totalSeconds: totalSeconds,
-                topApps: Array(topApps),
-                filters: summary(for: filters),
-                additionalFields: [
-                    "session_count": sessions.count,
-                    "export_type": "raw_sessions"
-                ]
-            )
-            lines.append(frontmatter)
-        }
-        
-        // Title
-        let titleEmoji = mdOpts.includeEmoji ? "📋 " : ""
-        lines.append(formatHeading("\(titleEmoji)Raw Sessions Export", level: 1, style: mdOpts.headingStyle))
-        lines.append("")
-        
-        // Metadata table
-        if mdOpts.includeMetadataHeader {
-            let dateLink = obsOpts.includeWikiLinks ? "[[\(formatObsidianDate(Date(), format: obsOpts.dailyNoteFormat))]]" : isoDateTime(Date())
-            let rangeStart = obsOpts.includeWikiLinks ? "[[\(formatObsidianDate(filters.startDate, format: obsOpts.dailyNoteFormat))]]" : shortDate(filters.startDate)
-            let rangeEnd = obsOpts.includeWikiLinks ? "[[\(formatObsidianDate(filters.endDate, format: obsOpts.dailyNoteFormat))]]" : shortDate(filters.endDate)
-            
-            lines.append("| Property | Value |")
-            lines.append("|----------|-------|")
-            lines.append("| **Schema Version** | \(ExportSchema.currentVersion) |")
-            lines.append("| **Generated** | \(dateLink) |")
-            lines.append("| **Date Range** | \(rangeStart) → \(rangeEnd) |")
-            lines.append("| **Total Sessions** | \(sessions.count) |")
-            lines.append("| **Total Time** | \(String(format: "%.1f", totalSeconds / 3600)) hours |")
-            lines.append("")
-            
-            if obsOpts.includeTags {
-                var tags = ["#timemd", "#screentime", "#raw-data"]
-                tags.append(contentsOf: obsOpts.customTags.map { "#\($0)" })
-                lines.append(tags.joined(separator: " "))
-                lines.append("")
-            }
-            
-            lines.append("---")
-            lines.append("")
-        }
-        
-        // Sessions table with wiki links
-        let headers = ["App Name", "Start Time", "End Time", "Duration (sec)"]
-        let rows = sessions.map { session -> [String] in
-            [
-                AppNameDisplay.resolvedName(for: session.appName),
-                settings.timestampFormat.format(session.startTime),
-                settings.timestampFormat.format(session.endTime),
-                String(format: "%.3f", session.durationSeconds)
-            ]
-        }
-        
-        let tableLines = formatMarkdownTable(
-            headers: headers,
-            rows: rows,
-            style: mdOpts.tableStyle,
-            linkApps: obsOpts.includeWikiLinks,
-            appFolder: obsOpts.appNoteFolder
-        )
-        lines.append(contentsOf: tableLines)
-        lines.append("")
-        
-        // Backlinks
-        if obsOpts.createBacklinks && !topApps.isEmpty {
-            lines.append("---")
-            lines.append("")
-            lines.append(formatHeading("🔗 Related Apps", level: 2, style: mdOpts.headingStyle))
-            lines.append("")
-            for app in topApps {
-                let appLink = obsOpts.appNoteFolder.isEmpty ? app : "\(obsOpts.appNoteFolder)/\(app)"
-                lines.append("- [[\(appLink)|\(app)]]")
-            }
-            lines.append("")
-        }
-        
-        // Footer
-        let footerEmoji = mdOpts.includeEmoji ? "⏱️ " : ""
-        lines.append("*\(footerEmoji)Exported by [time.md](https://timemd.app)*")
-        
-        let content = lines.joined(separator: "\n")
-        
+        let yaml = rawSessionsYAMLContent(sessions: sessions, settings: settings, filters: filters, progress: progress)
+        let content = markdownFrontmatterContent(wrappingYAML: yaml)
+
         do {
             try content.write(to: fileURL, atomically: true, encoding: .utf8)
         } catch {

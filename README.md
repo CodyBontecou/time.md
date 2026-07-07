@@ -101,7 +101,7 @@ time.md stores observed usage locally on your Mac:
 | `~/Library/Application Support/time.md/screen-time-snapshot.json` | Automatically refreshed, human-readable JSON mirror for scripts and automation |
 | `screen-time-auto.<ext>` or your custom auto-export name in your export destination | Optional automatically refreshed export using the selected filename, format, sections, and relative date range |
 
-The snapshot refreshes on launch, after recorded sessions, at day changes, and periodically while the app is running. The Export screen controls manual and auto-export base filenames, whether the formatted auto-export is on, which sections it includes, and whether files are CSV, JSON, YAML, Markdown, or Obsidian-flavored Markdown.
+The snapshot refreshes on launch, after recorded sessions, at day changes, and periodically while the app is running. The Export screen controls manual and auto-export base filenames, whether the formatted auto-export is on, which sections it includes, and whether files are CSV, JSON, YAML, Markdown, or Obsidian Markdown with the YAML export stored entirely in frontmatter. Manual exports can select one or more formats in a single run.
 
 ### Command-Line Access
 

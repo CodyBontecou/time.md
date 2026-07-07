@@ -316,18 +316,19 @@ struct MarkdownExportOptions: Codable, Equatable {
 
 // MARK: - Obsidian Export Options
 
-/// Obsidian-specific export options with frontmatter support
+/// Legacy Obsidian-specific options retained so existing saved export settings still decode.
+/// Current Obsidian exports ignore these knobs and emit the YAML export payload inside Markdown frontmatter.
 struct ObsidianExportOptions: Codable, Equatable {
     var includeFrontmatter: Bool = true
     var frontmatterStyle: FrontmatterStyle = .yaml
-    var includeWikiLinks: Bool = true      // [[App Name]] style links
-    var includeTags: Bool = true           // #timemd #screentime etc
-    var includeAliases: Bool = false       // Frontmatter aliases
-    var dailyNoteFormat: String = "yyyy-MM-dd"  // For date linking
-    var appNoteFolder: String = "Apps"     // Folder for app notes (Apps/Safari.md)
-    var createBacklinks: Bool = true       // Link back to daily notes
-    var includeDataview: Bool = true       // Dataview-compatible frontmatter
-    var customTags: [String] = []          // Additional custom tags
+    var includeWikiLinks: Bool = true
+    var includeTags: Bool = true
+    var includeAliases: Bool = false
+    var dailyNoteFormat: String = "yyyy-MM-dd"
+    var appNoteFolder: String = "Apps"
+    var createBacklinks: Bool = true
+    var includeDataview: Bool = true
+    var customTags: [String] = []
     
     enum FrontmatterStyle: String, CaseIterable, Identifiable, Codable {
         case yaml       // ---\nkey: value\n---
@@ -348,110 +349,6 @@ struct ObsidianExportOptions: Codable, Equatable {
             case .toml: return "+++"
             }
         }
-    }
-    
-    /// Generate frontmatter for a screen time note
-    func generateFrontmatter(
-        title: String,
-        date: Date,
-        totalSeconds: Double,
-        topApps: [String],
-        filters: String,
-        additionalFields: [String: Any] = [:]
-    ) -> String {
-        let delimiter = frontmatterStyle.delimiter
-        var lines: [String] = [delimiter]
-        
-        switch frontmatterStyle {
-        case .yaml:
-            lines.append("title: \"\(title)\"")
-            lines.append("date: \(formatDate(date))")
-            lines.append("type: screentime-export")
-            lines.append("\(ExportSchema.key): \(ExportSchema.currentVersion)")
-            lines.append("total_hours: \(String(format: "%.2f", totalSeconds / 3600))")
-            lines.append("total_minutes: \(Int(totalSeconds / 60))")
-            
-            if includeDataview {
-                lines.append("created: \(formatDateTime(date))")
-                lines.append("modified: \(formatDateTime(Date()))")
-            }
-            
-            if !topApps.isEmpty {
-                lines.append("top_apps:")
-                for app in topApps.prefix(5) {
-                    lines.append("  - \"\(app)\"")
-                }
-            }
-            
-            if includeTags {
-                var tags = ["timemd", "screentime"]
-                tags.append(contentsOf: customTags)
-                lines.append("tags:")
-                for tag in tags {
-                    lines.append("  - \(tag)")
-                }
-            }
-            
-            if includeAliases {
-                lines.append("aliases:")
-                lines.append("  - \"Screen Time \(formatDate(date))\"")
-            }
-            
-            lines.append("filters: \"\(filters)\"")
-            
-            for (key, value) in additionalFields {
-                if let stringValue = value as? String {
-                    lines.append("\(key): \"\(stringValue)\"")
-                } else if let numberValue = value as? Double {
-                    lines.append("\(key): \(numberValue)")
-                } else if let intValue = value as? Int {
-                    lines.append("\(key): \(intValue)")
-                } else if let boolValue = value as? Bool {
-                    lines.append("\(key): \(boolValue)")
-                }
-            }
-            
-        case .toml:
-            lines.append("title = \"\(title)\"")
-            lines.append("date = \"\(formatDate(date))\"")
-            lines.append("type = \"screentime-export\"")
-            lines.append("\(ExportSchema.key) = \(ExportSchema.currentVersion)")
-            lines.append("total_hours = \(String(format: "%.2f", totalSeconds / 3600))")
-            lines.append("total_minutes = \(Int(totalSeconds / 60))")
-            
-            if !topApps.isEmpty {
-                let appsStr = topApps.prefix(5).map { "\"\($0)\"" }.joined(separator: ", ")
-                lines.append("top_apps = [\(appsStr)]")
-            }
-            
-            if includeTags {
-                var tags = ["timemd", "screentime"]
-                tags.append(contentsOf: customTags)
-                let tagsStr = tags.map { "\"\($0)\"" }.joined(separator: ", ")
-                lines.append("tags = [\(tagsStr)]")
-            }
-            
-            lines.append("filters = \"\(filters)\"")
-        }
-        
-        lines.append(delimiter)
-        lines.append("")
-        
-        return lines.joined(separator: "\n")
-    }
-    
-    private func formatDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: date)
-    }
-    
-    private func formatDateTime(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
-        return formatter.string(from: date)
     }
 }
 
@@ -820,7 +717,7 @@ struct ExportEstimate: Sendable {
         rowCount > 1000
     }
 
-    /// Rough estimate: CSV ~50 bytes/row, JSON ~80 bytes/row, Markdown ~70 bytes/row
+    /// Rough estimate: CSV ~50 bytes/row, JSON ~80 bytes/row, Markdown ~70 bytes/row.
     static func estimate(rowCount: Int, format: ExportFormat) -> ExportEstimate {
         let bytesPerRow: Int
         switch format {
@@ -828,7 +725,7 @@ struct ExportEstimate: Sendable {
         case .json: bytesPerRow = 80
         case .yaml: bytesPerRow = 90
         case .markdown: bytesPerRow = 70
-        case .obsidian: bytesPerRow = 100 // Extra for frontmatter and wiki links
+        case .obsidian: bytesPerRow = 95 // YAML payload plus Markdown frontmatter delimiters
         }
 
         let estimated = rowCount * bytesPerRow
@@ -1316,7 +1213,7 @@ struct ExportPreset: Identifiable, Codable {
         dateRangeType: .relative,
         relativeDateRange: .last7Days,
         isBuiltIn: true,
-        description: "Full export with frontmatter and wiki links"
+        description: "YAML export wrapped in Markdown frontmatter"
     )
     
     static let webBrowsingExport = ExportPreset(

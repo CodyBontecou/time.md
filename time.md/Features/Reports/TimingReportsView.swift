@@ -36,7 +36,7 @@ struct TimingReportsView: View {
         }
     }
 
-    private static let supportedFormats: [ExportFormat] = [.csv, .json, .markdown]
+    private static let supportedFormats: [ExportFormat] = ExportFormat.allCases
 
     private var totalSeconds: Double {
         periodSummary?.totalSeconds ?? 0

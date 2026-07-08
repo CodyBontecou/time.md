@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "ScrollCost",
+    "slug": "scrollcost",
+    "scheme": "scrollcost",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "tech.isolated.scrollcost",
+      "infoPlist": {
+        "NSUserNotificationsUsageDescription": "ScrollCost sends an end-of-day digest with the money value of your tracked scrolling time."
+      }
+    },
+    "android": {
+      "package": "tech.isolated.scrollcost",
+      "permissions": ["POST_NOTIFICATIONS", "PACKAGE_USAGE_STATS"]
+    },
+    "plugins": [
+      "expo-notifications",
+      "./modules/scrollcost-screen-time/app.plugin.js",
+      "./plugins/with-ios-debug-bundle-fallback.js"
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["ScrollCostScreenTimeModule"]
+  },
+  "android": {
+    "modules": ["tech.isolated.scrollcost.screentime.ScrollCostScreenTimeModule"]
+  }
+}

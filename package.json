@@ -8,7 +8,14 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "web": "expo start --web",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "cf:typecheck": "tsc cloudflare/src/index.ts --noEmit --target es2022 --module esnext --moduleResolution node --lib es2022,dom --strict --skipLibCheck",
+    "cf:dev": "npx --yes wrangler dev --config cloudflare/wrangler.toml",
+    "cf:deploy": "npx --yes wrangler deploy --config cloudflare/wrangler.toml",
+    "cf:d1:create": "npx --yes wrangler d1 create scrollcost",
+    "cf:d1:migrate:local": "npx --yes wrangler d1 migrations apply scrollcost --local --config cloudflare/wrangler.toml",
+    "cf:d1:migrate:remote": "npx --yes wrangler d1 migrations apply scrollcost --remote --config cloudflare/wrangler.toml",
+    "macos:tracker": "swift run --package-path clients/macos-tracker ScrollCostMacTracker"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.1.2",

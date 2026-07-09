@@ -58,6 +58,35 @@ class ScrollCostScreenTimeModule : Module() {
       }
     }
 
+    AsyncFunction("getDetailedUsage") { startMs: Double, endMs: Double ->
+      if (!UsageStatsReader.hasUsageStatsPermission(context)) {
+        return@AsyncFunction emptyList<Map<String, Any>>()
+      }
+
+      val start = startMs.toLong()
+      val end = endMs.toLong()
+      if (end <= start) {
+        return@AsyncFunction emptyList<Map<String, Any>>()
+      }
+
+      UsageStatsReader.foregroundUsageByPackage(context, start, end)
+        .filter { (_, durationMs) -> durationMs > 0L }
+        .toList()
+        .sortedByDescending { (_, durationMs) -> durationMs }
+        .map { (packageName, durationMs) ->
+          mapOf(
+            "kind" to "application",
+            "identifier" to packageName,
+            "displayName" to appLabel(packageName),
+            "deviceModel" to "Android",
+            "startMs" to start.toDouble(),
+            "endMs" to end.toDouble(),
+            "durationMs" to durationMs.toDouble(),
+            "minutes" to (durationMs / 60000.0).roundToInt()
+          )
+        }
+    }
+
     AsyncFunction("scheduleDailyDigest") { hour: Double, minute: Double, hourlyValue: Double, currencySymbol: String, targets: List<Map<String, Any>> ->
       DailyDigestScheduler.saveConfig(
         context = context,
@@ -83,6 +112,16 @@ class ScrollCostScreenTimeModule : Module() {
       addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
     context.startActivity(intent)
+  }
+
+  private fun appLabel(packageName: String): String {
+    return try {
+      val packageManager = context.packageManager
+      val applicationInfo = packageManager.getApplicationInfo(packageName, 0)
+      packageManager.getApplicationLabel(applicationInfo).toString()
+    } catch (error: Exception) {
+      packageName
+    }
   }
 
   private fun stringList(value: Any?): List<String> {

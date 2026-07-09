@@ -8,8 +8,10 @@ export type NativeTargetGroup = {
   type: 'app' | 'website';
   enabled?: boolean;
   historyMinutes?: number;
+  remoteMinutes?: number;
   androidPackageNames?: string[];
   iosBundleIdentifiers?: string[];
+  macosBundleIdentifiers?: string[];
   domains?: string[];
 };
 
@@ -20,11 +22,27 @@ export type NativeUsage = {
   rawMilliseconds?: number;
 };
 
+export type NativeDetailedUsage = {
+  kind: 'application' | 'webDomain';
+  identifier: string;
+  displayName?: string;
+  category?: string;
+  deviceName?: string;
+  deviceModel?: string;
+  startMs?: number;
+  endMs?: number;
+  durationMs: number;
+  minutes: number;
+  pickups?: number;
+  notifications?: number;
+};
+
 export type ScrollCostScreenTimeModule = {
   getAuthorizationStatus(): Promise<ScreenTimeAuthorization>;
   requestAuthorization(): Promise<ScreenTimeAuthorization>;
   openSettings(): Promise<void>;
   getDailyUsage(startMs: number, endMs: number, targets: NativeTargetGroup[]): Promise<NativeUsage[]>;
+  getDetailedUsage?(startMs: number, endMs: number): Promise<NativeDetailedUsage[]>;
   scheduleDailyDigest(hour: number, minute: number, hourlyValue: number, currencySymbol: string, targets: NativeTargetGroup[]): Promise<boolean>;
   cancelDailyDigest(): Promise<void>;
 };

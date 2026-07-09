@@ -47,7 +47,8 @@ class DailyDigestReceiver : BroadcastReceiver() {
       .sumOf { target ->
         val appMilliseconds = target.androidPackageNames.sumOf { packageName -> usageByPackage[packageName] ?: 0L }
         val importedHistoryMilliseconds = target.historyMinutes.coerceAtLeast(0) * 60_000L
-        appMilliseconds + importedHistoryMilliseconds
+        val cloudMilliseconds = target.remoteMinutes.coerceAtLeast(0) * 60_000L
+        appMilliseconds + importedHistoryMilliseconds + cloudMilliseconds
       }
     val minutes = (rawMilliseconds / 60000.0).roundToInt()
     val cost = (minutes / 60.0) * config.hourlyValue

@@ -52,6 +52,20 @@ public class ScrollCostScreenTimeModule: Module {
       return []
     }
 
+    AsyncFunction("getDetailedUsage") { (startMs: Double, endMs: Double) async throws -> [[String: Any]] in
+      #if canImport(DeviceActivity) && canImport(FamilyControls) && canImport(ManagedSettings)
+      if #available(iOS 26.4, *) {
+        guard AuthorizationCenter.shared.authorizationStatus == .approvedWithDataAccess else {
+          return []
+        }
+
+        return try await self.detailedDeviceActivityUsage(startMs: startMs, endMs: endMs)
+      }
+      #endif
+
+      return []
+    }
+
     AsyncFunction("scheduleDailyDigest") { (hour: Double, minute: Double, hourlyValue: Double, currencySymbol: String, targets: [[String: Any]]) -> Bool in
       // Dynamic end-of-day iOS notifications require a DeviceActivityMonitor extension.
       // The React Native app still falls back to Expo's local notification scheduler.
@@ -112,7 +126,7 @@ public class ScrollCostScreenTimeModule: Module {
     var durationByDomain: [String: TimeInterval] = [:]
     let filter = DeviceActivityFilter(
       segment: .daily(during: DateInterval(start: start, end: end)),
-      devices: nil
+      devices: .all
     )
 
     for try await data in DeviceActivityData.activityData(filteredBy: filter, using: .live) {
@@ -125,8 +139,8 @@ public class ScrollCostScreenTimeModule: Module {
           }
 
           for await webDomain in category.webDomains {
-            if let domain = webDomain.webDomain.domain?.lowercased() {
-              durationByDomain[domain, default: 0] += webDomain.totalActivityDuration
+            if let domain = webDomain.webDomain.domain {
+              durationByDomain[self.normalizedDomain(domain), default: 0] += webDomain.totalActivityDuration
             }
           }
         }
@@ -138,7 +152,10 @@ public class ScrollCostScreenTimeModule: Module {
         return nil
       }
 
-      let bundleIdentifiers = self.stringArray(target["iosBundleIdentifiers"]).map { $0.lowercased() }
+      let bundleIdentifiers = (
+        self.stringArray(target["iosBundleIdentifiers"]) +
+        self.stringArray(target["macosBundleIdentifiers"])
+      ).map { $0.lowercased() }
       let domains = self.stringArray(target["domains"]).map { self.normalizedDomain($0) }
       let appSeconds = bundleIdentifiers.reduce(0.0) { total, bundleIdentifier in
         total + (durationByBundleIdentifier[bundleIdentifier] ?? 0)
@@ -155,6 +172,142 @@ public class ScrollCostScreenTimeModule: Module {
         "source": domainSeconds > appSeconds ? "website" : "device",
         "rawMilliseconds": rawMilliseconds
       ]
+    }
+  }
+
+  @available(iOS 26.4, *)
+  private func detailedDeviceActivityUsage(startMs: Double, endMs: Double) async throws -> [[String: Any]] {
+    let start = Date(timeIntervalSince1970: startMs / 1000.0)
+    let end = Date(timeIntervalSince1970: endMs / 1000.0)
+    guard end > start else {
+      return []
+    }
+
+    var records: [[String: Any]] = []
+    let filter = DeviceActivityFilter(
+      segment: .hourly(during: DateInterval(start: start, end: end)),
+      devices: .all
+    )
+
+    for try await data in DeviceActivityData.activityData(filteredBy: filter, using: .live) {
+      let deviceName = data.device.name
+      let deviceModel = self.deviceModelString(data.device.model)
+
+      for await segment in data.activitySegments {
+        let segmentStartMs = self.dateMilliseconds(segment.dateInterval.start)
+        let segmentEndMs = self.dateMilliseconds(segment.dateInterval.end)
+
+        for await category in segment.categories {
+          let categoryName = category.category.localizedDisplayName
+
+          for await application in category.applications {
+            guard let bundleIdentifier = application.application.bundleIdentifier?.lowercased(), application.totalActivityDuration > 0 else {
+              continue
+            }
+
+            var record = self.detailRecord(
+              kind: "application",
+              identifier: bundleIdentifier,
+              displayName: application.application.localizedDisplayName,
+              category: categoryName,
+              deviceName: deviceName,
+              deviceModel: deviceModel,
+              startMs: segmentStartMs,
+              endMs: segmentEndMs,
+              durationSeconds: application.totalActivityDuration
+            )
+            record["pickups"] = application.numberOfPickups
+            record["notifications"] = application.numberOfNotifications
+            records.append(record)
+          }
+
+          for await webDomain in category.webDomains {
+            guard let domain = webDomain.webDomain.domain, webDomain.totalActivityDuration > 0 else {
+              continue
+            }
+
+            records.append(self.detailRecord(
+              kind: "webDomain",
+              identifier: self.normalizedDomain(domain),
+              displayName: self.normalizedDomain(domain),
+              category: categoryName,
+              deviceName: deviceName,
+              deviceModel: deviceModel,
+              startMs: segmentStartMs,
+              endMs: segmentEndMs,
+              durationSeconds: webDomain.totalActivityDuration
+            ))
+          }
+        }
+      }
+    }
+
+    return records.sorted { left, right in
+      let leftStart = left["startMs"] as? Double ?? 0
+      let rightStart = right["startMs"] as? Double ?? 0
+      if leftStart != rightStart {
+        return leftStart < rightStart
+      }
+
+      let leftDuration = left["durationMs"] as? Double ?? 0
+      let rightDuration = right["durationMs"] as? Double ?? 0
+      return leftDuration > rightDuration
+    }
+  }
+
+  @available(iOS 26.4, *)
+  private func detailRecord(
+    kind: String,
+    identifier: String,
+    displayName: String?,
+    category: String?,
+    deviceName: String?,
+    deviceModel: String,
+    startMs: Double,
+    endMs: Double,
+    durationSeconds: TimeInterval
+  ) -> [String: Any] {
+    let durationMs = durationSeconds * 1000.0
+    var record: [String: Any] = [
+      "kind": kind,
+      "identifier": identifier,
+      "deviceModel": deviceModel,
+      "startMs": startMs,
+      "endMs": endMs,
+      "durationMs": durationMs,
+      "minutes": Int((durationMs / 60000.0).rounded())
+    ]
+
+    if let displayName, !displayName.isEmpty {
+      record["displayName"] = displayName
+    }
+    if let category, !category.isEmpty {
+      record["category"] = category
+    }
+    if let deviceName, !deviceName.isEmpty {
+      record["deviceName"] = deviceName
+    }
+
+    return record
+  }
+
+  private func dateMilliseconds(_ date: Date) -> Double {
+    return date.timeIntervalSince1970 * 1000.0
+  }
+
+  @available(iOS 26.4, *)
+  private func deviceModelString(_ model: DeviceActivityData.Device.Model) -> String {
+    switch model {
+    case .iPhone:
+      return "iPhone"
+    case .iPod:
+      return "iPod"
+    case .iPad:
+      return "iPad"
+    case .mac:
+      return "Mac"
+    @unknown default:
+      return "Unknown"
     }
   }
   #endif

@@ -33,6 +33,7 @@ object DailyDigestScheduler {
       json.put("name", target["name"] as? String ?: "Tracked scrolling")
       json.put("enabled", target["enabled"] as? Boolean ?: true)
       json.put("historyMinutes", numberValue(target["historyMinutes"]).toInt())
+      json.put("remoteMinutes", numberValue(target["remoteMinutes"]).toInt())
       json.put("androidPackageNames", JSONArray(stringList(target["androidPackageNames"])))
       serializedTargets.put(json)
     }
@@ -115,6 +116,7 @@ object DailyDigestScheduler {
             name = item.optString("name", "Tracked scrolling"),
             enabled = item.optBoolean("enabled", true),
             historyMinutes = item.optInt("historyMinutes", 0),
+            remoteMinutes = item.optInt("remoteMinutes", 0),
             androidPackageNames = jsonStringList(item.optJSONArray("androidPackageNames"))
           )
         )
@@ -156,5 +158,6 @@ data class DigestTarget(
   val name: String,
   val enabled: Boolean,
   val historyMinutes: Int,
+  val remoteMinutes: Int,
   val androidPackageNames: List<String>
 )

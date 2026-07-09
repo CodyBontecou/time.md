@@ -1,0 +1,13 @@
+name = "scrollcost-api"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+# Create the database with:
+#   npx wrangler d1 create scrollcost
+# Then replace database_id below with the returned UUID.
+[[d1_databases]]
+binding = "DB"
+database_name = "scrollcost"
+database_id = "4a1fe5ff-2308-4ae7-879c-256a8f3ed189"
+migrations_dir = "migrations"

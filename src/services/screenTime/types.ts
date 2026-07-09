@@ -9,6 +9,21 @@ export type ScreenTimeUsage = {
   rawMilliseconds?: number;
 };
 
+export type ScreenTimeDetailedUsage = {
+  kind: 'application' | 'webDomain';
+  identifier: string;
+  displayName?: string;
+  category?: string;
+  deviceName?: string;
+  deviceModel?: string;
+  startMs?: number;
+  endMs?: number;
+  durationMs: number;
+  minutes: number;
+  pickups?: number;
+  notifications?: number;
+};
+
 export type NativeDigestSchedule = {
   hour: number;
   minute: number;
@@ -25,4 +40,5 @@ export type ScreenTimeProvider = {
   scheduleDailyDigest?: (schedule: NativeDigestSchedule) => Promise<boolean>;
   cancelDailyDigest?: () => Promise<void>;
   getDailyUsage: (date: Date, targets: TrackedTarget[]) => Promise<ScreenTimeUsage[]>;
+  getDetailedUsage?: (date: Date) => Promise<ScreenTimeDetailedUsage[]>;
 };

@@ -13,6 +13,7 @@ export const defaultTargets: TrackedTarget[] = [
     enabled: true,
     androidPackageNames: ['com.reddit.frontpage'],
     iosBundleIdentifiers: ['com.reddit.Reddit'],
+    macosBundleIdentifiers: ['com.reddit.Reddit'],
     domains: ['reddit.com'],
   },
   {
@@ -26,6 +27,7 @@ export const defaultTargets: TrackedTarget[] = [
     enabled: true,
     androidPackageNames: ['com.instagram.android'],
     iosBundleIdentifiers: ['com.burbn.instagram'],
+    macosBundleIdentifiers: ['com.burbn.instagram'],
     domains: ['instagram.com'],
   },
   {
@@ -39,6 +41,7 @@ export const defaultTargets: TrackedTarget[] = [
     enabled: true,
     androidPackageNames: ['com.zhiliaoapp.musically', 'com.ss.android.ugc.trill'],
     iosBundleIdentifiers: ['com.zhiliaoapp.musically', 'com.ss.iphone.ugc.Ame'],
+    macosBundleIdentifiers: ['com.zhiliaoapp.musically', 'com.ss.iphone.ugc.Ame'],
     domains: ['tiktok.com'],
   },
   {
@@ -52,6 +55,7 @@ export const defaultTargets: TrackedTarget[] = [
     enabled: true,
     androidPackageNames: ['com.facebook.katana'],
     iosBundleIdentifiers: ['com.facebook.Facebook'],
+    macosBundleIdentifiers: ['com.facebook.Facebook'],
     domains: ['facebook.com'],
   },
   {
@@ -65,6 +69,7 @@ export const defaultTargets: TrackedTarget[] = [
     enabled: true,
     androidPackageNames: ['com.whatsapp', 'com.whatsapp.w4b'],
     iosBundleIdentifiers: ['net.whatsapp.WhatsApp', 'net.whatsapp.WhatsAppSMB'],
+    macosBundleIdentifiers: ['net.whatsapp.WhatsApp', 'net.whatsapp.WhatsAppSMB', 'WhatsApp'],
     domains: ['whatsapp.com'],
   },
   {
@@ -78,6 +83,7 @@ export const defaultTargets: TrackedTarget[] = [
     enabled: true,
     androidPackageNames: ['com.google.android.youtube'],
     iosBundleIdentifiers: ['com.google.ios.youtube'],
+    macosBundleIdentifiers: ['com.google.ios.youtube'],
     domains: ['youtube.com', 'm.youtube.com'],
   },
   {
@@ -91,6 +97,7 @@ export const defaultTargets: TrackedTarget[] = [
     enabled: false,
     androidPackageNames: ['com.twitter.android'],
     iosBundleIdentifiers: ['com.atebits.Tweetie2'],
+    macosBundleIdentifiers: ['com.atebits.Tweetie2'],
     domains: ['x.com', 'twitter.com'],
   },
   {

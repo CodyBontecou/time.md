@@ -13,8 +13,10 @@ export type TrackedTarget = {
   enabled: boolean;
   deviceMinutes?: number;
   historyMinutes?: number;
+  remoteMinutes?: number;
   androidPackageNames?: string[];
   iosBundleIdentifiers?: string[];
+  macosBundleIdentifiers?: string[];
   domains?: string[];
 };
 

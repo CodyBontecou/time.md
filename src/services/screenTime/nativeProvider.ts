@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { requireNativeModule } from 'expo-modules-core';
 import type { TrackedTarget } from '../../types';
-import type { ScreenTimeAuthorization, ScreenTimeProvider, ScreenTimeUsage } from './types';
+import type { ScreenTimeAuthorization, ScreenTimeDetailedUsage, ScreenTimeProvider, ScreenTimeUsage } from './types';
 
 type NativeTargetGroup = {
   id: string;
@@ -9,8 +9,10 @@ type NativeTargetGroup = {
   type: 'app' | 'website';
   enabled: boolean;
   historyMinutes: number;
+  remoteMinutes: number;
   androidPackageNames: string[];
   iosBundleIdentifiers: string[];
+  macosBundleIdentifiers: string[];
   domains: string[];
 };
 
@@ -19,6 +21,7 @@ type NativeScreenTimeModule = {
   requestAuthorization: () => Promise<ScreenTimeAuthorization>;
   openSettings: () => Promise<void>;
   getDailyUsage: (startMs: number, endMs: number, targets: NativeTargetGroup[]) => Promise<ScreenTimeUsage[]>;
+  getDetailedUsage?: (startMs: number, endMs: number) => Promise<ScreenTimeDetailedUsage[]>;
   scheduleDailyDigest: (
     hour: number,
     minute: number,
@@ -66,8 +69,10 @@ function toNativeTargets(targets: TrackedTarget[]): NativeTargetGroup[] {
     type: target.type,
     enabled: target.enabled,
     historyMinutes: target.historyMinutes ?? 0,
+    remoteMinutes: target.remoteMinutes ?? 0,
     androidPackageNames: target.androidPackageNames ?? [],
     iosBundleIdentifiers: target.iosBundleIdentifiers ?? [],
+    macosBundleIdentifiers: target.macosBundleIdentifiers ?? [],
     domains: target.domains ?? [],
   }));
 }
@@ -110,6 +115,30 @@ export function createNativeScreenTimeProvider(): ScreenTimeProvider | null {
         minutes: Math.max(0, Math.round(item.minutes)),
         source: item.source,
         rawMilliseconds: item.rawMilliseconds,
+      }));
+    },
+
+    async getDetailedUsage(date: Date): Promise<ScreenTimeDetailedUsage[]> {
+      if (!nativeModule.getDetailedUsage) {
+        return [];
+      }
+
+      const { startMs, endMs } = dayRange(date);
+      const usage = await nativeModule.getDetailedUsage(startMs, endMs);
+
+      return usage.map((item) => ({
+        kind: item.kind,
+        identifier: item.identifier,
+        displayName: item.displayName,
+        category: item.category,
+        deviceName: item.deviceName,
+        deviceModel: item.deviceModel,
+        startMs: item.startMs,
+        endMs: item.endMs,
+        durationMs: Math.max(0, item.durationMs),
+        minutes: Math.max(0, Math.round(item.minutes)),
+        pickups: item.pickups,
+        notifications: item.notifications,
       }));
     },
   };

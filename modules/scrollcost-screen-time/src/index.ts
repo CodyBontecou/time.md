@@ -25,6 +25,7 @@ export type NativeUsage = {
   minutes: number;
   source: 'device' | 'website';
   rawMilliseconds?: number;
+  sourceMinutes?: Partial<Record<'mac' | 'web' | 'mobile', number>>;
 };
 
 export type NativeDetailedUsage = {

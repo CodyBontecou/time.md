@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { requireNativeModule } from 'expo-modules-core';
 import type { TrackedTarget } from '../../types';
+import { isBundleIdentifierLabel, resolveIOSAppNames } from './appNameResolver';
 import type { ScreenTimeAuthorization, ScreenTimeDetailedUsage, ScreenTimeProvider, ScreenTimeUsage } from './types';
 
 type NativeTargetGroup = {
@@ -109,19 +110,26 @@ export function createNativeScreenTimeProvider(): ScreenTimeProvider | null {
     async getDailyUsage(date: Date): Promise<ScreenTimeUsage[]> {
       const { startMs, endMs } = dayRange(date);
       const usage = await nativeModule.getDailyUsage(startMs, endMs);
+      const resolvedAppNames = Platform.OS === 'ios'
+        ? await resolveIOSAppNames(usage
+          .filter((item) => item.type === 'app' && isBundleIdentifierLabel(item.displayName, item.identifier))
+          .map((item) => item.identifier))
+        : new Map<string, string>();
 
       return usage.map((item) => {
         const rawMilliseconds = Math.max(0, item.rawMilliseconds ?? item.minutes * 60_000);
+        const resolvedName = resolvedAppNames.get(item.identifier.trim().toLowerCase());
         return {
           targetId: item.targetId,
           type: item.type,
           identifier: item.identifier,
-          name: item.name,
-          displayName: item.displayName,
+          name: resolvedName ?? item.name,
+          displayName: resolvedName ?? item.displayName,
           category: item.category,
           minutes: rawMilliseconds / 60_000,
           source: item.source,
           rawMilliseconds,
+          sourceMinutes: item.sourceMinutes,
         };
       });
     },

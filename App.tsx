@@ -18,8 +18,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { BottomTabBar, type AppTab } from './src/components/BottomTabBar';
 import { Button } from './src/components/Button';
 import { Card } from './src/components/Card';
+import { DashboardFilters } from './src/components/DashboardFilters';
 import { SectionHeader } from './src/components/SectionHeader';
 import { Toggle } from './src/components/Toggle';
 import { UsageVisualizations } from './src/components/UsageVisualizations';
@@ -32,11 +34,27 @@ import {
   sumMinutes,
 } from './src/domain/cost';
 import {
+  aggregateFilteredUsage,
+  allUsageSources,
+  createDailyUsageSnapshot,
+  emptySourceMinutes,
+  sanitizeUsageArchive,
+  sourceMinutesForTarget,
+  sumSourceMinutes,
+  withUsageSnapshot,
+  type UsageArchive,
+} from './src/domain/usageFilters';
+import {
   importBrowserHistoryFile,
   type BrowserHistoryImportSummary,
   type BrowserHistoryTargetEstimate,
 } from './src/services/browserHistory';
 import { ensureNotificationPermissions, scheduleDailyDigest, sendTestDigest } from './src/services/notifications';
+import {
+  friendlyAppNameFromBundleIdentifier,
+  isBundleIdentifierLabel,
+  resolveIOSAppNames,
+} from './src/services/screenTime/appNameResolver';
 import {
   getScreenTimeProvider,
   type ScreenTimeAuthorization,
@@ -62,7 +80,13 @@ import {
   type ICloudSnapshotEnvelope,
 } from './src/services/iCloudSync';
 import { colors, radius, spacing, typography } from './src/theme/geist';
-import type { CurrencyCode, TrackedTarget } from './src/types';
+import type {
+  CurrencyCode,
+  TrackedTarget,
+  UsageRange,
+  UsageSource,
+  UsageSourceMinutes,
+} from './src/types';
 
 const SETTINGS_KEY = 'timemd.mobile.settings.v2';
 const LEGACY_SETTINGS_KEYS = ['timemd.mobile.settings.v1', 'scrollcost.settings.v1'] as const;
@@ -86,6 +110,9 @@ type PersistedSettings = {
   iCloudSyncEnabled?: boolean;
   localDay?: string;
   dailyTotals?: Record<string, number>;
+  usageArchive?: UsageArchive;
+  usageRange?: UsageRange;
+  usageSources?: UsageSource[];
   targets: PersistedTarget[];
 };
 
@@ -157,29 +184,27 @@ function isCurrentLocalDay(date: Date): boolean {
   return localDateKey(date) === localDateKey(new Date());
 }
 
-function recentDailySeries(dailyTotals: Record<string, number>, today: Date = new Date()): Array<{ label: string; minutes: number }> {
-  return Array.from({ length: 7 }, (_, index) => {
-    const offset = index - 6;
-    const date = new Date(today);
-    date.setHours(12, 0, 0, 0);
-    date.setDate(date.getDate() + offset);
-    return {
-      label: offset === 0 ? 'Today' : date.toLocaleDateString(undefined, { weekday: 'short' }),
-      minutes: Math.max(0, Math.round(dailyTotals[localDateKey(date)] ?? 0)),
-    };
-  });
-}
-
 function withDailyTotal(history: Record<string, number>, localDay: string, minutes: number): Record<string, number> {
   const next = { ...history, [localDay]: Math.max(0, Math.round(minutes)) };
-  const retainedKeys = Object.keys(next).sort().slice(-31);
+  const retainedKeys = Object.keys(next).sort().slice(-370);
   return Object.fromEntries(retainedKeys.map((key) => [key, next[key]]));
 }
 
-function hourlyMinutesFromDetailedUsage(records: ScreenTimeDetailedUsage[], date: Date): number[] {
+function hourlyMinutesFromDetailedUsage(
+  records: ScreenTimeDetailedUsage[],
+  date: Date,
+  targets: TrackedTarget[],
+): number[] {
   const hourlyMinutes = Array.from({ length: 24 }, () => 0);
-  const appRecords = records.filter((record) => record.kind === 'application');
-  const sourceRecords = appRecords.length > 0 ? appRecords : records;
+  const sourceRecords = records.filter((record) => {
+    if (record.kind !== 'application' || record.deviceModel?.toLowerCase() === 'mac') {
+      return false;
+    }
+    const matchedIds = matchedTargetIdsForDetailedUsage(record, targets);
+    return matchedIds.length === 0 || matchedIds.some(
+      (targetId) => targets.find((target) => target.id === targetId)?.enabled !== false,
+    );
+  });
   const dayStart = new Date(date);
   dayStart.setHours(0, 0, 0, 0);
   const dayStartMs = dayStart.getTime();
@@ -311,6 +336,7 @@ function buildScreenTimeExportPayload({
           deviceMinutes: localDeviceMinutes(target),
           historyMinutes: target.historyMinutes ?? 0,
           remoteMinutes: target.remoteMinutes ?? 0,
+          dashboardSources: sourceMinutesForTarget(target),
         },
         identifiers: {
           androidPackageNames: target.androidPackageNames ?? [],
@@ -364,8 +390,10 @@ function mergePersistedTargets(
 function normalizePersistedTarget(target: PersistedTarget, includeDailyUsage: boolean): TrackedTarget {
   const type = target.type ?? 'app';
   const deviceMinutes = includeDailyUsage ? target.deviceMinutes ?? 0 : 0;
+  const deviceSourceMinutes = includeDailyUsage ? target.deviceSourceMinutes : undefined;
   const historyMinutes = includeDailyUsage ? target.historyMinutes ?? 0 : 0;
   const remoteMinutesValue = includeDailyUsage ? target.remoteMinutes ?? 0 : 0;
+  const remoteSourceMinutes = includeDailyUsage ? target.remoteSourceMinutes : undefined;
   const minutes = (type === 'website' ? Math.max(deviceMinutes, historyMinutes) : deviceMinutes + historyMinutes)
     + remoteMinutesValue;
 
@@ -379,8 +407,10 @@ function normalizePersistedTarget(target: PersistedTarget, includeDailyUsage: bo
     enabled: typeof target.enabled === 'boolean' ? target.enabled : type === 'app',
     minutes,
     deviceMinutes,
+    deviceSourceMinutes,
     historyMinutes,
     remoteMinutes: remoteMinutesValue,
+    remoteSourceMinutes,
     androidPackageNames: target.androidPackageNames,
     iosBundleIdentifiers: target.iosBundleIdentifiers,
     macosBundleIdentifiers: target.macosBundleIdentifiers,
@@ -410,10 +440,15 @@ function localShareableMinutes(target: TrackedTarget): number {
     : deviceMinutes + historyMinutes;
 }
 
-function withDeviceMinutes(target: TrackedTarget, deviceMinutes: number): TrackedTarget {
+function withDeviceMinutes(
+  target: TrackedTarget,
+  deviceMinutes: number,
+  deviceSourceMinutes?: Partial<UsageSourceMinutes>,
+): TrackedTarget {
   return {
     ...target,
     deviceMinutes,
+    deviceSourceMinutes,
     minutes: totalTargetMinutes(target, { deviceMinutes }),
   };
 }
@@ -426,10 +461,17 @@ function withHistoryMinutes(target: TrackedTarget, historyMinutes: number): Trac
   };
 }
 
-function withRemoteMinutes(target: TrackedTarget, cloudMinutes: number): TrackedTarget {
+function withRemoteMinutes(
+  target: TrackedTarget,
+  cloudMinutes: number,
+  remoteSourceMinutes?: Partial<UsageSourceMinutes>,
+): TrackedTarget {
   return {
     ...target,
     remoteMinutes: cloudMinutes,
+    remoteSourceMinutes: remoteSourceMinutes ?? (cloudMinutes > 0
+      ? { [target.type === 'website' ? 'web' : 'mac']: cloudMinutes }
+      : undefined),
     minutes: totalTargetMinutes(target, { remoteMinutes: cloudMinutes }),
   };
 }
@@ -439,8 +481,11 @@ function withoutDailyUsage(target: TrackedTarget): TrackedTarget {
     ...target,
     minutes: 0,
     deviceMinutes: 0,
+    deviceSourceMinutes: undefined,
     historyMinutes: 0,
     remoteMinutes: 0,
+    remoteSourceMinutes: undefined,
+    sourceMinutes: undefined,
   };
 }
 
@@ -466,6 +511,7 @@ function targetFromScreenTimeUsage(item: ScreenTimeUsage): TrackedTarget {
     enabled: !isWebsite,
     minutes: item.minutes,
     deviceMinutes: item.minutes,
+    deviceSourceMinutes: item.sourceMinutes,
     historyMinutes: 0,
     remoteMinutes: 0,
     androidPackageNames: Platform.OS === 'android' && !isWebsite ? [item.identifier] : undefined,
@@ -484,14 +530,18 @@ function mergeDeviceUsage(targets: TrackedTarget[], usage: ScreenTimeUsage[]): T
     }
 
     const discovered = targetFromScreenTimeUsage(item);
+    const discoveredName = isBundleIdentifierLabel(discovered.name, item.identifier)
+      && !isBundleIdentifierLabel(target.name, item.identifier)
+      ? target.name
+      : discovered.name;
     return withDeviceMinutes({
       ...target,
-      name: discovered.name,
+      name: discoveredName,
       subtitle: discovered.subtitle,
       androidPackageNames: discovered.androidPackageNames ?? target.androidPackageNames,
       iosBundleIdentifiers: discovered.iosBundleIdentifiers ?? target.iosBundleIdentifiers,
       domains: discovered.domains ?? target.domains,
-    }, item.minutes);
+    }, item.minutes, discovered.deviceSourceMinutes);
   });
   const discovered = usage
     .filter((item) => item.minutes > 0 && !existingIds.has(item.targetId))
@@ -570,12 +620,47 @@ function screenTimeAccessMessage(authorization: ScreenTimeAuthorization): string
   return 'Grant Screen Time data access, then return and sync again. To include iPad, Mac, and other Apple devices, enable Screen Time “Share Across Devices” in Settings on those devices.';
 }
 
-function minutesByRemoteTarget(response: RemoteDailyUsageResponse): Map<string, number> {
-  return new Map(response.totals.map((entry) => [entry.targetId, remoteMinutes(entry.durationMs)]));
+function remoteSourceMinutesForEntry(entry: RemoteDailyUsageTotal): UsageSourceMinutes {
+  const totalMinutes = remoteMinutes(entry.durationMs);
+  const result = emptySourceMinutes();
+  const sourceDuration = entry.sources ?? {};
+  result.mac = Math.max(0, Number(sourceDuration.macos ?? 0) / 60_000);
+  result.web = Math.max(0, Number(sourceDuration.chrome ?? 0) / 60_000);
+  result.mobile = Math.max(0, Number(sourceDuration.ios ?? 0) / 60_000);
+
+  const manualMinutes = Math.max(0, Number(sourceDuration.manual ?? 0) / 60_000);
+  if (manualMinutes > 0) {
+    result[entry.targetType === 'website' ? 'web' : 'mac'] += manualMinutes;
+  }
+
+  const classifiedMinutes = sumSourceMinutes(result);
+  if (classifiedMinutes <= 0) {
+    result[entry.targetType === 'website' ? 'web' : 'mac'] = totalMinutes;
+    return result;
+  }
+
+  if (classifiedMinutes < totalMinutes) {
+    result[entry.targetType === 'website' ? 'web' : 'mac'] += totalMinutes - classifiedMinutes;
+  } else if (classifiedMinutes > totalMinutes && totalMinutes > 0) {
+    const scale = totalMinutes / classifiedMinutes;
+    for (const source of allUsageSources) {
+      result[source] *= scale;
+    }
+  }
+
+  return result;
+}
+
+function remoteUsageByTarget(response: RemoteDailyUsageResponse): Map<string, { minutes: number; sources: UsageSourceMinutes }> {
+  return new Map(response.totals.map((entry) => [entry.targetId, {
+    minutes: remoteMinutes(entry.durationMs),
+    sources: remoteSourceMinutesForEntry(entry),
+  }]));
 }
 
 function remoteTargetFromEntry(entry: RemoteDailyUsageTotal): TrackedTarget {
   const cloudMinutes = remoteMinutes(entry.durationMs);
+  const remoteSourceMinutes = remoteSourceMinutesForEntry(entry);
   const isWebsite = entry.targetType === 'website';
   const subtitleParts = [
     entry.domain || entry.bundleIdentifier || 'Cloud sync',
@@ -594,15 +679,19 @@ function remoteTargetFromEntry(entry: RemoteDailyUsageTotal): TrackedTarget {
     deviceMinutes: 0,
     historyMinutes: 0,
     remoteMinutes: cloudMinutes,
+    remoteSourceMinutes,
     macosBundleIdentifiers: entry.bundleIdentifier ? [entry.bundleIdentifier] : undefined,
     domains: entry.domain ? [entry.domain] : undefined,
   };
 }
 
 function mergeRemoteTargets(targets: TrackedTarget[], response: RemoteDailyUsageResponse): TrackedTarget[] {
-  const minutesByTarget = minutesByRemoteTarget(response);
+  const usageByTarget = remoteUsageByTarget(response);
   const existingIds = new Set(targets.map((target) => target.id));
-  const merged = targets.map((target) => withRemoteMinutes(target, minutesByTarget.get(target.id) ?? 0));
+  const merged = targets.map((target) => {
+    const usage = usageByTarget.get(target.id);
+    return withRemoteMinutes(target, usage?.minutes ?? 0, usage?.sources);
+  });
   const remoteOnlyTargets = response.totals
     .filter((entry) => !existingIds.has(entry.targetId) && remoteMinutes(entry.durationMs) > 0)
     .map((entry) => remoteTargetFromEntry(entry));
@@ -726,17 +815,27 @@ function isUnknownRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function iCloudSourceForEntry(entry: TimeMdCloudSyncUsageEntry): UsageSource {
+  const streamType = entry.streamType.toLowerCase();
+  if (Boolean(entry.url) || streamType.includes('web')) {
+    return 'web';
+  }
+  return entry.sourcePlatform.toLowerCase().includes('mac') ? 'mac' : 'mobile';
+}
+
 function iCloudMinutesByTarget(
   envelopes: ICloudSnapshotEnvelope[],
   targets: TrackedTarget[],
   localDeviceId: string,
 ): {
   minutesByTarget: Map<string, number>;
+  sourceMinutesByTarget: Map<string, UsageSourceMinutes>;
   remoteTargets: TrackedTarget[];
   pulledSnapshots: number;
   pulledMinutes: number;
 } {
   const secondsByTarget = new Map<string, number>();
+  const secondsBySourceAndTarget = new Map<string, UsageSourceMinutes>();
   const remoteTargetsById = new Map<string, TrackedTarget>();
   let pulledSnapshots = 0;
 
@@ -751,7 +850,11 @@ function iCloudMinutesByTarget(
       const matchedTargetId = targetIdForICloudEntry(entry, targets);
       const targetId = matchedTargetId ?? iCloudTargetIdForEntry(entry);
       const seconds = Math.max(0, Number(entry.durationSeconds) || 0);
+      const source = iCloudSourceForEntry(entry);
       secondsByTarget.set(targetId, (secondsByTarget.get(targetId) ?? 0) + seconds);
+      const sourceSeconds = secondsBySourceAndTarget.get(targetId) ?? emptySourceMinutes();
+      sourceSeconds[source] += seconds;
+      secondsBySourceAndTarget.set(targetId, sourceSeconds);
 
       if (!matchedTargetId && !remoteTargetsById.has(targetId)) {
         remoteTargetsById.set(targetId, iCloudTargetFromEntry(entry, targetId));
@@ -762,13 +865,35 @@ function iCloudMinutesByTarget(
   const minutesByTarget = new Map(
     [...secondsByTarget].map(([targetId, seconds]) => [targetId, Math.max(0, Math.round(seconds / 60))]),
   );
+  const sourceMinutesByTarget = new Map(
+    [...secondsBySourceAndTarget].map(([targetId, sourceSeconds]) => {
+      const rawMinutes = {
+        mac: Math.max(0, sourceSeconds.mac / 60),
+        web: Math.max(0, sourceSeconds.web / 60),
+        mobile: Math.max(0, sourceSeconds.mobile / 60),
+      };
+      const classifiedMinutes = sumSourceMinutes(rawMinutes);
+      const totalMinutes = minutesByTarget.get(targetId) ?? 0;
+      const scale = classifiedMinutes > 0 ? totalMinutes / classifiedMinutes : 0;
+      return [targetId, {
+        mac: rawMinutes.mac * scale,
+        web: rawMinutes.web * scale,
+        mobile: rawMinutes.mobile * scale,
+      }];
+    }),
+  );
   const remoteTargets = [...remoteTargetsById.values()].map((target) => {
     const minutes = minutesByTarget.get(target.id) ?? 0;
-    return { ...target, minutes, remoteMinutes: minutes };
+    return {
+      ...target,
+      minutes,
+      remoteMinutes: minutes,
+      remoteSourceMinutes: sourceMinutesByTarget.get(target.id),
+    };
   });
   const pulledMinutes = [...minutesByTarget.values()].reduce((total, minutes) => total + minutes, 0);
 
-  return { minutesByTarget, remoteTargets, pulledSnapshots, pulledMinutes };
+  return { minutesByTarget, sourceMinutesByTarget, remoteTargets, pulledSnapshots, pulledMinutes };
 }
 
 function iCloudTargetIdForEntry(entry: TimeMdCloudSyncUsageEntry): string {
@@ -787,7 +912,9 @@ function iCloudTargetFromEntry(entry: TimeMdCloudSyncUsageEntry, targetId: strin
   return {
     id: targetId,
     type: isWebsite ? 'website' : 'app',
-    name: domain || entry.title || entry.appName || 'Unknown app',
+    name: domain || (isWebsite
+      ? entry.title || entry.appName || 'Unknown website'
+      : friendlyAppNameFromBundleIdentifier(entry.appName || 'Unknown app')),
     subtitle: `${entry.appName ? `${entry.appName} · ` : ''}${source} via iCloud`,
     icon: isWebsite ? 'www' : '⌘',
     accent: isWebsite ? colors.teal700 : colors.gray1000,
@@ -806,7 +933,11 @@ function mergeICloudTargets(
   result: ReturnType<typeof iCloudMinutesByTarget>,
 ): TrackedTarget[] {
   const existingIds = new Set(targets.map((target) => target.id));
-  const merged = targets.map((target) => withRemoteMinutes(target, result.minutesByTarget.get(target.id) ?? 0));
+  const merged = targets.map((target) => withRemoteMinutes(
+    target,
+    result.minutesByTarget.get(target.id) ?? 0,
+    result.sourceMinutesByTarget.get(target.id),
+  ));
   const newRemoteTargets = result.remoteTargets.filter((target) => !existingIds.has(target.id));
   return [...merged, ...newRemoteTargets].sort(compareTargets);
 }
@@ -861,6 +992,7 @@ function targetIdForICloudEntry(entry: TimeMdCloudSyncUsageEntry, targets: Track
 
 export default function App() {
   const provider = useMemo(() => getScreenTimeProvider(), []);
+  const [activeTab, setActiveTab] = useState<AppTab>('overview');
   const [targets, setTargets] = useState<TrackedTarget[]>([]);
   const [hourlyValue, setHourlyValue] = useState('300');
   const [currency, setCurrency] = useState<CurrencyCode>('INR');
@@ -872,6 +1004,10 @@ export default function App() {
   const [syncToken, setSyncToken] = useState('');
   const [cloudSyncSummary, setCloudSyncSummary] = useState<RemoteDailyUsageResponse | null>(null);
   const [dailyTotals, setDailyTotals] = useState<Record<string, number>>({});
+  const [usageArchive, setUsageArchive] = useState<UsageArchive>({});
+  const [usageRange, setUsageRange] = useState<UsageRange>('day');
+  const [usageSources, setUsageSources] = useState<Set<UsageSource>>(() => new Set(allUsageSources));
+  const [observedSources, setObservedSources] = useState<Set<UsageSource>>(() => new Set());
   const [hourlyMinutes, setHourlyMinutes] = useState<number[]>(() => Array.from({ length: 24 }, () => 0));
   const [hydrated, setHydrated] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -883,22 +1019,47 @@ export default function App() {
   const [exportingScreenTime, setExportingScreenTime] = useState(false);
   const [screenTimeExportSummary, setScreenTimeExportSummary] = useState<ScreenTimeExportSummary | null>(null);
   const targetsRef = useRef(targets);
+  const didResolveStoredAppNamesRef = useRef(false);
   const activeLocalDayRef = useRef(localDateKey(new Date()));
 
   const rate = parsePositiveNumber(hourlyValue, 0);
   const limitMinutes = Math.round(parsePositiveNumber(dailyLimitHours, 0) * 60);
   const totalMinutes = sumMinutes(targets);
   const totalCost = calculateCost(totalMinutes, rate);
-  const projectionMinutes = dailyProjection(totalMinutes);
+  const currentSnapshot = useMemo(
+    () => createDailyUsageSnapshot(localDateKey(new Date()), targets, hourlyMinutes, observedSources),
+    [hourlyMinutes, observedSources, targets],
+  );
+  const effectiveUsageArchive = useMemo(
+    () => withUsageSnapshot(usageArchive, currentSnapshot),
+    [currentSnapshot, usageArchive],
+  );
+  const filteredUsage = useMemo(
+    () => aggregateFilteredUsage({
+      archive: effectiveUsageArchive,
+      currentTargets: targets,
+      legacyDailyTotals: dailyTotals,
+      range: usageRange,
+      selectedSources: usageSources,
+    }),
+    [dailyTotals, effectiveUsageArchive, targets, usageRange, usageSources],
+  );
+  const filteredTotalMinutes = filteredUsage.totalMinutes;
+  const filteredTotalCost = calculateCost(filteredTotalMinutes, rate);
+  const allSourcesSelected = allUsageSources.every((source) => usageSources.has(source));
+  const revealsObservedWebsites = !allSourcesSelected && usageSources.has('web');
+  const projectionMinutes = dailyProjection(filteredTotalMinutes);
   const projectionCost = calculateCost(projectionMinutes, rate);
-  const weeklySeries = recentDailySeries(dailyTotals);
-  const maxTargetMinutes = Math.max(1, ...targets.map((target) => target.minutes));
-  const progress = limitMinutes > 0 ? Math.min(totalMinutes / limitMinutes, 1) : 0;
-  const overLimit = limitMinutes > 0 && totalMinutes > limitMinutes;
+  const attributedTargets = filteredUsage.targets.filter((target) => target.id !== '__legacy-unattributed-history');
+  const maxTargetMinutes = Math.max(1, ...attributedTargets.map((target) => target.minutes));
+  const progress = limitMinutes > 0 ? Math.min(filteredTotalMinutes / limitMinutes, 1) : 0;
+  const overLimit = limitMinutes > 0 && filteredTotalMinutes > limitMinutes;
   const digest = parseDigestTime(digestTime);
-  const apps = targets.filter((target) => target.type === 'app' && target.minutes > 0);
-  const websites = targets.filter((target) => target.type === 'website' && target.minutes > 0);
-  const activeTargetCount = targets.filter((target) => target.enabled && target.minutes > 0).length;
+  const apps = attributedTargets.filter((target) => target.type === 'app' && target.minutes > 0);
+  const websites = attributedTargets.filter((target) => target.type === 'website' && target.minutes > 0);
+  const activeTargetCount = attributedTargets.filter(
+    (target) => (target.includedInFilteredTotal ?? target.enabled) && target.minutes > 0,
+  ).length;
   const cloudConfigured = hasSyncConfig(syncApiUrl, syncToken);
   const iCloudSupported = isICloudSyncAvailable();
   const cloudMinutes = cloudSyncSummary ? remoteMinutes(cloudSyncSummary.totals.reduce((total, entry) => total + entry.durationMs, 0)) : 0;
@@ -961,8 +1122,32 @@ export default function App() {
               .filter(([, minutes]) => typeof minutes === 'number' && Number.isFinite(minutes) && minutes >= 0),
           ));
         }
+        const sanitizedArchive = sanitizeUsageArchive(parsed.usageArchive);
+        setUsageArchive(sanitizedArchive);
+        const observedToday = sanitizedArchive[localDateKey(new Date())]?.observedSources ?? [];
+        setObservedSources(new Set(observedToday));
+        if (parsed.usageRange && ['day', 'week', 'month', 'year'].includes(parsed.usageRange)) {
+          setUsageRange(parsed.usageRange);
+        }
+        if (Array.isArray(parsed.usageSources)) {
+          const validSources = parsed.usageSources.filter(
+            (source): source is UsageSource => allUsageSources.includes(source),
+          );
+          if (validSources.length > 0) {
+            setUsageSources(new Set(validSources));
+          }
+        }
         const isCurrentDay = Boolean(stored) && parsed.localDay === localDateKey(new Date());
-        setTargets(mergePersistedTargets(parsed.targets, isCurrentDay));
+        const hydratedTargets = mergePersistedTargets(parsed.targets, isCurrentDay);
+        setTargets(hydratedTargets);
+        if (isCurrentDay && observedToday.length === 0) {
+          const inferredSources = allUsageSources.filter((source) =>
+            hydratedTargets.some((target) => sourceMinutesForTarget(target)[source] > 0),
+          );
+          if (inferredSources.length > 0) {
+            setObservedSources(new Set(inferredSources));
+          }
+        }
       } catch (error) {
         console.warn('Failed to hydrate time.md settings', error);
       } finally {
@@ -995,6 +1180,9 @@ export default function App() {
       iCloudSyncEnabled,
       localDay: localDateKey(new Date()),
       dailyTotals,
+      usageArchive,
+      usageRange,
+      usageSources: allUsageSources.filter((source) => usageSources.has(source)),
       targets: targets.map((target) => ({
         id: target.id,
         type: target.type,
@@ -1005,8 +1193,10 @@ export default function App() {
         enabled: target.enabled,
         minutes: target.minutes,
         deviceMinutes: target.deviceMinutes,
+        deviceSourceMinutes: target.deviceSourceMinutes,
         historyMinutes: target.historyMinutes,
         remoteMinutes: target.remoteMinutes,
+        remoteSourceMinutes: target.remoteSourceMinutes,
         androidPackageNames: target.androidPackageNames,
         iosBundleIdentifiers: target.iosBundleIdentifiers,
         macosBundleIdentifiers: target.macosBundleIdentifiers,
@@ -1017,11 +1207,53 @@ export default function App() {
     AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)).catch((error) => {
       console.warn('Failed to persist time.md settings', error);
     });
-  }, [currency, dailyLimitHours, dailyTotals, digestTime, hourlyValue, hydrated, iCloudSyncEnabled, syncApiUrl, syncToken, targets]);
+  }, [currency, dailyLimitHours, dailyTotals, digestTime, hourlyValue, hydrated, iCloudSyncEnabled, syncApiUrl, syncToken, targets, usageArchive, usageRange, usageSources]);
 
   useEffect(() => {
     targetsRef.current = targets;
   }, [targets]);
+
+  useEffect(() => {
+    if (!hydrated || Platform.OS !== 'ios' || didResolveStoredAppNamesRef.current) {
+      return;
+    }
+    didResolveStoredAppNamesRef.current = true;
+    let cancelled = false;
+    const bundleIdentifiers = targetsRef.current.flatMap((target) => [
+      ...(target.iosBundleIdentifiers ?? []),
+      ...(target.macosBundleIdentifiers ?? []),
+    ]);
+
+    resolveIOSAppNames(bundleIdentifiers).then((resolvedNames) => {
+      if (cancelled || resolvedNames.size === 0) {
+        return;
+      }
+      setTargets((currentTargets) => currentTargets.map((target) => {
+        const matchingIdentifier = [
+          ...(target.iosBundleIdentifiers ?? []),
+          ...(target.macosBundleIdentifiers ?? []),
+        ].find((identifier) => isBundleIdentifierLabel(target.name, identifier));
+        if (!matchingIdentifier) {
+          return target;
+        }
+        const resolvedName = resolvedNames.get(matchingIdentifier.trim().toLowerCase());
+        return resolvedName ? { ...target, name: resolvedName } : target;
+      }));
+    }).catch((error) => {
+      console.warn('Failed to resolve stored iOS app names', error);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
+    setUsageArchive((current) => withUsageSnapshot(current, currentSnapshot));
+  }, [currentSnapshot, hydrated]);
 
   useEffect(() => {
     if (!hydrated) {
@@ -1065,13 +1297,16 @@ export default function App() {
           detailedUsagePromise,
         ]);
         if (!cancelled && isCurrentLocalDay(date)) {
+          markUsageSourcesObserved(
+            provider.kind === 'mock' ? ['mobile', 'web'] : Platform.OS === 'ios' ? allUsageSources : ['mobile'],
+          );
           const localDay = localDateKey(date);
           const dayChanged = activeLocalDayRef.current !== localDay;
           activeLocalDayRef.current = localDay;
           setTargets((currentTargets) =>
             mergeDeviceUsage(dayChanged ? currentTargets.map(withoutDailyUsage) : currentTargets, usage),
           );
-          setHourlyMinutes(hourlyMinutesFromDetailedUsage(detailedUsage, date));
+          setHourlyMinutes(hourlyMinutesFromDetailedUsage(detailedUsage, date, targetsRef.current));
         }
       } catch (error) {
         if (!cancelled) {
@@ -1118,6 +1353,7 @@ export default function App() {
           return;
         }
 
+        markUsageSourcesObserved(allUsageSources);
         setCloudSyncSummary(remoteUsage);
         setTargets((currentTargets) => mergeRemoteTargets(currentTargets, remoteUsage));
       } catch (error) {
@@ -1172,6 +1408,7 @@ export default function App() {
         }
 
         const result = iCloudMinutesByTarget(envelopes, currentTargets, localDeviceId);
+        markUsageSourcesObserved(allUsageSources);
         if (result.pulledSnapshots > 0) {
           setTargets((existingTargets) => mergeICloudTargets(existingTargets, result));
         }
@@ -1254,7 +1491,13 @@ export default function App() {
         return;
       }
 
-      setHourlyMinutes(hourlyMinutesFromDetailedUsage(detailedUsage, date));
+      markUsageSourcesObserved(
+        provider.kind === 'mock' ? ['mobile', 'web'] : Platform.OS === 'ios' ? allUsageSources : ['mobile'],
+      );
+      if (remoteUsage) {
+        markUsageSourcesObserved(allUsageSources);
+      }
+      setHourlyMinutes(hourlyMinutesFromDetailedUsage(detailedUsage, date, targetsRef.current));
       const localDay = localDateKey(date);
       const dayChanged = activeLocalDayRef.current !== localDay;
       activeLocalDayRef.current = localDay;
@@ -1294,6 +1537,34 @@ export default function App() {
     }
   }
 
+  function markUsageSourcesObserved(sources: UsageSource[]) {
+    setObservedSources((current) => new Set([...current, ...sources]));
+  }
+
+  function selectAllUsageSources() {
+    setUsageSources(new Set(allUsageSources));
+  }
+
+  function toggleUsageSource(source: UsageSource) {
+    setUsageSources((current) => {
+      const allSelected = allUsageSources.every((candidate) => current.has(candidate));
+      if (allSelected) {
+        return new Set([source]);
+      }
+
+      const next = new Set(current);
+      if (next.has(source)) {
+        if (next.size === 1) {
+          return new Set(allUsageSources);
+        }
+        next.delete(source);
+      } else {
+        next.add(source);
+      }
+      return next;
+    });
+  }
+
   function toggleTarget(targetId: string, enabled: boolean) {
     setTargets((currentTargets) =>
       currentTargets.map((target) => (target.id === targetId ? { ...target, enabled } : target)),
@@ -1310,6 +1581,7 @@ export default function App() {
         return;
       }
 
+      markUsageSourcesObserved(['web']);
       setHistoryImportSummary(picked.result.summary);
       setTargets((currentTargets) => mergeBrowserHistory(currentTargets, picked.result.estimates));
 
@@ -1356,6 +1628,7 @@ export default function App() {
       if (!isCurrentLocalDay(date)) {
         return;
       }
+      markUsageSourcesObserved(allUsageSources);
       setCloudSyncSummary(remoteUsage);
       setTargets((currentTargets) => mergeRemoteTargets(currentTargets, remoteUsage));
       const syncedMinutes = remoteMinutes(remoteUsage.totals.reduce((total, entry) => total + entry.durationMs, 0));
@@ -1434,6 +1707,7 @@ export default function App() {
         return;
       }
       const result = iCloudMinutesByTarget(envelopes, currentTargets, localDeviceId);
+      markUsageSourcesObserved(allUsageSources);
       setTargets((currentTargets) => mergeICloudTargets(currentTargets, result));
       setICloudSyncSummary({
         status: iCloudSyncSummary?.status ?? 'notChecked',
@@ -1571,7 +1845,13 @@ export default function App() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="dark-content" />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboardView}>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          key={activeTab}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          style={styles.scrollView}
+        >
           <View style={styles.header}>
             <View style={styles.brandRow}>
               <Image source={require('./assets/icon.png')} style={styles.brandMark} accessibilityLabel="time.md app icon" />
@@ -1590,13 +1870,23 @@ export default function App() {
             </Button>
           </View>
 
+          {activeTab === 'overview' ? (
+            <>
+          <DashboardFilters
+            range={usageRange}
+            selectedSources={usageSources}
+            onRangeChange={setUsageRange}
+            onSelectAllSources={selectAllUsageSources}
+            onToggleSource={toggleUsageSource}
+          />
+
           <Card style={styles.heroCard}>
             <View style={styles.heroTopRow}>
               <View style={styles.heroCopy}>
-                <Text style={styles.eyebrow}>Today’s Attention Cost</Text>
-                <Text style={styles.heroAmount}>{formatCurrency(totalCost, currency)}</Text>
+                <Text style={styles.eyebrow}>{filteredUsage.periodLabel} · {filteredUsage.sourceLabel}</Text>
+                <Text style={styles.heroAmount}>{formatCurrency(filteredTotalCost, currency)}</Text>
                 <Text style={styles.heroDescription}>
-                  {formatDuration(totalMinutes)} across {activeTargetCount} included apps and websites at {currencySymbols[currency]}
+                  {formatDuration(filteredTotalMinutes)} across {activeTargetCount} {revealsObservedWebsites ? 'observed' : 'included'} apps and websites at {currencySymbols[currency]}
                   {rate.toLocaleString()}/hour
                 </Text>
               </View>
@@ -1611,25 +1901,51 @@ export default function App() {
               </View>
             </View>
 
-            <View style={styles.progressBlock}>
-              <View style={styles.progressLabels}>
-                <Text style={styles.progressLabel}>Daily Budget</Text>
-                <Text style={[styles.progressValue, overLimit ? styles.dangerText : null]}>
-                  {limitMinutes > 0
-                    ? overLimit
-                      ? `${formatDuration(totalMinutes - limitMinutes)} over`
-                      : `${formatDuration(limitMinutes - totalMinutes)} left`
-                    : 'No limit set'}
-                </Text>
+            {usageRange === 'day' ? (
+              <View style={styles.progressBlock}>
+                <View style={styles.progressLabels}>
+                  <Text style={styles.progressLabel}>Daily Budget</Text>
+                  <Text style={[styles.progressValue, overLimit ? styles.dangerText : null]}>
+                    {limitMinutes > 0
+                      ? overLimit
+                        ? `${formatDuration(filteredTotalMinutes - limitMinutes)} over`
+                        : `${formatDuration(limitMinutes - filteredTotalMinutes)} left`
+                      : 'No limit set'}
+                  </Text>
+                </View>
+                <View style={styles.progressTrack}>
+                  <View style={[styles.progressFill, { width: `${progress * 100}%` }, overLimit ? styles.progressFillDanger : null]} />
+                </View>
               </View>
-              <View style={styles.progressTrack}>
-                <View style={[styles.progressFill, { width: `${progress * 100}%` }, overLimit ? styles.progressFillDanger : null]} />
+            ) : (
+              <View style={styles.progressBlock}>
+                <View style={styles.progressLabels}>
+                  <Text style={styles.progressLabel}>Data Coverage</Text>
+                  <Text style={styles.progressValue}>{filteredUsage.coveredDays} of {filteredUsage.expectedDays} days</Text>
+                </View>
+                <View style={styles.progressTrack}>
+                  <View
+                    style={[
+                      styles.progressFill,
+                      styles.progressFillCoverage,
+                      { width: `${(filteredUsage.coveredDays / filteredUsage.expectedDays) * 100}%` },
+                    ]}
+                  />
+                </View>
               </View>
-            </View>
+            )}
 
             <View style={styles.statGrid}>
-              <Stat label="Projected Today" value={formatCurrency(projectionCost, currency)} detail={formatDuration(projectionMinutes)} />
-              <Stat label="Notification" value={digest.label} detail="Daily digest" />
+              {usageRange === 'day' ? (
+                <Stat label="Projected Today" value={formatCurrency(projectionCost, currency)} detail={formatDuration(projectionMinutes)} />
+              ) : (
+                <Stat label="Daily Average" value={formatCurrency(calculateCost(filteredUsage.averageDailyMinutes, rate), currency)} detail={formatDuration(filteredUsage.averageDailyMinutes)} />
+              )}
+              <Stat
+                label={usageRange === 'day' ? 'Notification' : 'Range'}
+                value={usageRange === 'day' ? digest.label : `${filteredUsage.coveredDays}/${filteredUsage.expectedDays}`}
+                detail={usageRange === 'day' ? 'Daily digest' : `${filteredUsage.rangeStartLabel}–${filteredUsage.rangeEndLabel}`}
+              />
               <Stat label="Tracked" value={`${activeTargetCount}`} detail="Apps + sites" />
             </View>
 
@@ -1641,27 +1957,42 @@ export default function App() {
           <Card>
             <SectionHeader
               eyebrow="Visual Overview"
-              title="Today at a Glance"
-              description="The trend, distribution, ranking, and activity-map views from time.md for Mac, adapted for a quick mobile read."
+              title={`${filteredUsage.periodLabel} at a Glance`}
+              description={`${filteredUsage.sourceLabel} across the selected range. Historical views fill in as each day is synced on this device.`}
             />
             <UsageVisualizations
               currency={currency}
-              hourlyMinutes={hourlyMinutes}
+              hourlyMinutes={filteredUsage.hourlyMinutes}
               hourlyValue={rate}
-              points={weeklySeries}
-              targets={targets}
+              periodLabel={filteredUsage.periodLabel}
+              points={filteredUsage.trendPoints}
+              targets={filteredUsage.targets}
+              totalMinutes={filteredTotalMinutes}
+              usesHourlyTrend={filteredUsage.usesHourlyTrend}
             />
           </Card>
+            </>
+          ) : null}
+
+          {activeTab === 'activity' ? (
+            <>
+              <DashboardFilters
+                range={usageRange}
+                selectedSources={usageSources}
+                onRangeChange={setUsageRange}
+                onSelectAllSources={selectAllUsageSources}
+                onToggleSource={toggleUsageSource}
+              />
 
           <Card>
             <SectionHeader
               eyebrow="Applications"
-              title="App Screen Time"
-              description="Every app reported by your device appears automatically. Toggle an app to include or exclude it from totals and the daily digest."
+              title="App Usage"
+              description={`${filteredUsage.periodLabel} · ${filteredUsage.sourceLabel}. Toggle an app to include or exclude it from dashboard totals and the daily digest.`}
             />
             <View style={styles.targetList}>
               {apps.length === 0 ? (
-                <Text style={styles.historyImportText}>Sync Screen Time to discover the apps used today.</Text>
+                <Text style={styles.historyImportText}>No app activity matches the selected range and sources.</Text>
               ) : null}
               {apps.map((target) => (
                 <TargetRow
@@ -1680,11 +2011,11 @@ export default function App() {
             <SectionHeader
               eyebrow="Websites"
               title="Website Activity"
-              description="Domains are discovered from Screen Time and browser-history imports. They start excluded from the overall total to avoid double-counting browser app time."
+              description={`${filteredUsage.periodLabel} · ${filteredUsage.sourceLabel}. Browser-app duration drives the Web total. Detected domains appear as a breakdown and are only counted as a fallback when no browser duration is available.`}
             />
             <View style={styles.targetList}>
               {websites.length === 0 ? (
-                <Text style={styles.historyImportText}>Website activity will appear here when your device or an imported history file reports it.</Text>
+                <Text style={styles.historyImportText}>No website activity matches the selected range and sources.</Text>
               ) : null}
               {websites.map((target) => (
                 <TargetRow
@@ -1721,7 +2052,11 @@ export default function App() {
               </View>
             ) : null}
           </Card>
+            </>
+          ) : null}
 
+          {activeTab === 'data' ? (
+            <>
           <Card>
             <SectionHeader
               eyebrow="iCloud Sync"
@@ -1786,7 +2121,11 @@ export default function App() {
               </View>
             ) : null}
           </Card>
+            </>
+          ) : null}
 
+          {activeTab === 'settings' ? (
+            <>
           <Card>
             <SectionHeader
               eyebrow="Settings"
@@ -1849,6 +2188,8 @@ export default function App() {
               <ConnectorRow platform="Websites" detail="iOS DeviceActivity can return web-domain activity; Android and older iOS builds can use explicit browser-history import or Chrome extension sync" />
             </View>
           </Card>
+            </>
+          ) : null}
 
           {!hydrated ? (
             <View style={styles.loadingOverlay}>
@@ -1857,6 +2198,7 @@ export default function App() {
             </View>
           ) : null}
         </ScrollView>
+        <BottomTabBar activeTab={activeTab} onTabChange={setActiveTab} />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -1919,17 +2261,21 @@ type TargetRowProps = {
 };
 
 function TargetRow({ target, hourlyValue, currency, maxMinutes, onToggle }: TargetRowProps) {
-  const cost = calculateCost(target.enabled ? target.minutes : 0, hourlyValue);
+  const includedInView = target.includedInFilteredTotal ?? target.enabled;
+  const cost = calculateCost(includedInView ? target.minutes : 0, hourlyValue);
   const width = `${Math.max(5, (target.minutes / maxMinutes) * 100)}%` as `${number}%`;
-  const sourceBadges = [
-    target.historyMinutes ? `${formatDuration(target.historyMinutes)} web history` : null,
-    target.remoteMinutes ? `${formatDuration(target.remoteMinutes)} cloud` : null,
-  ].filter(Boolean);
+  const sourceMinutes = sourceMinutesForTarget(target);
+  const sourceBadges = allUsageSources
+    .filter((source) => sourceMinutes[source] > 0)
+    .map((source) => `${formatDuration(sourceMinutes[source])} ${source === 'mac' ? 'Mac' : source === 'web' ? 'Web' : 'Mobile'}`);
   const sourceDetail = sourceBadges.length > 0 ? `${target.subtitle} · ${sourceBadges.join(' · ')}` : target.subtitle;
+  const inclusionDetail = includedInView && !target.enabled
+    ? `${sourceDetail} · observed here, excluded from All Sources`
+    : sourceDetail;
 
   return (
-    <View style={[styles.targetRow, !target.enabled ? styles.targetRowDisabled : null]}>
-      <View style={[styles.targetIcon, { backgroundColor: target.enabled ? target.accent : colors.gray300 }]}>
+    <View style={[styles.targetRow, !includedInView ? styles.targetRowDisabled : null]}>
+      <View style={[styles.targetIcon, { backgroundColor: includedInView ? target.accent : colors.gray300 }]}>
         <Text style={styles.targetIconText}>{target.icon}</Text>
       </View>
       <View style={styles.targetMiddle}>
@@ -1937,9 +2283,9 @@ function TargetRow({ target, hourlyValue, currency, maxMinutes, onToggle }: Targ
           <Text style={styles.targetName}>{target.name}</Text>
           <Text style={styles.targetDuration}>{formatDuration(target.minutes)}</Text>
         </View>
-        <Text style={styles.targetSubtitle}>{sourceDetail}</Text>
+        <Text style={styles.targetSubtitle}>{inclusionDetail}</Text>
         <View style={styles.targetBarTrack}>
-          <View style={[styles.targetBarFill, { width, backgroundColor: target.accent, opacity: target.enabled ? 1 : 0.35 }]} />
+          <View style={[styles.targetBarFill, { width, backgroundColor: target.accent, opacity: includedInView ? 1 : 0.35 }]} />
         </View>
       </View>
       <View style={styles.targetRight}>
@@ -1971,6 +2317,10 @@ const styles = StyleSheet.create({
   },
   keyboardView: {
     flex: 1,
+  },
+  scrollView: {
+    flex: 1,
+    backgroundColor: colors.background200,
   },
   content: {
     padding: spacing[4],
@@ -2104,6 +2454,9 @@ const styles = StyleSheet.create({
   },
   progressFillDanger: {
     backgroundColor: colors.red700,
+  },
+  progressFillCoverage: {
+    backgroundColor: colors.blue700,
   },
   statGrid: {
     flexDirection: 'row',

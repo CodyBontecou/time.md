@@ -1,4 +1,4 @@
-import type { TrackedTarget } from '../../types';
+import type { TrackedTarget, UsageSourceMinutes } from '../../types';
 
 export type ScreenTimeAuthorization = 'authorized' | 'authorizedLimited' | 'denied' | 'notDetermined' | 'unavailable';
 
@@ -12,6 +12,7 @@ export type ScreenTimeUsage = {
   minutes: number;
   source: 'device' | 'website' | 'manual' | 'mock';
   rawMilliseconds?: number;
+  sourceMinutes?: Partial<UsageSourceMinutes>;
 };
 
 export type ScreenTimeDetailedUsage = {

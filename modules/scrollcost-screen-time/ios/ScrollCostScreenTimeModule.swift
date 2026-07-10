@@ -162,6 +162,7 @@ public class ScrollCostScreenTimeModule: Module {
     }
 
     var durationByBundleIdentifier: [String: TimeInterval] = [:]
+    var durationBySourceByBundleIdentifier: [String: [String: TimeInterval]] = [:]
     var identifierByBundleIdentifier: [String: String] = [:]
     var displayNameByBundleIdentifier: [String: String] = [:]
     var durationByDomain: [String: TimeInterval] = [:]
@@ -170,6 +171,7 @@ public class ScrollCostScreenTimeModule: Module {
     )
 
     for try await data in DeviceActivityData.activityData(filteredBy: filter, using: .live) {
+      let source = self.deviceModelString(data.device.model) == "Mac" ? "mac" : "mobile"
       for await segment in data.activitySegments {
         for await category in segment.categories {
           for await application in category.applications {
@@ -180,6 +182,9 @@ public class ScrollCostScreenTimeModule: Module {
 
             let normalizedBundleIdentifier = bundleIdentifier.lowercased()
             durationByBundleIdentifier[normalizedBundleIdentifier, default: 0] += application.totalActivityDuration
+            var sourceDurations = durationBySourceByBundleIdentifier[normalizedBundleIdentifier] ?? [:]
+            sourceDurations[source, default: 0] += application.totalActivityDuration
+            durationBySourceByBundleIdentifier[normalizedBundleIdentifier] = sourceDurations
             if identifierByBundleIdentifier[normalizedBundleIdentifier] == nil {
               identifierByBundleIdentifier[normalizedBundleIdentifier] = bundleIdentifier
             }
@@ -206,6 +211,8 @@ public class ScrollCostScreenTimeModule: Module {
       let identifier = identifierByBundleIdentifier[normalizedBundleIdentifier] ?? normalizedBundleIdentifier
       let displayName = displayNameByBundleIdentifier[normalizedBundleIdentifier] ?? identifier
       let rawMilliseconds = durationSeconds * 1000.0
+      let sourceMinutes = (durationBySourceByBundleIdentifier[normalizedBundleIdentifier] ?? [:])
+        .mapValues { duration in duration / 60.0 }
       summaries.append([
         "targetId": "app:ios:\(normalizedBundleIdentifier)",
         "identifier": identifier,
@@ -214,7 +221,8 @@ public class ScrollCostScreenTimeModule: Module {
         "displayName": displayName,
         "minutes": Int((rawMilliseconds / 60000.0).rounded()),
         "source": "device",
-        "rawMilliseconds": rawMilliseconds
+        "rawMilliseconds": rawMilliseconds,
+        "sourceMinutes": sourceMinutes
       ])
     }
 
@@ -229,7 +237,8 @@ public class ScrollCostScreenTimeModule: Module {
         "displayName": domain,
         "minutes": Int((rawMilliseconds / 60000.0).rounded()),
         "source": "website",
-        "rawMilliseconds": rawMilliseconds
+        "rawMilliseconds": rawMilliseconds,
+        "sourceMinutes": ["web": durationSeconds / 60.0]
       ])
     }
 

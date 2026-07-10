@@ -65,6 +65,9 @@ export const mockScreenTimeProvider: ScreenTimeProvider = {
     return demoUsage.map(({ baseMinutes, ...item }) => ({
       ...item,
       minutes: Math.max(0, baseMinutes + seededOffset(item.targetId, day)),
+      sourceMinutes: item.type === 'website'
+        ? { web: Math.max(0, baseMinutes + seededOffset(item.targetId, day)) }
+        : { mobile: Math.max(0, baseMinutes + seededOffset(item.targetId, day)) },
     }));
   },
 

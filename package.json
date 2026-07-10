@@ -9,6 +9,7 @@
     "android": "expo run:android",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test 'src/**/*.test.ts'",
     "cf:typecheck": "tsc cloudflare/src/index.ts --noEmit --target es2022 --module esnext --moduleResolution node --lib es2022,dom --strict --skipLibCheck",
     "cf:dev": "npx --yes wrangler dev --config cloudflare/wrangler.toml",
     "cf:deploy": "npx --yes wrangler deploy --config cloudflare/wrangler.toml",
@@ -31,6 +32,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.0.10",
+    "tsx": "^4.23.0",
     "typescript": "~5.8.3"
   }
 }

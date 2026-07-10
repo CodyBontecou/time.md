@@ -9,8 +9,11 @@ type UsageVisualizationsProps = {
   currency: CurrencyCode;
   hourlyMinutes: number[];
   hourlyValue: number;
+  periodLabel: string;
   points: UsagePoint[];
   targets: TrackedTarget[];
+  totalMinutes: number;
+  usesHourlyTrend: boolean;
 };
 
 type DistributionItem = {
@@ -77,7 +80,14 @@ function MetricCard({ accent, label, value, detail }: { accent: string; label: s
   );
 }
 
-function TrendChart({ currency, hourlyValue, points }: Pick<UsageVisualizationsProps, 'currency' | 'hourlyValue' | 'points'>) {
+function TrendChart({
+  currency,
+  hourlyValue,
+  periodLabel,
+  points,
+  totalMinutes,
+  usesHourlyTrend,
+}: Pick<UsageVisualizationsProps, 'currency' | 'hourlyValue' | 'periodLabel' | 'points' | 'totalMinutes' | 'usesHourlyTrend'>) {
   const normalizedPoints = points.length > 0 ? points : [{ label: 'Today', minutes: 0 }];
   const maxMinutes = Math.max(1, ...normalizedPoints.map((point) => point.minutes));
   const drawableWidth = TREND_WIDTH - TREND_LEFT - TREND_RIGHT;
@@ -95,21 +105,24 @@ function TrendChart({ currency, hourlyValue, points }: Pick<UsageVisualizationsP
   const areaPath = pointCoordinates.length > 0
     ? `${linePath} L ${pointCoordinates[pointCoordinates.length - 1].x.toFixed(2)} ${TREND_BOTTOM} L ${pointCoordinates[0].x.toFixed(2)} ${TREND_BOTTOM} Z`
     : '';
-  const currentPoint = normalizedPoints[normalizedPoints.length - 1];
   const peakPoint = normalizedPoints.reduce((peak, point) => point.minutes > peak.minutes ? point : peak, normalizedPoints[0]);
+  const tickInterval = Math.max(1, Math.ceil((normalizedPoints.length - 1) / 5));
+  const tickIndexes = normalizedPoints
+    .map((_, index) => index)
+    .filter((index) => index === 0 || index === normalizedPoints.length - 1 || index % tickInterval === 0);
 
   return (
     <View
       accessible
-      accessibilityLabel={`Seven day usage trend. Today ${formatDuration(currentPoint.minutes)}. Peak ${peakPoint.label}, ${formatDuration(peakPoint.minutes)}.`}
+      accessibilityLabel={`${periodLabel} usage trend. Total ${formatDuration(totalMinutes)}. Peak ${peakPoint.label}, ${formatDuration(peakPoint.minutes)}.`}
     >
       <View style={styles.trendSummaryRow}>
         <View>
-          <Text style={styles.visualMetric}>{formatDuration(currentPoint.minutes)}</Text>
-          <Text style={styles.visualMetricCaption}>today</Text>
+          <Text style={styles.visualMetric}>{formatDuration(totalMinutes)}</Text>
+          <Text style={styles.visualMetricCaption}>{periodLabel.toLowerCase()}</Text>
         </View>
         <View style={styles.trendSummaryRight}>
-          <Text style={styles.trendCost}>{formatCurrency(calculateCost(currentPoint.minutes, hourlyValue), currency)}</Text>
+          <Text style={styles.trendCost}>{formatCurrency(calculateCost(totalMinutes, hourlyValue), currency)}</Text>
           <Text style={styles.visualMetricCaption}>attention cost</Text>
         </View>
       </View>
@@ -150,17 +163,22 @@ function TrendChart({ currency, hourlyValue, points }: Pick<UsageVisualizationsP
         </Svg>
       </View>
       <View style={styles.trendLabels}>
-        {normalizedPoints.map((point, index) => (
-          <Text
-            key={`${point.label}-${index}`}
-            numberOfLines={1}
-            style={[styles.trendLabel, index === normalizedPoints.length - 1 ? styles.trendLabelActive : null]}
-          >
-            {point.label === 'Today' ? 'Now' : point.label.slice(0, 2)}
-          </Text>
-        ))}
+        {tickIndexes.map((index) => {
+          const point = normalizedPoints[index];
+          return (
+            <Text
+              key={`${point.label}-${index}`}
+              numberOfLines={1}
+              style={[styles.trendLabel, index === normalizedPoints.length - 1 ? styles.trendLabelActive : null]}
+            >
+              {point.label === 'Today' ? 'Now' : point.label}
+            </Text>
+          );
+        })}
       </View>
-      <Text style={styles.chartFootnote}>Peak: {peakPoint.label} · {formatDuration(peakPoint.minutes)}</Text>
+      <Text style={styles.chartFootnote}>
+        {usesHourlyTrend ? 'Mobile hourly peak' : 'Peak bucket'}: {peakPoint.label} · {formatDuration(peakPoint.minutes)}
+      </Text>
     </View>
   );
 }
@@ -169,7 +187,7 @@ function DistributionChart({ targets }: Pick<UsageVisualizationsProps, 'targets'
   const { width: windowWidth } = useWindowDimensions();
   const items = useMemo<DistributionItem[]>(() => {
     const included = targets
-      .filter((target) => target.enabled && target.minutes > 0)
+      .filter((target) => (target.includedInFilteredTotal ?? target.enabled) && target.minutes > 0)
       .sort((left, right) => right.minutes - left.minutes);
     const leading = included.slice(0, 4).map((target) => ({
       id: target.id,
@@ -249,7 +267,7 @@ function DistributionChart({ targets }: Pick<UsageVisualizationsProps, 'targets'
 
 function TopUsageChart({ currency, hourlyValue, targets }: Pick<UsageVisualizationsProps, 'currency' | 'hourlyValue' | 'targets'>) {
   const topTargets = targets
-    .filter((target) => target.enabled && target.minutes > 0)
+    .filter((target) => (target.includedInFilteredTotal ?? target.enabled) && target.minutes > 0)
     .sort((left, right) => right.minutes - left.minutes)
     .slice(0, 5);
   const maxMinutes = Math.max(1, ...topTargets.map((target) => target.minutes));
@@ -346,9 +364,18 @@ function HourlyActivity({ hourlyMinutes }: Pick<UsageVisualizationsProps, 'hourl
   );
 }
 
-export function UsageVisualizations({ currency, hourlyMinutes, hourlyValue, points, targets }: UsageVisualizationsProps) {
+export function UsageVisualizations({
+  currency,
+  hourlyMinutes,
+  hourlyValue,
+  periodLabel,
+  points,
+  targets,
+  totalMinutes,
+  usesHourlyTrend,
+}: UsageVisualizationsProps) {
   const includedTargets = targets
-    .filter((target) => target.enabled && target.minutes > 0)
+    .filter((target) => (target.includedInFilteredTotal ?? target.enabled) && target.minutes > 0)
     .sort((left, right) => right.minutes - left.minutes);
   const topTarget = includedTargets[0];
   const normalizedHours = Array.from({ length: 24 }, (_, hour) => Math.max(0, hourlyMinutes[hour] ?? 0));
@@ -372,19 +399,26 @@ export function UsageVisualizations({ currency, hourlyMinutes, hourlyValue, poin
         />
       </View>
 
-      <ChartPanel index="01" title="Trend" subtitle="Seven-day usage and attention cost">
-        <TrendChart currency={currency} hourlyValue={hourlyValue} points={points} />
+      <ChartPanel index="01" title="Trend" subtitle={usesHourlyTrend ? 'Hourly mobile activity and attention cost' : `${periodLabel} usage and attention cost`}>
+        <TrendChart
+          currency={currency}
+          hourlyValue={hourlyValue}
+          periodLabel={periodLabel}
+          points={points}
+          totalMinutes={totalMinutes}
+          usesHourlyTrend={usesHourlyTrend}
+        />
       </ChartPanel>
 
-      <ChartPanel index="02" title="Distribution" subtitle="Share of included activity today">
+      <ChartPanel index="02" title="Distribution" subtitle={`Share of included activity · ${periodLabel}`}>
         <DistributionChart targets={targets} />
       </ChartPanel>
 
-      <ChartPanel index="03" title="Top Usage" subtitle="Largest contributors today">
+      <ChartPanel index="03" title="Top Usage" subtitle={`Largest contributors · ${periodLabel}`}>
         <TopUsageChart currency={currency} hourlyValue={hourlyValue} targets={targets} />
       </ChartPanel>
 
-      <ChartPanel index="04" title="Activity Map" subtitle="Hourly concentration on this device">
+      <ChartPanel index="04" title="Activity Map" subtitle={`Hourly mobile concentration · ${periodLabel}`}>
         <HourlyActivity hourlyMinutes={hourlyMinutes} />
       </ChartPanel>
     </View>
@@ -492,7 +526,6 @@ const styles = StyleSheet.create({
     gap: spacing[1],
   },
   trendLabel: {
-    flex: 1,
     ...typography.label12,
     color: colors.gray800,
     fontSize: 10,

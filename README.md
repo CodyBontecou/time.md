@@ -25,15 +25,17 @@ For iOS physical-device Debug builds, the app embeds a fallback JS bundle by def
 ## What is implemented
 
 - Daily dashboard with total tracked minutes and money-value/attention-cost totals
-- Mac-inspired visual overview with a real seven-day area trend, app/site distribution donut, ranked usage bars, and a detailed hourly activity map
-- Discovery-first app and website tracking: every application reported by iOS Screen Time or Android UsageStats appears automatically, with no predetermined social-app list
+- Mac-inspired visual overview with adaptive trend, app/site distribution donut, ranked usage bars, and a detailed hourly activity map
+- Dashboard filters for Day, Week, Month, and Year plus All, Mac, Web, and Mobile source attribution; Web-focused views reveal all observed domains, while website toggles control the deduplicated All Sources total and digest
+- A local 370-day source-aware archive; older aggregate-only history remains available in All Sources while detailed historical views fill as days are synced
+- Discovery-first app and website tracking: every application reported by iOS Screen Time or Android UsageStats appears automatically, with no predetermined social-app list; when iOS only exposes a bundle identifier, the app resolves its public App Store name through Apple's lookup API and caches it on-device for 30 days
 - Hourly value, currency, daily time budget, and notification-time settings
 - End-of-day digest scheduling
 - Native screen-time provider selection with mock fallback for Expo Go
 - Android `UsageStatsManager` foreground-event aggregation after Usage Access is granted
 - Android native alarm receiver that recalculates the day’s live usage at notification time
 - Browser history import for CSV, JSON, HTML, and text exports, with automatic domain discovery and per-visit time estimation
-- iOS `FamilyControls` authorization and iOS 26.4+ `DeviceActivityData` reads for the current device when Screen Time data access is granted
+- iOS `FamilyControls` authorization and iOS 26.4+ `DeviceActivityData` reads when Screen Time data access is granted, with Mac and mobile activity attributed separately
 - Detailed Screen Time JSON export from the mobile app, including dynamic app/domain totals, source breakdowns, and raw hourly DeviceActivity rows when available
 - Optional iOS CloudKit sync that pushes/pulls encrypted daily `time.md` snapshots via `iCloud.com.bontecou.time.md`
 - Legacy Cloudflare Worker + D1 sync code remains in `cloudflare/` and `clients/` as a prototype fallback, but CloudKit is the preferred sync path for Apple devices
@@ -43,8 +45,8 @@ For iOS physical-device Debug builds, the app embeds a fallback JS bundle by def
 The native module lives in `modules/scrollcost-screen-time` and is autolinked by Expo prebuild. The package/module name is still legacy-internal; user-facing branding is `time.md`.
 
 - **Android:** declares `android.permission.PACKAGE_USAGE_STATS`, opens the Usage Access settings panel, then discovers and aggregates every foreground package reported by `UsageEvents`. The daily digest uses a native `AlarmManager` receiver, so the notification body is recalculated from all same-day foreground usage when the alarm fires.
-- **iOS:** adds Family Controls, Family Controls App and Website Usage, and iCloud/CloudKit entitlements. Exact app/domain durations require iOS 26.4+ with Screen Time data access (`approvedWithDataAccess`). DeviceActivity reads are scoped to the current device so Mac or other-device snapshots arriving through CloudKit are not double-counted. Dynamic background digest notifications on iOS still require adding a `DeviceActivityMonitor` extension; until then, iOS falls back to the Expo local notification path.
-- **Websites:** iOS DeviceActivity data can discover web-domain activity when available. Android does not expose per-domain browser usage through UsageStats. Explicit Chrome, Safari, Google Takeout, or other browser-history imports discover every valid domain. Website rows start excluded from overall totals to avoid double-counting browser app time.
+- **iOS:** adds Family Controls, Family Controls App and Website Usage, and iCloud/CloudKit entitlements. Exact app/domain durations require iOS 26.4+ with Screen Time data access (`approvedWithDataAccess`). DeviceActivity records are attributed to Mac or Mobile from Apple's device model metadata. If DeviceActivity withholds an app's display name, only its bundle identifier is sent to Apple's public App Store lookup endpoint; usage durations are never included, and successful names plus lookup misses are cached on-device for 30 days. Dynamic background digest notifications on iOS still require adding a `DeviceActivityMonitor` extension; until then, iOS falls back to the Expo local notification path.
+- **Websites:** Browser-app durations from Safari, Arc, Chrome, Firefox, Edge, Brave, Opera, DuckDuckGo, Orion, Vivaldi, and Zen are attributed to Web regardless of whether they ran on Mac or mobile. iOS DeviceActivity can additionally discover domain breakdowns when available, and Mac/Chrome web sessions arrive through configured sync. Android does not expose per-domain browser usage through UsageStats. Explicit browser-history imports discover every valid domain. Browser-app duration is the authoritative Web total; domain rows are an optional breakdown and only become the fallback total when no recognizable browser duration exists, preventing double-counting.
 - **iCloud sync:** after the user enables Automatic iCloud Sync, the mobile app can push today's local app/domain totals and pull Mac snapshots from CloudKit. Sensitive payloads are written to CloudKit encrypted fields. For strongest end-to-end protection, users should enable Advanced Data Protection for iCloud.
 
 ## Optional iCloud sync

@@ -55,7 +55,8 @@ class ScrollCostScreenTimeModule : Module() {
             "displayName" to displayName,
             "minutes" to (durationMs / 60000.0).roundToInt(),
             "source" to "device",
-            "rawMilliseconds" to durationMs.toDouble()
+            "rawMilliseconds" to durationMs.toDouble(),
+            "sourceMinutes" to mapOf("mobile" to (durationMs / 60000.0))
           )
         }
     }

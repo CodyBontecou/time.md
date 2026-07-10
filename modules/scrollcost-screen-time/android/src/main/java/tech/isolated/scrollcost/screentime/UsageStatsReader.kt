@@ -12,6 +12,15 @@ import kotlin.math.max
 import kotlin.math.min
 
 object UsageStatsReader {
+  data class ForegroundSession(
+    val packageName: String,
+    val startMs: Long,
+    val endMs: Long
+  ) {
+    val durationMs: Long
+      get() = endMs - startMs
+  }
+
   fun hasUsageStatsPermission(context: Context): Boolean {
     val appOpsManager = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
     val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -29,11 +38,19 @@ object UsageStatsReader {
   }
 
   fun foregroundUsageByPackage(context: Context, startMs: Long, endMs: Long): Map<String, Long> {
+    val totals = mutableMapOf<String, Long>()
+    foregroundSessions(context, startMs, endMs).forEach { session ->
+      totals[session.packageName] = (totals[session.packageName] ?: 0L) + session.durationMs
+    }
+    return totals
+  }
+
+  fun foregroundSessions(context: Context, startMs: Long, endMs: Long): List<ForegroundSession> {
     val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
     val events = usageStatsManager.queryEvents(startMs, endMs)
     val event = UsageEvents.Event()
     val activeSince = mutableMapOf<String, Long>()
-    val totals = mutableMapOf<String, Long>()
+    val sessions = mutableListOf<ForegroundSession>()
 
     while (events.hasNextEvent()) {
       events.getNextEvent(event)
@@ -44,20 +61,20 @@ object UsageStatsReader {
         isForegroundEvent(event.eventType) -> activeSince.putIfAbsent(packageName, eventTime)
         isBackgroundEvent(event.eventType) -> {
           val startedAt = activeSince.remove(packageName) ?: continue
-          addDuration(totals, packageName, startedAt, eventTime, startMs, endMs)
+          addSession(sessions, packageName, startedAt, eventTime, startMs, endMs)
         }
       }
     }
 
     activeSince.forEach { (packageName, startedAt) ->
-      addDuration(totals, packageName, startedAt, endMs, startMs, endMs)
+      addSession(sessions, packageName, startedAt, endMs, startMs, endMs)
     }
 
-    return totals
+    return sessions.sortedBy { it.startMs }
   }
 
-  private fun addDuration(
-    totals: MutableMap<String, Long>,
+  private fun addSession(
+    sessions: MutableList<ForegroundSession>,
     packageName: String,
     rawStart: Long,
     rawEnd: Long,
@@ -66,10 +83,9 @@ object UsageStatsReader {
   ) {
     val clippedStart = max(rawStart, rangeStart)
     val clippedEnd = min(rawEnd, rangeEnd)
-    val duration = clippedEnd - clippedStart
 
-    if (duration > 0) {
-      totals[packageName] = (totals[packageName] ?: 0L) + duration
+    if (clippedEnd > clippedStart) {
+      sessions.add(ForegroundSession(packageName, clippedStart, clippedEnd))
     }
   }
 

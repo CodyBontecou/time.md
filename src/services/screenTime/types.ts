@@ -4,6 +4,11 @@ export type ScreenTimeAuthorization = 'authorized' | 'authorizedLimited' | 'deni
 
 export type ScreenTimeUsage = {
   targetId: string;
+  type: 'app' | 'website';
+  identifier: string;
+  name: string;
+  displayName?: string;
+  category?: string;
   minutes: number;
   source: 'device' | 'website' | 'manual' | 'mock';
   rawMilliseconds?: number;
@@ -39,6 +44,6 @@ export type ScreenTimeProvider = {
   openSettings?: () => Promise<void>;
   scheduleDailyDigest?: (schedule: NativeDigestSchedule) => Promise<boolean>;
   cancelDailyDigest?: () => Promise<void>;
-  getDailyUsage: (date: Date, targets: TrackedTarget[]) => Promise<ScreenTimeUsage[]>;
+  getDailyUsage: (date: Date) => Promise<ScreenTimeUsage[]>;
   getDetailedUsage?: (date: Date) => Promise<ScreenTimeDetailedUsage[]>;
 };

@@ -1,5 +1,3 @@
-import type { TrackedTarget } from '../../types';
-
 export type BrowserHistoryVisit = {
   url: string;
   title?: string;
@@ -36,5 +34,4 @@ export type BrowserHistoryParserInput = {
   content: string;
   fileName: string;
   selectedDate: Date;
-  targets: TrackedTarget[];
 };

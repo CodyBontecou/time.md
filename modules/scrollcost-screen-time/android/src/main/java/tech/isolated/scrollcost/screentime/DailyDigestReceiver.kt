@@ -19,10 +19,6 @@ class DailyDigestReceiver : BroadcastReceiver() {
     }
 
     val config = DailyDigestScheduler.loadDigestConfig(context)
-    if (config.targets.isEmpty()) {
-      return
-    }
-
     val now = System.currentTimeMillis()
     val startOfDay = Calendar.getInstance().apply {
       timeInMillis = now
@@ -35,21 +31,29 @@ class DailyDigestReceiver : BroadcastReceiver() {
     if (!UsageStatsReader.hasUsageStatsPermission(context)) {
       postNotification(
         context,
-        "ScrollCost needs Usage Access",
-        "Turn on Usage Access so your daily scroll cost can be calculated."
+        "time.md needs Usage Access",
+        "Turn on Usage Access so your daily attention cost can be calculated."
       )
       return
     }
 
     val usageByPackage = UsageStatsReader.foregroundUsageByPackage(context, startOfDay, now)
-    val rawMilliseconds = config.targets
+    val disabledPackages = config.targets
+      .filterNot { it.enabled }
+      .flatMap { it.androidPackageNames }
+      .toSet()
+    val observedMilliseconds = usageByPackage
+      .filter { (packageName, _) -> packageName != context.packageName && packageName !in disabledPackages }
+      .values
+      .sum()
+    val supplementalMilliseconds = config.targets
       .filter { it.enabled }
       .sumOf { target ->
-        val appMilliseconds = target.androidPackageNames.sumOf { packageName -> usageByPackage[packageName] ?: 0L }
         val importedHistoryMilliseconds = target.historyMinutes.coerceAtLeast(0) * 60_000L
         val cloudMilliseconds = target.remoteMinutes.coerceAtLeast(0) * 60_000L
-        appMilliseconds + importedHistoryMilliseconds + cloudMilliseconds
+        importedHistoryMilliseconds + cloudMilliseconds
       }
+    val rawMilliseconds = observedMilliseconds + supplementalMilliseconds
     val minutes = (rawMilliseconds / 60000.0).roundToInt()
     val cost = (minutes / 60.0) * config.hourlyValue
     val formattedCost = formatCurrency(config.currencySymbol, cost)
@@ -57,8 +61,8 @@ class DailyDigestReceiver : BroadcastReceiver() {
 
     postNotification(
       context,
-      "Today’s scroll cost is ready",
-      "$formattedDuration of tracked scrolling cost $formattedCost today"
+      "Today’s attention cost is ready",
+      "Your $formattedDuration of screen time cost $formattedCost in attention today."
     )
   }
 
@@ -69,7 +73,7 @@ class DailyDigestReceiver : BroadcastReceiver() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       val channel = NotificationChannel(
         channelId,
-        "Daily ScrollCost Digest",
+        "Daily time.md Digest",
         NotificationManager.IMPORTANCE_DEFAULT
       )
       notificationManager.createNotificationChannel(channel)

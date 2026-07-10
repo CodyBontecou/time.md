@@ -1,6 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
-import type { TrackedTarget } from '../../types';
 import { parseBrowserHistory } from './parser';
 import type { BrowserHistoryImportResult } from './types';
 
@@ -8,7 +7,7 @@ export type BrowserHistoryPickerResult =
   | { canceled: true }
   | { canceled: false; result: BrowserHistoryImportResult };
 
-export async function importBrowserHistoryFile(selectedDate: Date, targets: TrackedTarget[]): Promise<BrowserHistoryPickerResult> {
+export async function importBrowserHistoryFile(selectedDate: Date): Promise<BrowserHistoryPickerResult> {
   const picked = await DocumentPicker.getDocumentAsync({
     type: [
       'text/*',
@@ -31,9 +30,14 @@ export async function importBrowserHistoryFile(selectedDate: Date, targets: Trac
     return { canceled: true };
   }
 
-  const content = await FileSystem.readAsStringAsync(asset.uri, {
-    encoding: FileSystem.EncodingType.UTF8,
-  });
+  let content: string;
+  try {
+    content = await FileSystem.readAsStringAsync(asset.uri, {
+      encoding: FileSystem.EncodingType.UTF8,
+    });
+  } finally {
+    await FileSystem.deleteAsync(asset.uri, { idempotent: true }).catch(() => undefined);
+  }
 
   return {
     canceled: false,
@@ -41,7 +45,6 @@ export async function importBrowserHistoryFile(selectedDate: Date, targets: Trac
       content,
       fileName: asset.name ?? 'browser-history',
       selectedDate,
-      targets,
     }),
   };
 }

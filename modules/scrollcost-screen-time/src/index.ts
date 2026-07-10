@@ -17,6 +17,11 @@ export type NativeTargetGroup = {
 
 export type NativeUsage = {
   targetId: string;
+  type: 'app' | 'website';
+  identifier: string;
+  name: string;
+  displayName?: string;
+  category?: string;
   minutes: number;
   source: 'device' | 'website';
   rawMilliseconds?: number;
@@ -41,7 +46,7 @@ export type ScrollCostScreenTimeModule = {
   getAuthorizationStatus(): Promise<ScreenTimeAuthorization>;
   requestAuthorization(): Promise<ScreenTimeAuthorization>;
   openSettings(): Promise<void>;
-  getDailyUsage(startMs: number, endMs: number, targets: NativeTargetGroup[]): Promise<NativeUsage[]>;
+  getDailyUsage(startMs: number, endMs: number): Promise<NativeUsage[]>;
   getDetailedUsage?(startMs: number, endMs: number): Promise<NativeDetailedUsage[]>;
   scheduleDailyDigest(hour: number, minute: number, hourlyValue: number, currencySymbol: string, targets: NativeTargetGroup[]): Promise<boolean>;
   cancelDailyDigest(): Promise<void>;

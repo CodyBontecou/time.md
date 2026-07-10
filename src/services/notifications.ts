@@ -24,7 +24,7 @@ type DigestInput = {
 export async function ensureNotificationPermissions(): Promise<boolean> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('daily-digest', {
-      name: 'Daily ScrollCost Digest',
+      name: 'Daily time.md Digest',
       importance: Notifications.AndroidImportance.DEFAULT,
     });
   }
@@ -48,9 +48,9 @@ export async function scheduleDailyDigest({ cost, currency, minutes, hour, minut
 
   return Notifications.scheduleNotificationAsync({
     content: {
-      title: 'Today’s scroll cost is ready',
-      body: `${formatDuration(minutes)} of tracked scrolling cost ${formatCurrency(cost, currency)} today`,
-      data: { kind: 'daily-scrollcost-digest' },
+      title: 'Today’s screen-time cost is ready',
+      body: `${formatDuration(minutes)} of included screen time cost ${formatCurrency(cost, currency)} today`,
+      data: { kind: 'daily-timemd-digest' },
     },
     trigger: {
       hour,
@@ -69,9 +69,9 @@ export async function sendTestDigest(cost: number, currency: CurrencyCode, minut
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: 'ScrollCost preview',
-      body: `${formatDuration(minutes)} scrolling = ${formatCurrency(cost, currency)}. Here’s what you traded it for`,
-      data: { kind: 'test-scrollcost-digest' },
+      title: 'time.md preview',
+      body: `${formatDuration(minutes)} of screen time = ${formatCurrency(cost, currency)}. Here’s what you traded it for`,
+      data: { kind: 'test-timemd-digest' },
     },
     trigger: null,
   });

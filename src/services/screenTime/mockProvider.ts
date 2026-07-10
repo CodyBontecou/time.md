@@ -1,10 +1,52 @@
-import type { TrackedTarget } from '../../types';
 import type { ScreenTimeAuthorization, ScreenTimeDetailedUsage, ScreenTimeProvider, ScreenTimeUsage } from './types';
 
 function seededOffset(id: string, day: number): number {
   const seed = id.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0) + day * 17;
   return (seed % 21) - 10;
 }
+
+const demoUsage: Array<Omit<ScreenTimeUsage, 'minutes'> & { baseMinutes: number }> = [
+  {
+    targetId: 'app:ios:com.apple.mobilesafari',
+    type: 'app',
+    identifier: 'com.apple.mobilesafari',
+    name: 'Safari',
+    displayName: 'Safari',
+    category: 'Information & Reading',
+    source: 'mock',
+    baseMinutes: 64,
+  },
+  {
+    targetId: 'app:ios:com.apple.MobileSMS',
+    type: 'app',
+    identifier: 'com.apple.MobileSMS',
+    name: 'Messages',
+    displayName: 'Messages',
+    category: 'Social',
+    source: 'mock',
+    baseMinutes: 31,
+  },
+  {
+    targetId: 'app:ios:com.apple.mobilenotes',
+    type: 'app',
+    identifier: 'com.apple.mobilenotes',
+    name: 'Notes',
+    displayName: 'Notes',
+    category: 'Productivity',
+    source: 'mock',
+    baseMinutes: 42,
+  },
+  {
+    targetId: 'web:news.ycombinator.com',
+    type: 'website',
+    identifier: 'news.ycombinator.com',
+    name: 'news.ycombinator.com',
+    displayName: 'news.ycombinator.com',
+    category: 'Information & Reading',
+    source: 'mock',
+    baseMinutes: 18,
+  },
+];
 
 export const mockScreenTimeProvider: ScreenTimeProvider = {
   kind: 'mock',
@@ -17,13 +59,12 @@ export const mockScreenTimeProvider: ScreenTimeProvider = {
     return 'authorized';
   },
 
-  async getDailyUsage(date: Date, targets: TrackedTarget[]): Promise<ScreenTimeUsage[]> {
+  async getDailyUsage(date: Date): Promise<ScreenTimeUsage[]> {
     const day = date.getDate();
 
-    return targets.map((target) => ({
-      targetId: target.id,
-      minutes: Math.max(0, target.minutes + seededOffset(target.id, day)),
-      source: 'mock',
+    return demoUsage.map(({ baseMinutes, ...item }) => ({
+      ...item,
+      minutes: Math.max(0, baseMinutes + seededOffset(item.targetId, day)),
     }));
   },
 
@@ -32,33 +73,23 @@ export const mockScreenTimeProvider: ScreenTimeProvider = {
     const start = new Date(date);
     start.setHours(9, 0, 0, 0);
 
-    return [
-      {
-        kind: 'application',
-        identifier: 'com.reddit.Reddit',
-        displayName: 'Reddit',
-        category: 'Social',
+    return demoUsage.map((item, index) => {
+      const minutes = Math.max(0, item.baseMinutes + seededOffset(item.targetId, day));
+      const startMs = start.getTime() + index * 90 * 60 * 1000;
+      return {
+        kind: item.type === 'website' ? 'webDomain' : 'application',
+        identifier: item.identifier,
+        displayName: item.displayName,
+        category: item.category,
         deviceName: 'Demo iPhone',
         deviceModel: 'iPhone',
-        startMs: start.getTime(),
-        endMs: start.getTime() + 30 * 60 * 1000,
-        durationMs: Math.max(0, 44 + seededOffset('reddit', day)) * 60 * 1000,
-        minutes: Math.max(0, 44 + seededOffset('reddit', day)),
-        pickups: 8,
-        notifications: 3,
-      },
-      {
-        kind: 'webDomain',
-        identifier: 'instagram.com',
-        displayName: 'instagram.com',
-        category: 'Social',
-        deviceName: 'Demo iPhone',
-        deviceModel: 'iPhone',
-        startMs: start.getTime() + 2 * 60 * 60 * 1000,
-        endMs: start.getTime() + 2.5 * 60 * 60 * 1000,
-        durationMs: Math.max(0, 22 + seededOffset('instagram', day)) * 60 * 1000,
-        minutes: Math.max(0, 22 + seededOffset('instagram', day)),
-      },
-    ];
+        startMs,
+        endMs: startMs + minutes * 60 * 1000,
+        durationMs: minutes * 60 * 1000,
+        minutes,
+        pickups: item.type === 'app' ? Math.max(1, Math.round(minutes / 8)) : undefined,
+        notifications: item.type === 'app' ? Math.max(0, Math.round(minutes / 15)) : undefined,
+      };
+    });
   },
 };

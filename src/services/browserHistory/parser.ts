@@ -1,4 +1,3 @@
-import type { TrackedTarget } from '../../types';
 import type {
   BrowserHistoryImportResult,
   BrowserHistoryParserInput,
@@ -12,11 +11,11 @@ const MAX_EXPLICIT_VISIT_MS = 60 * 60 * 1000;
 
 const urlRegex = /https?:\/\/[^\s"'<>]+/gi;
 
-export function parseBrowserHistory({ content, fileName, selectedDate, targets }: BrowserHistoryParserInput): BrowserHistoryImportResult {
+export function parseBrowserHistory({ content, fileName, selectedDate }: BrowserHistoryParserInput): BrowserHistoryImportResult {
   const source = detectSource(fileName, content);
   const visits = parseVisits(content, source);
   const selectedVisits = visitsForDate(visits, selectedDate);
-  const estimates = estimateHistoryMinutes(selectedVisits, targets);
+  const estimates = estimateHistoryMinutes(selectedVisits);
   const minutesByTargetId = estimates.reduce<Record<string, number>>((accumulator, estimate) => {
     accumulator[estimate.targetId] = estimate.minutes;
     return accumulator;
@@ -175,13 +174,9 @@ function normalizeRecord(record: Record<string, unknown>): Record<string, unknow
   }, {});
 }
 
-function estimateHistoryMinutes(visits: BrowserHistoryVisit[], targets: TrackedTarget[]): BrowserHistoryTargetEstimate[] {
-  const targetDomains = targets.map((target) => ({
-    target,
-    domains: (target.domains ?? []).map(normalizeDomain).filter(Boolean),
-  }));
+function estimateHistoryMinutes(visits: BrowserHistoryVisit[]): BrowserHistoryTargetEstimate[] {
   const sortedVisits = [...visits].sort((a, b) => (a.visitedAt?.getTime() ?? 0) - (b.visitedAt?.getTime() ?? 0));
-  const estimates = new Map<string, { milliseconds: number; visits: number; domains: Set<string> }>();
+  const estimates = new Map<string, { milliseconds: number; visits: number }>();
 
   sortedVisits.forEach((visit, index) => {
     const domain = domainFromUrl(visit.url);
@@ -189,28 +184,21 @@ function estimateHistoryMinutes(visits: BrowserHistoryVisit[], targets: TrackedT
       return;
     }
 
-    const target = targetDomains.find((candidate) => candidate.domains.some((targetDomain) => domainMatches(domain, targetDomain)))?.target;
-    if (!target) {
-      return;
-    }
-
     const duration = visit.durationMs ?? inferVisitDuration(visit, sortedVisits[index + 1]);
-    const current = estimates.get(target.id) ?? { milliseconds: 0, visits: 0, domains: new Set<string>() };
+    const current = estimates.get(domain) ?? { milliseconds: 0, visits: 0 };
     current.milliseconds += duration;
     current.visits += 1;
-    current.domains.add(domain);
-    estimates.set(target.id, current);
+    estimates.set(domain, current);
   });
 
-  return targets.map<BrowserHistoryTargetEstimate>((target) => {
-    const estimate = estimates.get(target.id);
-    return {
-      targetId: target.id,
-      minutes: estimate ? Math.round(estimate.milliseconds / 60000) : 0,
-      visits: estimate?.visits ?? 0,
-      domains: [...(estimate?.domains ?? [])].sort(),
-    };
-  });
+  return [...estimates.entries()]
+    .map<BrowserHistoryTargetEstimate>(([domain, estimate]) => ({
+      targetId: `web:${domain}`,
+      minutes: estimate.milliseconds / 60000,
+      visits: estimate.visits,
+      domains: [domain],
+    }))
+    .sort((left, right) => right.minutes - left.minutes || left.targetId.localeCompare(right.targetId));
 }
 
 function inferVisitDuration(visit: BrowserHistoryVisit, nextVisit?: BrowserHistoryVisit): number {
@@ -366,10 +354,6 @@ function domainFromUrl(url: string): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-function domainMatches(domain: string, targetDomain: string): boolean {
-  return domain === targetDomain || domain.endsWith(`.${targetDomain}`);
 }
 
 function normalizeDomain(domain: string): string {

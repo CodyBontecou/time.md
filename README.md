@@ -1,6 +1,8 @@
-# ScrollCost
+# time.md mobile
 
-ScrollCost turns daily social scrolling into a money number: time spent × your hourly value. The app uses Vercel’s Geist design tokens for a clean, high-contrast React Native interface and schedules an end-of-day digest notification.
+Companion app for **time.md**. It brings the attention-cost lens to iPhone and Android while the direct-distributed macOS app remains the full-fidelity desktop source of truth.
+
+The app is local-first by default. Optional iCloud sync on iOS exchanges encrypted daily snapshots with the time.md Mac app through the user's private CloudKit database — no time.md account or time.md server is required.
 
 ## Run
 
@@ -9,7 +11,7 @@ npm install
 npm run start
 ```
 
-Expo Go uses the mock provider because custom native modules are not loaded there. To test real screen-time reads, create a development build:
+Expo Go uses the mock provider because custom native modules are not loaded there. To test real screen-time reads or iCloud sync, create a development build:
 
 ```bash
 npx expo prebuild
@@ -18,81 +20,79 @@ npx expo run:android
 npx expo run:ios
 ```
 
-For iOS physical-device Debug builds, ScrollCost embeds a fallback JS bundle by default. This prevents the common React Native crash `No script URL provided` when the app is launched without Metro running. If you want the normal Metro-only Debug behavior, build with `SCROLLCOST_EMBED_DEBUG_BUNDLE=0`.
+For iOS physical-device Debug builds, the app embeds a fallback JS bundle by default. This prevents the common React Native crash `No script URL provided` when the app is launched without Metro running. If you want the normal Metro-only Debug behavior, build with `SCROLLCOST_EMBED_DEBUG_BUNDLE=0` for now; the env name is kept for backwards compatibility with the existing Expo plugin.
 
 ## What is implemented
 
-- Daily dashboard with total tracked minutes and money spent scrolling
-- Per-app and per-website tracking rows for Reddit, Instagram, Facebook, TikTok, WhatsApp, X, YouTube, Safari, and common social domains
+- Daily dashboard with total tracked minutes and money-value/attention-cost totals
+- Mac-inspired visual overview with a real seven-day area trend, app/site distribution donut, ranked usage bars, and a detailed hourly activity map
+- Discovery-first app and website tracking: every application reported by iOS Screen Time or Android UsageStats appears automatically, with no predetermined social-app list
 - Hourly value, currency, daily time budget, and notification-time settings
 - End-of-day digest scheduling
 - Native screen-time provider selection with mock fallback for Expo Go
 - Android `UsageStatsManager` foreground-event aggregation after Usage Access is granted
 - Android native alarm receiver that recalculates the day’s live usage at notification time
-- Browser history import for CSV, JSON, HTML, and text exports, with domain matching and per-visit time estimation
-- Cloudflare Worker + D1 sync backend for Mac and Chrome usage totals
-- macOS foreground-app tracker in `clients/macos-tracker`
-- Chrome active-domain tracker extension in `clients/chrome-extension`
-- iOS `FamilyControls` authorization and iOS 26.4+ `DeviceActivityData` reads across all Screen Time shared Apple devices when Screen Time data access is granted
-- Detailed Screen Time JSON export from the iOS app, including target totals, source breakdowns, and raw hourly app/domain DeviceActivity rows when available
+- Browser history import for CSV, JSON, HTML, and text exports, with automatic domain discovery and per-visit time estimation
+- iOS `FamilyControls` authorization and iOS 26.4+ `DeviceActivityData` reads for the current device when Screen Time data access is granted
+- Detailed Screen Time JSON export from the mobile app, including dynamic app/domain totals, source breakdowns, and raw hourly DeviceActivity rows when available
+- Optional iOS CloudKit sync that pushes/pulls encrypted daily `time.md` snapshots via `iCloud.com.bontecou.time.md`
+- Legacy Cloudflare Worker + D1 sync code remains in `cloudflare/` and `clients/` as a prototype fallback, but CloudKit is the preferred sync path for Apple devices
 
 ## Native screen-time module
 
-The native module lives in `modules/scrollcost-screen-time` and is autolinked by Expo prebuild.
+The native module lives in `modules/scrollcost-screen-time` and is autolinked by Expo prebuild. The package/module name is still legacy-internal; user-facing branding is `time.md`.
 
-- **Android:** declares `android.permission.PACKAGE_USAGE_STATS`, opens the Usage Access settings panel, then reads `UsageEvents` for configured package names such as `com.reddit.frontpage` and `com.instagram.android`. The daily digest uses a native `AlarmManager` receiver, so the notification body is recalculated from same-day foreground events when the alarm fires. If browser history was imported before scheduling, those imported web minutes are included too.
-- **iOS:** adds the `com.apple.developer.family-controls` and `com.apple.developer.family-controls.app-and-website-usage` entitlements and requests Family Controls authorization. Exact app/domain durations require iOS 26.4+ with Screen Time data access (`approvedWithDataAccess`). The DeviceActivity query includes all Screen Time shared Apple devices (`DeviceActivityFilter.Devices.all`), so usage on an iPad signed into the same Apple Account can count in the iPhone app when Screen Time → Share Across Devices is enabled. Older/basic approvals are shown as “iOS Limited”. Dynamic background digest notifications on iOS still require adding a `DeviceActivityMonitor` extension; until then, iOS falls back to the Expo local notification path. The **Export Screen Time JSON** card writes a shareable on-device JSON file with current target totals, browser-history/cloud source breakdowns, and raw hourly DeviceActivity rows (`application` and `webDomain`) when the device has data access.
-- **Websites:** iOS DeviceActivity data can include web-domain activity when available. Android does not expose per-domain browser usage through UsageStats. The app supports explicit browser-history import and Chrome extension sync: users can choose CSV, JSON, HTML, or text exports from Chrome, Safari, Google Takeout, or another browser source, or run the Chrome tracker for active-tab totals. ScrollCost filters dated exports to today, matches configured domains, and estimates minutes by capping gaps between visits.
-- **Mac + Chrome sync:** Desktop clients post full daily totals to Cloudflare D1 keyed by an anonymous sync token. The iOS app pulls those totals and merges them into each target's cloud minutes.
+- **Android:** declares `android.permission.PACKAGE_USAGE_STATS`, opens the Usage Access settings panel, then discovers and aggregates every foreground package reported by `UsageEvents`. The daily digest uses a native `AlarmManager` receiver, so the notification body is recalculated from all same-day foreground usage when the alarm fires.
+- **iOS:** adds Family Controls, Family Controls App and Website Usage, and iCloud/CloudKit entitlements. Exact app/domain durations require iOS 26.4+ with Screen Time data access (`approvedWithDataAccess`). DeviceActivity reads are scoped to the current device so Mac or other-device snapshots arriving through CloudKit are not double-counted. Dynamic background digest notifications on iOS still require adding a `DeviceActivityMonitor` extension; until then, iOS falls back to the Expo local notification path.
+- **Websites:** iOS DeviceActivity data can discover web-domain activity when available. Android does not expose per-domain browser usage through UsageStats. Explicit Chrome, Safari, Google Takeout, or other browser-history imports discover every valid domain. Website rows start excluded from overall totals to avoid double-counting browser app time.
+- **iCloud sync:** after the user enables Automatic iCloud Sync, the mobile app can push today's local app/domain totals and pull Mac snapshots from CloudKit. Sensitive payloads are written to CloudKit encrypted fields. For strongest end-to-end protection, users should enable Advanced Data Protection for iCloud.
 
-## Cloud sync for Mac + Chrome
+## Optional iCloud sync
 
-This repo now includes a minimal Cloudflare backend and two desktop clients:
+Both apps use the shared private CloudKit container:
 
-- `cloudflare/` — Worker API backed by D1. It exposes `POST /v1/sync-tokens`, `POST /v1/usage/daily`, and `GET /v1/usage/daily?date=YYYY-MM-DD`.
-- `clients/macos-tracker/` — SwiftPM helper that watches the foreground macOS app via `NSWorkspace` and syncs daily totals.
-- `clients/chrome-extension/` — Manifest V3 extension that tracks active tab time for configured domains and syncs daily totals.
-
-Setup:
-
-```bash
-npm run cf:d1:create
-# Put the returned database_id in cloudflare/wrangler.toml
-npm run cf:d1:migrate:remote
-npm run cf:deploy
+```text
+iCloud.com.bontecou.time.md
 ```
 
-Then enter the deployed Worker URL in the app's **Cloud Sync** card, create a sync token, and paste the same URL/token into the Mac tracker and Chrome extension. Once configured, the iOS app automatically pulls Cloudflare totals when it opens, when it returns to the foreground, and every two minutes while active; **Pull Cloud Usage** remains as a manual debug button.
+The shared record type is:
 
-Run the macOS tracker locally:
-
-```bash
-SCROLLCOST_API_URL=https://scrollcost-api.<subdomain>.workers.dev \
-SCROLLCOST_SYNC_TOKEN=<token-from-ios> \
-npm run macos:tracker
+```text
+TimeMdDailyUsageSnapshot
 ```
 
-Install it as an automatic login/background agent:
+Only coarse routing fields such as `localDay`, `sourceDeviceId`, and `sourcePlatform` are normal CloudKit fields. The full daily usage payload is stored as encrypted `payloadJSON`.
 
-```bash
-clients/macos-tracker/install-launch-agent.sh \
-  https://scrollcost-api.<subdomain>.workers.dev \
-  <token-from-ios>
-```
+Required Apple setup:
 
-Load the Chrome extension from `clients/chrome-extension` via `chrome://extensions` → Developer mode → Load unpacked. The extension tracks active matched tabs and auto-syncs on its alarm interval; **Sync now** remains as a manual debug button.
+1. Enable iCloud + CloudKit for the Mac app identifier and the iOS app identifier.
+2. Add both apps to the `iCloud.com.bontecou.time.md` container.
+3. In the development CloudKit schema, create `TimeMdDailyUsageSnapshot` and mark `localDay` as queryable.
+4. Deploy the record type and queryable index to the production environment before TestFlight or release builds use it.
+5. Use provisioning profiles that include the CloudKit capability.
+6. Build a real iOS development/production build; Expo Go cannot load the native CloudKit bridge.
+
+## Legacy Cloudflare prototype
+
+The older Worker/D1 prototype is still present:
+
+- `cloudflare/` — Worker API backed by D1.
+- `clients/macos-tracker/` — standalone SwiftPM foreground-app tracker.
+- `clients/chrome-extension/` — Manifest V3 active-domain tracker.
+
+This path is useful for non-Apple experiments, but it is not the recommended default for the `time.md` brand because the main product promise is local-first with optional user-owned iCloud sync.
 
 ## Browser history import
 
-Use the new **Browser History → Import Browser History** card in the app. Supported inputs:
+Use **Browser History → Import Browser History** in the app. Supported inputs:
 
 - JSON arrays or Google Takeout-style objects with `url`, `title`, `time_usec`, `timestamp`, `date`, or duration fields
 - CSV files with URL/date/duration columns
 - HTML bookmark/history exports containing links
 - Plain text files with URLs
 
-If timestamps are present, only today’s visits are counted. If no timestamps are present, each matched URL is treated as a one-minute visit. Re-import history whenever you want the website portion of the daily digest refreshed.
+If timestamps are present, only today’s visits are counted. If no timestamps are present, each matched URL is treated as a one-minute visit.
 
 ## Important iOS signing note
 
-Family Controls and Family Controls App and Website Usage are restricted Apple entitlements. The app must be signed by a team/provisioning profile that includes both entitlements; otherwise iOS may only return “iOS Limited” after the permission prompt or fail signing. If you previously granted the limited permission, reinstall the rebuilt app or revoke the old Screen Time approval before requesting access again. To include iPad/Mac/iPhone usage from the same Apple Account, turn on Screen Time → Share Across Devices on those devices.
+Family Controls, Family Controls App and Website Usage, and CloudKit must all be present in the App ID/provisioning profile used to sign the app. If iOS only grants limited Screen Time permission, reinstall the rebuilt app or revoke the old Screen Time approval before requesting access again.

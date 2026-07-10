@@ -2,6 +2,10 @@ import ExpoModulesCore
 import Foundation
 import UIKit
 
+#if canImport(CloudKit)
+import CloudKit
+#endif
+
 #if canImport(FamilyControls) && canImport(DeviceActivity) && canImport(ManagedSettings)
 import DeviceActivity
 import FamilyControls
@@ -38,14 +42,14 @@ public class ScrollCostScreenTimeModule: Module {
       }
     }
 
-    AsyncFunction("getDailyUsage") { (startMs: Double, endMs: Double, targets: [[String: Any]]) async throws -> [[String: Any]] in
+    AsyncFunction("getDailyUsage") { (startMs: Double, endMs: Double) async throws -> [[String: Any]] in
       #if canImport(DeviceActivity) && canImport(FamilyControls) && canImport(ManagedSettings)
       if #available(iOS 26.4, *) {
         guard AuthorizationCenter.shared.authorizationStatus == .approvedWithDataAccess else {
           return []
         }
 
-        return try await self.deviceActivityUsage(startMs: startMs, endMs: endMs, targets: targets)
+        return try await self.deviceActivityUsage(startMs: startMs, endMs: endMs)
       }
       #endif
 
@@ -74,6 +78,41 @@ public class ScrollCostScreenTimeModule: Module {
 
     AsyncFunction("cancelDailyDigest") { () in
       return
+    }
+
+    AsyncFunction("getICloudAccountStatus") { () async throws -> String in
+      #if canImport(CloudKit)
+      if #available(iOS 15.0, *) {
+        return try await self.cloudKitAccountStatusString()
+      }
+      #endif
+
+      return "unavailable"
+    }
+
+    AsyncFunction("pushCloudKitDailySnapshot") { (localDay: String, sourceDeviceId: String, sourcePlatform: String, payloadJson: String) async throws -> [String: Any] in
+      #if canImport(CloudKit)
+      if #available(iOS 15.0, *) {
+        return try await self.pushCloudKitDailySnapshot(
+          localDay: localDay,
+          sourceDeviceId: sourceDeviceId,
+          sourcePlatform: sourcePlatform,
+          payloadJson: payloadJson
+        )
+      }
+      #endif
+
+      return ["ok": false, "error": "unavailable"]
+    }
+
+    AsyncFunction("fetchCloudKitDailySnapshots") { (localDay: String) async throws -> [[String: Any]] in
+      #if canImport(CloudKit)
+      if #available(iOS 15.0, *) {
+        return try await self.fetchCloudKitDailySnapshots(localDay: localDay)
+      }
+      #endif
+
+      return []
     }
   }
 
@@ -115,7 +154,7 @@ public class ScrollCostScreenTimeModule: Module {
 
   #if canImport(DeviceActivity) && canImport(FamilyControls) && canImport(ManagedSettings)
   @available(iOS 26.4, *)
-  private func deviceActivityUsage(startMs: Double, endMs: Double, targets: [[String: Any]]) async throws -> [[String: Any]] {
+  private func deviceActivityUsage(startMs: Double, endMs: Double) async throws -> [[String: Any]] {
     let start = Date(timeIntervalSince1970: startMs / 1000.0)
     let end = Date(timeIntervalSince1970: endMs / 1000.0)
     guard end > start else {
@@ -123,55 +162,87 @@ public class ScrollCostScreenTimeModule: Module {
     }
 
     var durationByBundleIdentifier: [String: TimeInterval] = [:]
+    var identifierByBundleIdentifier: [String: String] = [:]
+    var displayNameByBundleIdentifier: [String: String] = [:]
     var durationByDomain: [String: TimeInterval] = [:]
     let filter = DeviceActivityFilter(
-      segment: .daily(during: DateInterval(start: start, end: end)),
-      devices: .all
+      segment: .daily(during: DateInterval(start: start, end: end))
     )
 
     for try await data in DeviceActivityData.activityData(filteredBy: filter, using: .live) {
       for await segment in data.activitySegments {
         for await category in segment.categories {
           for await application in category.applications {
-            if let bundleIdentifier = application.application.bundleIdentifier?.lowercased() {
-              durationByBundleIdentifier[bundleIdentifier, default: 0] += application.totalActivityDuration
+            guard let bundleIdentifier = application.application.bundleIdentifier,
+                  application.totalActivityDuration > 0 else {
+              continue
+            }
+
+            let normalizedBundleIdentifier = bundleIdentifier.lowercased()
+            durationByBundleIdentifier[normalizedBundleIdentifier, default: 0] += application.totalActivityDuration
+            if identifierByBundleIdentifier[normalizedBundleIdentifier] == nil {
+              identifierByBundleIdentifier[normalizedBundleIdentifier] = bundleIdentifier
+            }
+            if let displayName = application.application.localizedDisplayName, !displayName.isEmpty {
+              displayNameByBundleIdentifier[normalizedBundleIdentifier] = displayName
             }
           }
 
           for await webDomain in category.webDomains {
-            if let domain = webDomain.webDomain.domain {
-              durationByDomain[self.normalizedDomain(domain), default: 0] += webDomain.totalActivityDuration
+            guard let domain = webDomain.webDomain.domain,
+                  webDomain.totalActivityDuration > 0 else {
+              continue
             }
+
+            durationByDomain[self.normalizedDomain(domain), default: 0] += webDomain.totalActivityDuration
           }
         }
       }
     }
 
-    return targets.compactMap { target in
-      guard let targetId = target["id"] as? String else {
-        return nil
-      }
+    var summaries: [[String: Any]] = []
 
-      let bundleIdentifiers = (
-        self.stringArray(target["iosBundleIdentifiers"]) +
-        self.stringArray(target["macosBundleIdentifiers"])
-      ).map { $0.lowercased() }
-      let domains = self.stringArray(target["domains"]).map { self.normalizedDomain($0) }
-      let appSeconds = bundleIdentifiers.reduce(0.0) { total, bundleIdentifier in
-        total + (durationByBundleIdentifier[bundleIdentifier] ?? 0)
-      }
-      let domainSeconds = domains.reduce(0.0) { total, domain in
-        total + (durationByDomain[domain] ?? 0)
-      }
-      let rawMilliseconds = (appSeconds + domainSeconds) * 1000.0
-      let minutes = Int((rawMilliseconds / 60000.0).rounded())
-
-      return [
-        "targetId": targetId,
-        "minutes": minutes,
-        "source": domainSeconds > appSeconds ? "website" : "device",
+    for (normalizedBundleIdentifier, durationSeconds) in durationByBundleIdentifier where durationSeconds > 0 {
+      let identifier = identifierByBundleIdentifier[normalizedBundleIdentifier] ?? normalizedBundleIdentifier
+      let displayName = displayNameByBundleIdentifier[normalizedBundleIdentifier] ?? identifier
+      let rawMilliseconds = durationSeconds * 1000.0
+      summaries.append([
+        "targetId": "app:ios:\(normalizedBundleIdentifier)",
+        "identifier": identifier,
+        "type": "app",
+        "name": displayName,
+        "displayName": displayName,
+        "minutes": Int((rawMilliseconds / 60000.0).rounded()),
+        "source": "device",
         "rawMilliseconds": rawMilliseconds
-      ]
+      ])
+    }
+
+    for (domain, durationSeconds) in durationByDomain where durationSeconds > 0 {
+      let rawMilliseconds = durationSeconds * 1000.0
+      summaries.append([
+        "targetId": "web:\(domain)",
+        "identifier": domain,
+        "domain": domain,
+        "type": "website",
+        "name": domain,
+        "displayName": domain,
+        "minutes": Int((rawMilliseconds / 60000.0).rounded()),
+        "source": "website",
+        "rawMilliseconds": rawMilliseconds
+      ])
+    }
+
+    return summaries.sorted { left, right in
+      let leftDuration = left["rawMilliseconds"] as? Double ?? 0
+      let rightDuration = right["rawMilliseconds"] as? Double ?? 0
+      if leftDuration != rightDuration {
+        return leftDuration > rightDuration
+      }
+
+      let leftTargetId = left["targetId"] as? String ?? ""
+      let rightTargetId = right["targetId"] as? String ?? ""
+      return leftTargetId < rightTargetId
     }
   }
 
@@ -185,8 +256,7 @@ public class ScrollCostScreenTimeModule: Module {
 
     var records: [[String: Any]] = []
     let filter = DeviceActivityFilter(
-      segment: .hourly(during: DateInterval(start: start, end: end)),
-      devices: .all
+      segment: .hourly(during: DateInterval(start: start, end: end))
     )
 
     for try await data in DeviceActivityData.activityData(filteredBy: filter, using: .live) {
@@ -309,6 +379,130 @@ public class ScrollCostScreenTimeModule: Module {
     @unknown default:
       return "Unknown"
     }
+  }
+  #endif
+
+  #if canImport(CloudKit)
+  @available(iOS 15.0, *)
+  private func cloudKitAccountStatusString() async throws -> String {
+    let status = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<CKAccountStatus, Error>) in
+      CKContainer(identifier: self.cloudKitContainerIdentifier()).accountStatus { status, error in
+        if let error {
+          continuation.resume(throwing: error)
+        } else {
+          continuation.resume(returning: status)
+        }
+      }
+    }
+
+    switch status {
+    case .available:
+      return "available"
+    case .couldNotDetermine:
+      return "couldNotDetermine"
+    case .noAccount:
+      return "noAccount"
+    case .restricted:
+      return "restricted"
+    case .temporarilyUnavailable:
+      return "temporarilyUnavailable"
+    @unknown default:
+      return "unknown"
+    }
+  }
+
+  @available(iOS 15.0, *)
+  private func pushCloudKitDailySnapshot(
+    localDay: String,
+    sourceDeviceId: String,
+    sourcePlatform: String,
+    payloadJson: String
+  ) async throws -> [String: Any] {
+    let database = CKContainer(identifier: self.cloudKitContainerIdentifier()).privateCloudDatabase
+    let zoneID = self.cloudKitZoneID()
+    try await self.ensureCloudKitZone(database: database, zoneID: zoneID)
+
+    let recordName = self.cloudKitRecordName(localDay: localDay, sourceDeviceId: sourceDeviceId)
+    let recordID = CKRecord.ID(recordName: recordName, zoneID: zoneID)
+    let record = (try? await database.record(for: recordID)) ?? CKRecord(recordType: "TimeMdDailyUsageSnapshot", recordID: recordID)
+    let payloadData = Data(payloadJson.utf8)
+
+    record["schema"] = "tech.isolated.timemd.cloudkit.daily-usage.v1" as CKRecordValue
+    record["schemaVersion"] = 1 as CKRecordValue
+    record["localDay"] = localDay as CKRecordValue
+    record["sourceDeviceId"] = sourceDeviceId as CKRecordValue
+    record["sourcePlatform"] = sourcePlatform as CKRecordValue
+    record["generatedAt"] = Date() as CKRecordValue
+    record.encryptedValues["payloadJSON"] = payloadData as NSData
+
+    let saved = try await database.save(record)
+    return [
+      "ok": true,
+      "recordName": saved.recordID.recordName,
+      "localDay": localDay,
+      "modifiedAtMs": (saved.modificationDate ?? Date()).timeIntervalSince1970 * 1000.0
+    ]
+  }
+
+  @available(iOS 15.0, *)
+  private func fetchCloudKitDailySnapshots(localDay: String) async throws -> [[String: Any]] {
+    let database = CKContainer(identifier: self.cloudKitContainerIdentifier()).privateCloudDatabase
+    let zoneID = self.cloudKitZoneID()
+    try await self.ensureCloudKitZone(database: database, zoneID: zoneID)
+
+    let query = CKQuery(
+      recordType: "TimeMdDailyUsageSnapshot",
+      predicate: NSPredicate(format: "localDay == %@", localDay)
+    )
+    let result = try await database.records(matching: query, inZoneWith: zoneID, desiredKeys: nil, resultsLimit: 200)
+
+    return result.matchResults.compactMap { _, recordResult in
+      guard case .success(let record) = recordResult else {
+        return nil
+      }
+
+      let payloadData: Data?
+      if let data = record.encryptedValues["payloadJSON"] as? Data {
+        payloadData = data
+      } else if let data = record.encryptedValues["payloadJSON"] as? NSData {
+        payloadData = data as Data
+      } else {
+        payloadData = nil
+      }
+
+      guard let payloadData, let payloadJson = String(data: payloadData, encoding: .utf8) else {
+        return nil
+      }
+
+      return [
+        "recordName": record.recordID.recordName,
+        "modifiedAtMs": (record.modificationDate ?? Date()).timeIntervalSince1970 * 1000.0,
+        "payloadJson": payloadJson
+      ]
+    }
+  }
+
+  @available(iOS 15.0, *)
+  private func ensureCloudKitZone(database: CKDatabase, zoneID: CKRecordZone.ID) async throws {
+    _ = try await database.save(CKRecordZone(zoneID: zoneID))
+  }
+
+  @available(iOS 15.0, *)
+  private func cloudKitZoneID() -> CKRecordZone.ID {
+    CKRecordZone.ID(zoneName: "TimeMdSync", ownerName: CKCurrentUserDefaultName)
+  }
+
+  private func cloudKitContainerIdentifier() -> String {
+    return "iCloud.com.bontecou.time.md"
+  }
+
+  private func cloudKitRecordName(localDay: String, sourceDeviceId: String) -> String {
+    return "daily_\(localDay)_\(sanitizeCloudKitRecordNameComponent(sourceDeviceId))"
+  }
+
+  private func sanitizeCloudKitRecordNameComponent(_ value: String) -> String {
+    let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-")
+    return String(value.unicodeScalars.map { allowed.contains($0) ? Character($0) : "-" }).prefix(160).description
   }
   #endif
 

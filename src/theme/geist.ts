@@ -72,6 +72,25 @@ export const typography = {
   button14: { fontSize: 14, lineHeight: 20, fontWeight: '500' as const },
 };
 
+export const visualizationColors = {
+  app: [
+    '#006bff',
+    '#28a948',
+    '#00ac96',
+    '#ffae00',
+    '#a000f8',
+    '#f22782',
+    '#fc0035',
+    '#0059ec',
+    '#279141',
+    '#00927f',
+    '#aa4d00',
+    '#8500d1',
+  ],
+  other: '#a8a8a8',
+  heatmap: ['#f2f2f2', '#e9f4ff', '#cae7ff', '#94ccff', '#48aeff', '#006bff', '#002359'],
+};
+
 export const shadows = {
   card: Platform.select({
     ios: {

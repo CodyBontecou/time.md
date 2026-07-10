@@ -22,11 +22,12 @@ export function formatCurrency(value: number, currency: CurrencyCode): string {
 }
 
 export function formatDuration(totalMinutes: number): string {
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
+  const roundedMinutes = Math.max(0, Math.round(totalMinutes));
+  const hours = Math.floor(roundedMinutes / 60);
+  const minutes = roundedMinutes % 60;
 
   if (hours === 0) {
-    return `${minutes}m`;
+    return roundedMinutes === 0 && totalMinutes > 0 ? '<1m' : `${minutes}m`;
   }
 
   if (minutes === 0) {

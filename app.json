@@ -1,27 +1,47 @@
 {
   "expo": {
-    "name": "ScrollCost",
-    "slug": "scrollcost",
-    "scheme": "scrollcost",
+    "name": "time.md",
+    "slug": "time-md-mobile",
+    "scheme": "timemd",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "assetBundlePatterns": ["**/*"],
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "tech.isolated.scrollcost",
+      "icon": "./assets/icon.png",
+      "bundleIdentifier": "com.bontecou.time.md.mobile",
       "infoPlist": {
-        "NSUserNotificationsUsageDescription": "ScrollCost sends an end-of-day digest with the money value of your tracked scrolling time."
+        "NSUserNotificationsUsageDescription": "time.md sends an end-of-day digest with the money value of your tracked screen time."
       }
     },
     "android": {
-      "package": "tech.isolated.scrollcost",
-      "permissions": ["POST_NOTIFICATIONS", "PACKAGE_USAGE_STATS"]
+      "package": "com.bontecou.timemd.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "permissions": [
+        "POST_NOTIFICATIONS",
+        "PACKAGE_USAGE_STATS"
+      ]
     },
     "plugins": [
       "expo-notifications",
       "./modules/scrollcost-screen-time/app.plugin.js",
-      "./plugins/with-ios-debug-bundle-fallback.js"
-    ]
+      "./plugins/with-ios-debug-bundle-fallback.js",
+      "expo-secure-store"
+    ],
+    "extra": {
+      "timeMdCloudKitContainer": "iCloud.com.bontecou.time.md"
+    }
   }
 }

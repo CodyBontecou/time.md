@@ -20,7 +20,7 @@ type NativeScreenTimeModule = {
   getAuthorizationStatus: () => Promise<ScreenTimeAuthorization>;
   requestAuthorization: () => Promise<ScreenTimeAuthorization>;
   openSettings: () => Promise<void>;
-  getDailyUsage: (startMs: number, endMs: number, targets: NativeTargetGroup[]) => Promise<ScreenTimeUsage[]>;
+  getDailyUsage: (startMs: number, endMs: number) => Promise<ScreenTimeUsage[]>;
   getDetailedUsage?: (startMs: number, endMs: number) => Promise<ScreenTimeDetailedUsage[]>;
   scheduleDailyDigest: (
     hour: number,
@@ -106,16 +106,24 @@ export function createNativeScreenTimeProvider(): ScreenTimeProvider | null {
       return nativeModule.cancelDailyDigest();
     },
 
-    async getDailyUsage(date: Date, targets: TrackedTarget[]): Promise<ScreenTimeUsage[]> {
+    async getDailyUsage(date: Date): Promise<ScreenTimeUsage[]> {
       const { startMs, endMs } = dayRange(date);
-      const usage = await nativeModule.getDailyUsage(startMs, endMs, toNativeTargets(targets));
+      const usage = await nativeModule.getDailyUsage(startMs, endMs);
 
-      return usage.map((item) => ({
-        targetId: item.targetId,
-        minutes: Math.max(0, Math.round(item.minutes)),
-        source: item.source,
-        rawMilliseconds: item.rawMilliseconds,
-      }));
+      return usage.map((item) => {
+        const rawMilliseconds = Math.max(0, item.rawMilliseconds ?? item.minutes * 60_000);
+        return {
+          targetId: item.targetId,
+          type: item.type,
+          identifier: item.identifier,
+          name: item.name,
+          displayName: item.displayName,
+          category: item.category,
+          minutes: rawMilliseconds / 60_000,
+          source: item.source,
+          rawMilliseconds,
+        };
+      });
     },
 
     async getDetailedUsage(date: Date): Promise<ScreenTimeDetailedUsage[]> {

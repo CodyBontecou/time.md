@@ -30,7 +30,7 @@ object DailyDigestScheduler {
     targets.forEach { target ->
       val json = JSONObject()
       json.put("id", target["id"] as? String ?: return@forEach)
-      json.put("name", target["name"] as? String ?: "Tracked scrolling")
+      json.put("name", target["name"] as? String ?: "Screen time")
       json.put("enabled", target["enabled"] as? Boolean ?: true)
       json.put("historyMinutes", numberValue(target["historyMinutes"]).toInt())
       json.put("remoteMinutes", numberValue(target["remoteMinutes"]).toInt())
@@ -113,7 +113,7 @@ object DailyDigestScheduler {
         add(
           DigestTarget(
             id = item.optString("id"),
-            name = item.optString("name", "Tracked scrolling"),
+            name = item.optString("name", "Screen time"),
             enabled = item.optBoolean("enabled", true),
             historyMinutes = item.optInt("historyMinutes", 0),
             remoteMinutes = item.optInt("remoteMinutes", 0),

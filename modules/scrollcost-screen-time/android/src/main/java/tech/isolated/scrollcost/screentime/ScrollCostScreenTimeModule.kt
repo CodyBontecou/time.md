@@ -30,7 +30,7 @@ class ScrollCostScreenTimeModule : Module() {
       openUsageAccessSettings()
     }
 
-    AsyncFunction("getDailyUsage") { startMs: Double, endMs: Double, targets: List<Map<String, Any>> ->
+    AsyncFunction("getDailyUsage") { startMs: Double, endMs: Double ->
       if (!UsageStatsReader.hasUsageStatsPermission(context)) {
         return@AsyncFunction emptyList<Map<String, Any>>()
       }
@@ -41,21 +41,23 @@ class ScrollCostScreenTimeModule : Module() {
         return@AsyncFunction emptyList<Map<String, Any>>()
       }
 
-      val usageByPackage = UsageStatsReader.foregroundUsageByPackage(context, start, end)
-
-      targets.mapNotNull { target ->
-        val targetId = target["id"] as? String ?: return@mapNotNull null
-        val packages = stringList(target["androidPackageNames"])
-        val rawMilliseconds = packages.sumOf { packageName -> usageByPackage[packageName] ?: 0L }
-        val minutes = (rawMilliseconds / 60000.0).roundToInt()
-
-        mapOf(
-          "targetId" to targetId,
-          "minutes" to minutes,
-          "source" to "device",
-          "rawMilliseconds" to rawMilliseconds.toDouble()
-        )
-      }
+      UsageStatsReader.foregroundUsageByPackage(context, start, end)
+        .filter { (packageName, durationMs) -> packageName != context.packageName && durationMs > 0L }
+        .toList()
+        .sortedByDescending { (_, durationMs) -> durationMs }
+        .map { (packageName, durationMs) ->
+          val displayName = appLabel(packageName)
+          mapOf(
+            "targetId" to "app:android:$packageName",
+            "identifier" to packageName,
+            "type" to "app",
+            "name" to displayName,
+            "displayName" to displayName,
+            "minutes" to (durationMs / 60000.0).roundToInt(),
+            "source" to "device",
+            "rawMilliseconds" to durationMs.toDouble()
+          )
+        }
     }
 
     AsyncFunction("getDetailedUsage") { startMs: Double, endMs: Double ->
@@ -69,20 +71,18 @@ class ScrollCostScreenTimeModule : Module() {
         return@AsyncFunction emptyList<Map<String, Any>>()
       }
 
-      UsageStatsReader.foregroundUsageByPackage(context, start, end)
-        .filter { (_, durationMs) -> durationMs > 0L }
-        .toList()
-        .sortedByDescending { (_, durationMs) -> durationMs }
-        .map { (packageName, durationMs) ->
+      UsageStatsReader.foregroundSessions(context, start, end)
+        .filter { session -> session.packageName != context.packageName && session.durationMs > 0L }
+        .map { session ->
           mapOf(
             "kind" to "application",
-            "identifier" to packageName,
-            "displayName" to appLabel(packageName),
+            "identifier" to session.packageName,
+            "displayName" to appLabel(session.packageName),
             "deviceModel" to "Android",
-            "startMs" to start.toDouble(),
-            "endMs" to end.toDouble(),
-            "durationMs" to durationMs.toDouble(),
-            "minutes" to (durationMs / 60000.0).roundToInt()
+            "startMs" to session.startMs.toDouble(),
+            "endMs" to session.endMs.toDouble(),
+            "durationMs" to session.durationMs.toDouble(),
+            "minutes" to (session.durationMs / 60000.0).roundToInt()
           )
         }
     }
@@ -122,9 +122,5 @@ class ScrollCostScreenTimeModule : Module() {
     } catch (error: Exception) {
       packageName
     }
-  }
-
-  private fun stringList(value: Any?): List<String> {
-    return (value as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
   }
 }

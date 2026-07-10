@@ -14,6 +14,10 @@ function addAndroidPermission(androidManifest, permissionName) {
   return androidManifest;
 }
 
+function cloudKitContainerIdentifier(config) {
+  return config.extra?.timeMdCloudKitContainer ?? 'iCloud.com.bontecou.time.md';
+}
+
 function withScrollCostScreenTime(config) {
   config = withAndroidManifest(config, (config) => {
     config.modResults = addAndroidPermission(config.modResults, 'android.permission.PACKAGE_USAGE_STATS');
@@ -27,6 +31,8 @@ function withScrollCostScreenTime(config) {
   config = withEntitlementsPlist(config, (config) => {
     config.modResults['com.apple.developer.family-controls'] = true;
     config.modResults['com.apple.developer.family-controls.app-and-website-usage'] = true;
+    config.modResults['com.apple.developer.icloud-services'] = ['CloudKit'];
+    config.modResults['com.apple.developer.icloud-container-identifiers'] = [cloudKitContainerIdentifier(config)];
     return config;
   });
 

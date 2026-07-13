@@ -70,7 +70,7 @@ public class ScrollCostScreenTimeModule: Module {
       return []
     }
 
-    AsyncFunction("scheduleDailyDigest") { (hour: Double, minute: Double, hourlyValue: Double, currencySymbol: String, targets: [[String: Any]]) -> Bool in
+    AsyncFunction("scheduleDailyDigest") { (hour: Double, minute: Double, targets: [[String: Any]]) -> Bool in
       // Dynamic end-of-day iOS notifications require a DeviceActivityMonitor extension.
       // The React Native app still falls back to Expo's local notification scheduler.
       return false

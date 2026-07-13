@@ -1,14 +1,12 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
-import { calculateCost, formatCurrency, formatDuration } from '../domain/cost';
+import { formatDuration } from '../domain/time';
 import { colors, radius, spacing, typography, visualizationColors } from '../theme/geist';
-import type { CurrencyCode, TrackedTarget, UsagePoint } from '../types';
+import type { TrackedTarget, UsagePoint } from '../types';
 
 type UsageVisualizationsProps = {
-  currency: CurrencyCode;
   hourlyMinutes: number[];
-  hourlyValue: number;
   periodLabel: string;
   points: UsagePoint[];
   targets: TrackedTarget[];
@@ -81,13 +79,11 @@ function MetricCard({ accent, label, value, detail }: { accent: string; label: s
 }
 
 function TrendChart({
-  currency,
-  hourlyValue,
   periodLabel,
   points,
   totalMinutes,
   usesHourlyTrend,
-}: Pick<UsageVisualizationsProps, 'currency' | 'hourlyValue' | 'periodLabel' | 'points' | 'totalMinutes' | 'usesHourlyTrend'>) {
+}: Pick<UsageVisualizationsProps, 'periodLabel' | 'points' | 'totalMinutes' | 'usesHourlyTrend'>) {
   const normalizedPoints = points.length > 0 ? points : [{ label: 'Today', minutes: 0 }];
   const maxMinutes = Math.max(1, ...normalizedPoints.map((point) => point.minutes));
   const drawableWidth = TREND_WIDTH - TREND_LEFT - TREND_RIGHT;
@@ -122,8 +118,8 @@ function TrendChart({
           <Text style={styles.visualMetricCaption}>{periodLabel.toLowerCase()}</Text>
         </View>
         <View style={styles.trendSummaryRight}>
-          <Text style={styles.trendCost}>{formatCurrency(calculateCost(totalMinutes, hourlyValue), currency)}</Text>
-          <Text style={styles.visualMetricCaption}>attention cost</Text>
+          <Text style={styles.trendPeak}>{formatDuration(peakPoint.minutes)}</Text>
+          <Text style={styles.visualMetricCaption}>{usesHourlyTrend ? 'peak hour' : 'peak bucket'}</Text>
         </View>
       </View>
 
@@ -265,7 +261,7 @@ function DistributionChart({ targets }: Pick<UsageVisualizationsProps, 'targets'
   );
 }
 
-function TopUsageChart({ currency, hourlyValue, targets }: Pick<UsageVisualizationsProps, 'currency' | 'hourlyValue' | 'targets'>) {
+function TopUsageChart({ targets }: Pick<UsageVisualizationsProps, 'targets'>) {
   const topTargets = targets
     .filter((target) => (target.includedInFilteredTotal ?? target.enabled) && target.minutes > 0)
     .sort((left, right) => right.minutes - left.minutes)
@@ -296,7 +292,6 @@ function TopUsageChart({ currency, hourlyValue, targets }: Pick<UsageVisualizati
             <View style={styles.topTrack}>
               <View style={[styles.topFill, { backgroundColor: color, width: `${percentage}%` }]} />
             </View>
-            <Text style={styles.topCost}>{formatCurrency(calculateCost(target.minutes, hourlyValue), currency)}</Text>
           </View>
         );
       })}
@@ -365,9 +360,7 @@ function HourlyActivity({ hourlyMinutes }: Pick<UsageVisualizationsProps, 'hourl
 }
 
 export function UsageVisualizations({
-  currency,
   hourlyMinutes,
-  hourlyValue,
   periodLabel,
   points,
   targets,
@@ -399,10 +392,8 @@ export function UsageVisualizations({
         />
       </View>
 
-      <ChartPanel index="01" title="Trend" subtitle={usesHourlyTrend ? 'Hourly mobile activity and attention cost' : `${periodLabel} usage and attention cost`}>
+      <ChartPanel index="01" title="Trend" subtitle={usesHourlyTrend ? 'Hourly mobile screen time' : `${periodLabel} screen-time trend`}>
         <TrendChart
-          currency={currency}
-          hourlyValue={hourlyValue}
           periodLabel={periodLabel}
           points={points}
           totalMinutes={totalMinutes}
@@ -415,7 +406,7 @@ export function UsageVisualizations({
       </ChartPanel>
 
       <ChartPanel index="03" title="Top Usage" subtitle={`Largest contributors · ${periodLabel}`}>
-        <TopUsageChart currency={currency} hourlyValue={hourlyValue} targets={targets} />
+        <TopUsageChart targets={targets} />
       </ChartPanel>
 
       <ChartPanel index="04" title="Activity Map" subtitle={`Hourly mobile concentration · ${periodLabel}`}>
@@ -510,7 +501,7 @@ const styles = StyleSheet.create({
     ...typography.label12,
     color: colors.gray800,
   },
-  trendCost: {
+  trendPeak: {
     ...typography.heading16,
     color: colors.blue700,
     fontVariant: ['tabular-nums'],
@@ -640,7 +631,6 @@ const styles = StyleSheet.create({
   topTrack: {
     height: 6,
     marginLeft: 28,
-    marginRight: 56,
     borderRadius: radius.full,
     backgroundColor: colors.gray100,
     overflow: 'hidden',
@@ -648,14 +638,6 @@ const styles = StyleSheet.create({
   topFill: {
     height: '100%',
     borderRadius: radius.full,
-  },
-  topCost: {
-    position: 'absolute',
-    right: 0,
-    bottom: -1,
-    ...typography.label12,
-    color: colors.gray800,
-    fontVariant: ['tabular-nums'],
   },
   hourlySummary: {
     flexDirection: 'row',

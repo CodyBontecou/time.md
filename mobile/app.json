@@ -20,7 +20,7 @@
       "icon": "./assets/icon.png",
       "bundleIdentifier": "com.bontecou.time.md.mobile",
       "infoPlist": {
-        "NSUserNotificationsUsageDescription": "time.md sends an end-of-day digest with the money value of your tracked screen time."
+        "NSUserNotificationsUsageDescription": "time.md sends an end-of-day summary of your tracked screen time."
       }
     },
     "android": {

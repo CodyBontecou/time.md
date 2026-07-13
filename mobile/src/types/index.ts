@@ -1,7 +1,5 @@
 export type TargetType = 'app' | 'website';
 
-export type CurrencyCode = 'INR' | 'USD' | 'EUR' | 'GBP';
-
 export type UsageRange = 'day' | 'week' | 'month' | 'year';
 
 export type UsageSource = 'mac' | 'web' | 'mobile';

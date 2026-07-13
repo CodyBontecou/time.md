@@ -4,11 +4,13 @@ import { colors, radius } from '../theme/geist';
 type ToggleProps = {
   value: boolean;
   onValueChange: (nextValue: boolean) => void;
+  accessibilityLabel?: string;
 };
 
-export function Toggle({ value, onValueChange }: ToggleProps) {
+export function Toggle({ value, onValueChange, accessibilityLabel }: ToggleProps) {
   return (
     <Pressable
+      accessibilityLabel={accessibilityLabel}
       accessibilityRole="switch"
       accessibilityState={{ checked: value }}
       onPress={() => onValueChange(!value)}

@@ -7,9 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import java.text.NumberFormat
 import java.util.Calendar
-import java.util.Locale
 import kotlin.math.roundToInt
 
 class DailyDigestReceiver : BroadcastReceiver() {
@@ -32,7 +30,7 @@ class DailyDigestReceiver : BroadcastReceiver() {
       postNotification(
         context,
         "time.md needs Usage Access",
-        "Turn on Usage Access so your daily attention cost can be calculated."
+        "Turn on Usage Access so your daily screen-time summary can be calculated."
       )
       return
     }
@@ -55,14 +53,12 @@ class DailyDigestReceiver : BroadcastReceiver() {
       }
     val rawMilliseconds = observedMilliseconds + supplementalMilliseconds
     val minutes = (rawMilliseconds / 60000.0).roundToInt()
-    val cost = (minutes / 60.0) * config.hourlyValue
-    val formattedCost = formatCurrency(config.currencySymbol, cost)
     val formattedDuration = formatDuration(minutes)
 
     postNotification(
       context,
-      "Today’s attention cost is ready",
-      "Your $formattedDuration of screen time cost $formattedCost in attention today."
+      "Today’s screen time",
+      "You logged $formattedDuration of included screen time today."
     )
   }
 
@@ -95,12 +91,6 @@ class DailyDigestReceiver : BroadcastReceiver() {
       .build()
 
     notificationManager.notify(43091, notification)
-  }
-
-  private fun formatCurrency(symbol: String, value: Double): String {
-    val rounded = value.roundToInt()
-    val number = NumberFormat.getIntegerInstance(Locale.getDefault()).format(rounded)
-    return "$symbol$number"
   }
 
   private fun formatDuration(totalMinutes: Int): String {

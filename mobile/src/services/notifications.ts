@@ -1,7 +1,6 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { formatCurrency, formatDuration } from '../domain/cost';
-import type { CurrencyCode } from '../types';
+import { formatDuration } from '../domain/time';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -14,8 +13,6 @@ Notifications.setNotificationHandler({
 });
 
 type DigestInput = {
-  cost: number;
-  currency: CurrencyCode;
   minutes: number;
   hour: number;
   minute: number;
@@ -38,18 +35,22 @@ export async function ensureNotificationPermissions(): Promise<boolean> {
   return requested.granted || requested.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
 }
 
-export async function scheduleDailyDigest({ cost, currency, minutes, hour, minute }: DigestInput): Promise<string | null> {
+export async function cancelScheduledDigests(): Promise<void> {
+  await Notifications.cancelAllScheduledNotificationsAsync();
+}
+
+export async function scheduleDailyDigest({ minutes, hour, minute }: DigestInput): Promise<string | null> {
   const granted = await ensureNotificationPermissions();
   if (!granted) {
     return null;
   }
 
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  await cancelScheduledDigests();
 
   return Notifications.scheduleNotificationAsync({
     content: {
-      title: 'Today’s screen-time cost is ready',
-      body: `${formatDuration(minutes)} of included screen time cost ${formatCurrency(cost, currency)} today`,
+      title: 'Today’s screen time',
+      body: `You logged ${formatDuration(minutes)} of included screen time today.`,
       data: { kind: 'daily-timemd-digest' },
     },
     trigger: {
@@ -61,7 +62,7 @@ export async function scheduleDailyDigest({ cost, currency, minutes, hour, minut
   });
 }
 
-export async function sendTestDigest(cost: number, currency: CurrencyCode, minutes: number): Promise<boolean> {
+export async function sendTestDigest(minutes: number): Promise<boolean> {
   const granted = await ensureNotificationPermissions();
   if (!granted) {
     return false;
@@ -70,7 +71,7 @@ export async function sendTestDigest(cost: number, currency: CurrencyCode, minut
   await Notifications.scheduleNotificationAsync({
     content: {
       title: 'time.md preview',
-      body: `${formatDuration(minutes)} of screen time = ${formatCurrency(cost, currency)}. Here’s what you traded it for`,
+      body: `You’ve logged ${formatDuration(minutes)} of included screen time so far today.`,
       data: { kind: 'test-timemd-digest' },
     },
     trigger: null,

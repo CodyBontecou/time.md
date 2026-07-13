@@ -1,6 +1,8 @@
 # time.md mobile
 
-Companion app for **time.md**. It brings the attention-cost lens to iPhone and Android while the direct-distributed macOS app remains the full-fidelity desktop source of truth.
+Mobile companion for **time.md**. It provides screen-time visibility, management, and portable data exports while the direct-distributed macOS app remains the full-fidelity desktop source of truth.
+
+This package lives at `mobile/` in the [time.md monorepo](https://github.com/CodyBontecou/time.md). Run the commands below from this directory, or prefix them with `npm --prefix mobile` from the repository root.
 
 The app is local-first by default. Optional iCloud sync on iOS exchanges encrypted daily snapshots with the time.md Mac app through the user's private CloudKit database — no time.md account or time.md server is required.
 
@@ -24,19 +26,19 @@ For iOS physical-device Debug builds, the app embeds a fallback JS bundle by def
 
 ## What is implemented
 
-- Daily dashboard with total tracked minutes and money-value/attention-cost totals
+- Daily dashboard focused on tracked screen time, daily budgets, projections, and source coverage
 - Mac-inspired visual overview with adaptive trend, app/site distribution donut, ranked usage bars, and a detailed hourly activity map
 - Dashboard filters for Day, Week, Month, and Year plus All, Mac, Web, and Mobile source attribution; Web-focused views reveal all observed domains, while website toggles control the deduplicated All Sources total and digest
 - A local 370-day source-aware archive; older aggregate-only history remains available in All Sources while detailed historical views fill as days are synced
 - Discovery-first app and website tracking: every application reported by iOS Screen Time or Android UsageStats appears automatically, with no predetermined social-app list; when iOS only exposes a bundle identifier, the app resolves its public App Store name through Apple's lookup API and caches it on-device for 30 days
-- Hourly value, currency, daily time budget, and notification-time settings
-- End-of-day digest scheduling
+- Daily screen-time budget and notification-time settings
+- Duration-only end-of-day screen-time digest scheduling
 - Native screen-time provider selection with mock fallback for Expo Go
 - Android `UsageStatsManager` foreground-event aggregation after Usage Access is granted
 - Android native alarm receiver that recalculates the day’s live usage at notification time
 - Browser history import for CSV, JSON, HTML, and text exports, with automatic domain discovery and per-visit time estimation
 - iOS `FamilyControls` authorization and iOS 26.4+ `DeviceActivityData` reads when Screen Time data access is granted, with Mac and mobile activity attributed separately
-- Detailed Screen Time JSON export from the mobile app, including dynamic app/domain totals, source breakdowns, and raw hourly DeviceActivity rows when available
+- Dedicated mobile export workspace with custom date ranges, Mac/Web/Mobile source combinations, section presets, and JSON, CSV, YAML, Markdown, or Obsidian output
 - Optional iOS CloudKit sync that pushes/pulls encrypted daily `time.md` snapshots via `iCloud.com.bontecou.time.md`
 - Legacy Cloudflare Worker + D1 sync code remains in `cloudflare/` and `clients/` as a prototype fallback, but CloudKit is the preferred sync path for Apple devices
 

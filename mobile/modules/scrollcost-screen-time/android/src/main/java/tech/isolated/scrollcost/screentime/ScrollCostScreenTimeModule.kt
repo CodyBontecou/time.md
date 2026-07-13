@@ -88,13 +88,11 @@ class ScrollCostScreenTimeModule : Module() {
         }
     }
 
-    AsyncFunction("scheduleDailyDigest") { hour: Double, minute: Double, hourlyValue: Double, currencySymbol: String, targets: List<Map<String, Any>> ->
+    AsyncFunction("scheduleDailyDigest") { hour: Double, minute: Double, targets: List<Map<String, Any>> ->
       DailyDigestScheduler.saveConfig(
         context = context,
         hour = hour.toInt(),
         minute = minute.toInt(),
-        hourlyValue = hourlyValue,
-        currencySymbol = currencySymbol,
         targets = targets
       )
       DailyDigestScheduler.schedule(context)

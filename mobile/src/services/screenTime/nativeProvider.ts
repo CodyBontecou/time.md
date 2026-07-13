@@ -26,8 +26,6 @@ type NativeScreenTimeModule = {
   scheduleDailyDigest: (
     hour: number,
     minute: number,
-    hourlyValue: number,
-    currencySymbol: string,
     targets: NativeTargetGroup[],
   ) => Promise<boolean>;
   cancelDailyDigest: () => Promise<void>;
@@ -99,8 +97,8 @@ export function createNativeScreenTimeProvider(): ScreenTimeProvider | null {
       return nativeModule.openSettings();
     },
 
-    async scheduleDailyDigest({ hour, minute, hourlyValue, currencySymbol, targets }): Promise<boolean> {
-      return nativeModule.scheduleDailyDigest(hour, minute, hourlyValue, currencySymbol, toNativeTargets(targets));
+    async scheduleDailyDigest({ hour, minute, targets }): Promise<boolean> {
+      return nativeModule.scheduleDailyDigest(hour, minute, toNativeTargets(targets));
     },
 
     async cancelDailyDigest(): Promise<void> {

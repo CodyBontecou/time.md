@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing, typography } from '../theme/geist';
 
-export type AppTab = 'overview' | 'activity' | 'data' | 'settings';
+export type AppTab = 'overview' | 'activity' | 'data' | 'export' | 'settings';
 
 type BottomTabBarProps = {
   activeTab: AppTab;
@@ -13,6 +13,7 @@ const tabs = [
   { key: 'overview', label: 'Overview', icon: 'stats-chart-outline', activeIcon: 'stats-chart' },
   { key: 'activity', label: 'Activity', icon: 'apps-outline', activeIcon: 'apps' },
   { key: 'data', label: 'Data', icon: 'sync-outline', activeIcon: 'sync' },
+  { key: 'export', label: 'Export', icon: 'download-outline', activeIcon: 'download' },
   { key: 'settings', label: 'Settings', icon: 'options-outline', activeIcon: 'options' },
 ] as const;
 

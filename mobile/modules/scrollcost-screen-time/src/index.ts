@@ -49,7 +49,7 @@ export type ScrollCostScreenTimeModule = {
   openSettings(): Promise<void>;
   getDailyUsage(startMs: number, endMs: number): Promise<NativeUsage[]>;
   getDetailedUsage?(startMs: number, endMs: number): Promise<NativeDetailedUsage[]>;
-  scheduleDailyDigest(hour: number, minute: number, hourlyValue: number, currencySymbol: string, targets: NativeTargetGroup[]): Promise<boolean>;
+  scheduleDailyDigest(hour: number, minute: number, targets: NativeTargetGroup[]): Promise<boolean>;
   cancelDailyDigest(): Promise<void>;
 };
 

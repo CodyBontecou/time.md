@@ -8,7 +8,6 @@ import {
   Image,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   SafeAreaView,
   ScrollView,
   Share,
@@ -22,17 +21,11 @@ import { BottomTabBar, type AppTab } from './src/components/BottomTabBar';
 import { Button } from './src/components/Button';
 import { Card } from './src/components/Card';
 import { DashboardFilters } from './src/components/DashboardFilters';
+import { ExportView } from './src/components/ExportView';
 import { SectionHeader } from './src/components/SectionHeader';
 import { Toggle } from './src/components/Toggle';
 import { UsageVisualizations } from './src/components/UsageVisualizations';
-import {
-  calculateCost,
-  currencySymbols,
-  dailyProjection,
-  formatCurrency,
-  formatDuration,
-  sumMinutes,
-} from './src/domain/cost';
+import { dailyProjection, formatDuration, sumMinutes } from './src/domain/time';
 import {
   aggregateFilteredUsage,
   allUsageSources,
@@ -45,11 +38,25 @@ import {
   type UsageArchive,
 } from './src/domain/usageFilters';
 import {
+  allExportSections,
+  buildUsageExportPayload,
+  exportDateRangeForPreset,
+  exportExtension,
+  generalExportSections,
+  isValidExportDateRange,
+  renderUsageExport,
+  type ExportDateRange,
+  type ExportFormat,
+  type ExportMode,
+  type ExportRangePreset,
+  type ExportSection,
+} from './src/domain/exports';
+import {
   importBrowserHistoryFile,
   type BrowserHistoryImportSummary,
   type BrowserHistoryTargetEstimate,
 } from './src/services/browserHistory';
-import { ensureNotificationPermissions, scheduleDailyDigest, sendTestDigest } from './src/services/notifications';
+import { cancelScheduledDigests, ensureNotificationPermissions, scheduleDailyDigest, sendTestDigest } from './src/services/notifications';
 import {
   friendlyAppNameFromBundleIdentifier,
   isBundleIdentifierLabel,
@@ -81,28 +88,23 @@ import {
 } from './src/services/iCloudSync';
 import { colors, radius, spacing, typography } from './src/theme/geist';
 import type {
-  CurrencyCode,
   TrackedTarget,
   UsageRange,
   UsageSource,
   UsageSourceMinutes,
 } from './src/types';
 
-const SETTINGS_KEY = 'timemd.mobile.settings.v2';
-const LEGACY_SETTINGS_KEYS = ['timemd.mobile.settings.v1', 'scrollcost.settings.v1'] as const;
+const SETTINGS_KEY = 'timemd.mobile.settings.v3';
+const LEGACY_SETTINGS_KEYS = ['timemd.mobile.settings.v2', 'timemd.mobile.settings.v1', 'scrollcost.settings.v1'] as const;
 const AUTO_DEVICE_REFRESH_MS = 5 * 60 * 1000;
 const AUTO_DEVICE_ACTIVE_THROTTLE_MS = 30 * 1000;
 const AUTO_CLOUD_SYNC_MS = 2 * 60 * 1000;
 const AUTO_CLOUD_ACTIVE_THROTTLE_MS = 30 * 1000;
 const AUTO_ICLOUD_SYNC_MS = 5 * 60 * 1000;
 const AUTO_ICLOUD_ACTIVE_THROTTLE_MS = 45 * 1000;
-const currencies: CurrencyCode[] = ['INR', 'USD', 'EUR', 'GBP'];
-
 type PersistedTarget = Pick<TrackedTarget, 'id' | 'enabled' | 'minutes'> & Partial<TrackedTarget>;
 
 type PersistedSettings = {
-  hourlyValue: string;
-  currency: CurrencyCode;
   dailyLimitHours: string;
   digestTime: string;
   syncApiUrl?: string;
@@ -113,13 +115,19 @@ type PersistedSettings = {
   usageArchive?: UsageArchive;
   usageRange?: UsageRange;
   usageSources?: UsageSource[];
+  exportFormat?: ExportFormat;
+  exportMode?: ExportMode;
+  exportRangePreset?: ExportRangePreset;
+  exportDateRange?: ExportDateRange;
+  exportSources?: UsageSource[];
+  exportSections?: ExportSection[];
+  exportIncludeExcludedTargets?: boolean;
   targets: PersistedTarget[];
 };
 
 type ScreenTimeExportSummary = {
   fileName: string;
-  detailedRows: number;
-  targetCount: number;
+  rows: number;
   exportedAtLabel: string;
 };
 
@@ -175,9 +183,10 @@ function parseDigestTime(value: string): { hour: number; minute: number; label: 
   };
 }
 
-function exportFileName(date: Date, generatedAt: Date): string {
+function exportFileName(range: ExportDateRange, generatedAt: Date, format: ExportFormat): string {
   const timestamp = generatedAt.toISOString().replace(/[:.]/g, '-');
-  return `timemd-mobile-screentime-${localDateKey(date)}-${timestamp}.json`;
+  const rangeLabel = range.startDay === range.endDay ? range.startDay : `${range.startDay}-to-${range.endDay}`;
+  return `timemd-export-${rangeLabel}-${timestamp}.${exportExtension(format)}`;
 }
 
 function isCurrentLocalDay(date: Date): boolean {
@@ -268,97 +277,6 @@ function matchedTargetIdsForDetailedUsage(record: ScreenTimeDetailedUsage, targe
       return bundleIdentifiers.includes(identifier);
     })
     .map((target) => target.id);
-}
-
-function buildScreenTimeExportPayload({
-  authorization,
-  cloudSyncSummary,
-  currency,
-  date,
-  detailedUsage,
-  digestLabel,
-  generatedAt,
-  historyImportSummary,
-  hourlyValue,
-  limitMinutes,
-  providerKind,
-  targets,
-}: {
-  authorization: ScreenTimeAuthorization;
-  cloudSyncSummary: RemoteDailyUsageResponse | null;
-  currency: CurrencyCode;
-  date: Date;
-  detailedUsage: ScreenTimeDetailedUsage[];
-  digestLabel: string;
-  generatedAt: Date;
-  historyImportSummary: BrowserHistoryImportSummary | null;
-  hourlyValue: number;
-  limitMinutes: number;
-  providerKind: 'native' | 'mock';
-  targets: TrackedTarget[];
-}) {
-  const totalMinutes = sumMinutes(targets);
-
-  return {
-    schema: 'tech.isolated.timemd.mobile.screen-time-export.v1',
-    app: 'time.md mobile',
-    generatedAt: generatedAt.toISOString(),
-    localDate: localDateKey(date),
-    platform: Platform.OS,
-    provider: providerKind,
-    authorization,
-    settings: {
-      currency,
-      currencySymbol: currencySymbols[currency],
-      hourlyValue,
-      dailyLimitMinutes: limitMinutes,
-      digestTime: digestLabel,
-    },
-    summary: {
-      totalMinutes,
-      totalCost: calculateCost(totalMinutes, hourlyValue),
-      activeTargetCount: targets.filter((target) => target.enabled).length,
-      targetCount: targets.length,
-      detailedScreenTimeRows: detailedUsage.length,
-    },
-    targets: targets.map((target) => {
-      const countedMinutes = target.enabled ? target.minutes : 0;
-      return {
-        id: target.id,
-        type: target.type,
-        name: target.name,
-        subtitle: target.subtitle,
-        enabled: target.enabled,
-        minutes: target.minutes,
-        countedMinutes,
-        cost: calculateCost(countedMinutes, hourlyValue),
-        sourceBreakdown: {
-          deviceMinutes: localDeviceMinutes(target),
-          historyMinutes: target.historyMinutes ?? 0,
-          remoteMinutes: target.remoteMinutes ?? 0,
-          dashboardSources: sourceMinutesForTarget(target),
-        },
-        identifiers: {
-          androidPackageNames: target.androidPackageNames ?? [],
-          iosBundleIdentifiers: target.iosBundleIdentifiers ?? [],
-          macosBundleIdentifiers: target.macosBundleIdentifiers ?? [],
-          domains: target.domains ?? [],
-        },
-      };
-    }),
-    detailedScreenTime: detailedUsage.map((record) => ({
-      ...record,
-      matchedTargetIds: matchedTargetIdsForDetailedUsage(record, targets),
-    })),
-    browserHistoryImport: historyImportSummary,
-    cloudSync: cloudSyncSummary
-      ? {
-          localDate: cloudSyncSummary.localDate,
-          generatedAtMs: cloudSyncSummary.generatedAtMs,
-          totals: cloudSyncSummary.totals,
-        }
-      : null,
-  };
 }
 
 const legacyPresetTargetIds = new Set([
@@ -994,8 +912,6 @@ export default function App() {
   const provider = useMemo(() => getScreenTimeProvider(), []);
   const [activeTab, setActiveTab] = useState<AppTab>('overview');
   const [targets, setTargets] = useState<TrackedTarget[]>([]);
-  const [hourlyValue, setHourlyValue] = useState('300');
-  const [currency, setCurrency] = useState<CurrencyCode>('INR');
   const [dailyLimitHours, setDailyLimitHours] = useState('2');
   const [digestTime, setDigestTime] = useState('21:30');
   const [authorization, setAuthorization] = useState<ScreenTimeAuthorization>('notDetermined');
@@ -1018,14 +934,19 @@ export default function App() {
   const [iCloudSyncSummary, setICloudSyncSummary] = useState<ICloudSyncSummary | null>(null);
   const [exportingScreenTime, setExportingScreenTime] = useState(false);
   const [screenTimeExportSummary, setScreenTimeExportSummary] = useState<ScreenTimeExportSummary | null>(null);
+  const [exportFormat, setExportFormat] = useState<ExportFormat>('json');
+  const [exportMode, setExportMode] = useState<ExportMode>('general');
+  const [exportRangePreset, setExportRangePreset] = useState<ExportRangePreset>('week');
+  const [exportDateRange, setExportDateRange] = useState<ExportDateRange>(() => exportDateRangeForPreset('week'));
+  const [exportSources, setExportSources] = useState<UsageSource[]>([...allUsageSources]);
+  const [exportSections, setExportSections] = useState<ExportSection[]>(generalExportSections);
+  const [exportIncludeExcludedTargets, setExportIncludeExcludedTargets] = useState(false);
   const targetsRef = useRef(targets);
   const didResolveStoredAppNamesRef = useRef(false);
   const activeLocalDayRef = useRef(localDateKey(new Date()));
 
-  const rate = parsePositiveNumber(hourlyValue, 0);
   const limitMinutes = Math.round(parsePositiveNumber(dailyLimitHours, 0) * 60);
   const totalMinutes = sumMinutes(targets);
-  const totalCost = calculateCost(totalMinutes, rate);
   const currentSnapshot = useMemo(
     () => createDailyUsageSnapshot(localDateKey(new Date()), targets, hourlyMinutes, observedSources),
     [hourlyMinutes, observedSources, targets],
@@ -1045,11 +966,9 @@ export default function App() {
     [dailyTotals, effectiveUsageArchive, targets, usageRange, usageSources],
   );
   const filteredTotalMinutes = filteredUsage.totalMinutes;
-  const filteredTotalCost = calculateCost(filteredTotalMinutes, rate);
   const allSourcesSelected = allUsageSources.every((source) => usageSources.has(source));
   const revealsObservedWebsites = !allSourcesSelected && usageSources.has('web');
   const projectionMinutes = dailyProjection(filteredTotalMinutes);
-  const projectionCost = calculateCost(projectionMinutes, rate);
   const attributedTargets = filteredUsage.targets.filter((target) => target.id !== '__legacy-unattributed-history');
   const maxTargetMinutes = Math.max(1, ...attributedTargets.map((target) => target.minutes));
   const progress = limitMinutes > 0 ? Math.min(filteredTotalMinutes / limitMinutes, 1) : 0;
@@ -1095,11 +1014,13 @@ export default function App() {
         }
 
         const parsed = JSON.parse(serialized) as Partial<PersistedSettings>;
-        if (typeof parsed.hourlyValue === 'string') {
-          setHourlyValue(parsed.hourlyValue);
-        }
-        if (parsed.currency && currencies.includes(parsed.currency)) {
-          setCurrency(parsed.currency);
+        if (!stored) {
+          await cancelScheduledDigests().catch((error) => {
+            console.warn('Failed to clear a legacy daily digest', error);
+          });
+          await provider.cancelDailyDigest?.().catch((error) => {
+            console.warn('Failed to clear a legacy native digest', error);
+          });
         }
         if (typeof parsed.dailyLimitHours === 'string') {
           setDailyLimitHours(parsed.dailyLimitHours);
@@ -1137,6 +1058,29 @@ export default function App() {
             setUsageSources(new Set(validSources));
           }
         }
+        if (parsed.exportFormat && ['json', 'csv', 'yaml', 'markdown', 'obsidian'].includes(parsed.exportFormat)) {
+          setExportFormat(parsed.exportFormat);
+        }
+        if (parsed.exportMode && ['general', 'extensive', 'custom'].includes(parsed.exportMode)) {
+          setExportMode(parsed.exportMode);
+        }
+        if (parsed.exportRangePreset && ['today', 'week', 'month', 'year', 'custom'].includes(parsed.exportRangePreset)) {
+          setExportRangePreset(parsed.exportRangePreset);
+        }
+        if (parsed.exportDateRange && isValidExportDateRange(parsed.exportDateRange)) {
+          setExportDateRange(parsed.exportDateRange);
+        }
+        if (Array.isArray(parsed.exportSources)) {
+          const validSources = parsed.exportSources.filter((source): source is UsageSource => allUsageSources.includes(source));
+          if (validSources.length > 0) setExportSources(validSources);
+        }
+        if (Array.isArray(parsed.exportSections)) {
+          const validSections = parsed.exportSections.filter((section): section is ExportSection => allExportSections.includes(section));
+          if (validSections.length > 0) setExportSections(validSections);
+        }
+        if (typeof parsed.exportIncludeExcludedTargets === 'boolean') {
+          setExportIncludeExcludedTargets(parsed.exportIncludeExcludedTargets);
+        }
         const isCurrentDay = Boolean(stored) && parsed.localDay === localDateKey(new Date());
         const hydratedTargets = mergePersistedTargets(parsed.targets, isCurrentDay);
         setTargets(hydratedTargets);
@@ -1171,8 +1115,6 @@ export default function App() {
     }
 
     const settings: PersistedSettings = {
-      hourlyValue,
-      currency,
       dailyLimitHours,
       digestTime,
       syncApiUrl,
@@ -1183,6 +1125,13 @@ export default function App() {
       usageArchive,
       usageRange,
       usageSources: allUsageSources.filter((source) => usageSources.has(source)),
+      exportFormat,
+      exportMode,
+      exportRangePreset,
+      exportDateRange,
+      exportSources,
+      exportSections,
+      exportIncludeExcludedTargets,
       targets: targets.map((target) => ({
         id: target.id,
         type: target.type,
@@ -1207,7 +1156,7 @@ export default function App() {
     AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)).catch((error) => {
       console.warn('Failed to persist time.md settings', error);
     });
-  }, [currency, dailyLimitHours, dailyTotals, digestTime, hourlyValue, hydrated, iCloudSyncEnabled, syncApiUrl, syncToken, targets, usageArchive, usageRange, usageSources]);
+  }, [dailyLimitHours, dailyTotals, digestTime, exportDateRange, exportFormat, exportIncludeExcludedTargets, exportMode, exportRangePreset, exportSections, exportSources, hydrated, iCloudSyncEnabled, syncApiUrl, syncToken, targets, usageArchive, usageRange, usageSources]);
 
   useEffect(() => {
     targetsRef.current = targets;
@@ -1724,7 +1673,21 @@ export default function App() {
     }
   }
 
+  function handleExportRangePresetChange(preset: ExportRangePreset) {
+    setExportRangePreset(preset);
+    if (preset !== 'custom') setExportDateRange(exportDateRangeForPreset(preset));
+  }
+
   async function handleExportScreenTimeData() {
+    if (exportSources.length === 0 || exportSections.length === 0) {
+      Alert.alert('Nothing to Export', 'Choose at least one source and one section.');
+      return;
+    }
+    if (!isValidExportDateRange(exportDateRange)) {
+      Alert.alert('Invalid Date Range', 'Enter valid dates as YYYY-MM-DD, with the start date on or before the end date.');
+      return;
+    }
+
     setExportingScreenTime(true);
     try {
       const exportDate = new Date();
@@ -1733,7 +1696,8 @@ export default function App() {
       setAuthorization(latestAuthorization);
 
       let detailedUsage: ScreenTimeDetailedUsage[] = [];
-      if (provider.getDetailedUsage && canReadNativeUsage(provider.kind, latestAuthorization)) {
+      const includesToday = exportDateRange.startDay <= localDateKey(exportDate) && exportDateRange.endDay >= localDateKey(exportDate);
+      if (includesToday && exportSections.includes('rawScreenTime') && provider.getDetailedUsage && canReadNativeUsage(provider.kind, latestAuthorization)) {
         try {
           detailedUsage = await provider.getDetailedUsage(exportDate);
         } catch (error) {
@@ -1741,56 +1705,57 @@ export default function App() {
         }
       }
 
-      const payload = buildScreenTimeExportPayload({
+      const payload = buildUsageExportPayload({
+        archive: effectiveUsageArchive,
         authorization: latestAuthorization,
         cloudSyncSummary,
-        currency,
-        date: exportDate,
+        configuration: {
+          format: exportFormat,
+          sources: exportSources,
+          sections: exportSections,
+          dateRange: exportDateRange,
+          includeExcludedTargets: exportIncludeExcludedTargets,
+        },
         detailedUsage,
         digestLabel: digest.label,
         generatedAt,
         historyImportSummary,
-        hourlyValue: rate,
         limitMinutes,
+        platform: Platform.OS,
         providerKind: provider.kind,
         targets,
       });
       const directory = FileSystem.documentDirectory;
-      if (!directory) {
-        throw new Error('This build cannot write an export file.');
-      }
+      if (!directory) throw new Error('This build cannot write an export file.');
 
-      const fileName = exportFileName(exportDate, generatedAt);
+      const fileName = exportFileName(exportDateRange, generatedAt, exportFormat);
       const fileUri = `${directory}${fileName}`;
-      await FileSystem.writeAsStringAsync(fileUri, JSON.stringify(payload, null, 2), {
+      await FileSystem.writeAsStringAsync(fileUri, renderUsageExport(payload, exportFormat), {
         encoding: FileSystem.EncodingType.UTF8,
       });
 
+      const rows = (payload.applications?.length ?? 0)
+        + (payload.websites?.length ?? 0)
+        + (payload.dailyTrends?.length ?? 0)
+        + (payload.hourlyActivity?.length ?? 0)
+        + (payload.rawScreenTime?.length ?? 0);
       setScreenTimeExportSummary({
         fileName,
-        detailedRows: detailedUsage.length,
-        targetCount: targets.length,
+        rows,
         exportedAtLabel: generatedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       });
 
-      await Share.share(
-        {
-          title: 'time.md Screen Time Export',
-          url: fileUri,
-          message: `time.md Screen Time export for ${localDateKey(exportDate)} (${detailedUsage.length} detailed rows).`,
-        },
-        {
-          subject: 'time.md Screen Time Export',
-        },
-      );
+      await Share.share({
+        title: 'time.md Usage Export',
+        url: fileUri,
+        message: `time.md export for ${exportDateRange.startDay} – ${exportDateRange.endDay} (${exportSources.join(', ')}).`,
+      }, { subject: 'time.md Usage Export' });
 
-      if (provider.kind === 'native' && latestAuthorization !== 'authorized') {
+      if (exportSections.includes('rawScreenTime') && provider.kind === 'native' && latestAuthorization !== 'authorized') {
         Alert.alert('Export Created Without Raw iOS Rows', screenTimeAccessMessage(latestAuthorization));
-      } else if (detailedUsage.length === 0) {
-        Alert.alert('Export Created', 'The JSON file includes app and website totals, but no raw usage rows were available for the selected day.');
       }
     } catch (error) {
-      Alert.alert('Export Failed', error instanceof Error ? error.message : 'Could not write the Screen Time export file.');
+      Alert.alert('Export Failed', error instanceof Error ? error.message : 'Could not write the usage export file.');
     } finally {
       setExportingScreenTime(false);
     }
@@ -1807,8 +1772,6 @@ export default function App() {
       const scheduled = await provider.scheduleDailyDigest({
         hour: digest.hour,
         minute: digest.minute,
-        hourlyValue: rate,
-        currencySymbol: currencySymbols[currency],
         targets,
       });
 
@@ -1820,8 +1783,6 @@ export default function App() {
     }
 
     const notificationId = await scheduleDailyDigest({
-      cost: totalCost,
-      currency,
       minutes: totalMinutes,
       hour: digest.hour,
       minute: digest.minute,
@@ -1833,11 +1794,11 @@ export default function App() {
     }
 
     setDigestTime(digest.label);
-    Alert.alert('Digest Scheduled', `time.md will send your attention-cost digest every day at ${digest.label}.`);
+    Alert.alert('Digest Scheduled', `time.md will send your screen-time digest every day at ${digest.label}.`);
   }
 
   async function handleSendPreview() {
-    const sent = await sendTestDigest(totalCost, currency, totalMinutes);
+    const sent = await sendTestDigest(totalMinutes);
     Alert.alert(sent ? 'Preview Sent' : 'Notifications Disabled', sent ? 'Check your notification shade.' : 'Enable notifications to send a preview.');
   }
 
@@ -1884,10 +1845,9 @@ export default function App() {
             <View style={styles.heroTopRow}>
               <View style={styles.heroCopy}>
                 <Text style={styles.eyebrow}>{filteredUsage.periodLabel} · {filteredUsage.sourceLabel}</Text>
-                <Text style={styles.heroAmount}>{formatCurrency(filteredTotalCost, currency)}</Text>
+                <Text style={styles.heroAmount}>{formatDuration(filteredTotalMinutes)}</Text>
                 <Text style={styles.heroDescription}>
-                  {formatDuration(filteredTotalMinutes)} across {activeTargetCount} {revealsObservedWebsites ? 'observed' : 'included'} apps and websites at {currencySymbols[currency]}
-                  {rate.toLocaleString()}/hour
+                  Across {activeTargetCount} {revealsObservedWebsites ? 'observed' : 'included'} apps and websites
                 </Text>
               </View>
               <View style={styles.statusBadge}>
@@ -1937,9 +1897,9 @@ export default function App() {
 
             <View style={styles.statGrid}>
               {usageRange === 'day' ? (
-                <Stat label="Projected Today" value={formatCurrency(projectionCost, currency)} detail={formatDuration(projectionMinutes)} />
+                <Stat label="Projected Today" value={formatDuration(projectionMinutes)} detail="Based on today’s pace" />
               ) : (
-                <Stat label="Daily Average" value={formatCurrency(calculateCost(filteredUsage.averageDailyMinutes, rate), currency)} detail={formatDuration(filteredUsage.averageDailyMinutes)} />
+                <Stat label="Daily Average" value={formatDuration(filteredUsage.averageDailyMinutes)} detail={`${filteredUsage.coveredDays} days with data`} />
               )}
               <Stat
                 label={usageRange === 'day' ? 'Notification' : 'Range'}
@@ -1961,9 +1921,7 @@ export default function App() {
               description={`${filteredUsage.sourceLabel} across the selected range. Historical views fill in as each day is synced on this device.`}
             />
             <UsageVisualizations
-              currency={currency}
               hourlyMinutes={filteredUsage.hourlyMinutes}
-              hourlyValue={rate}
               periodLabel={filteredUsage.periodLabel}
               points={filteredUsage.trendPoints}
               targets={filteredUsage.targets}
@@ -1997,8 +1955,6 @@ export default function App() {
               {apps.map((target) => (
                 <TargetRow
                   key={target.id}
-                  currency={currency}
-                  hourlyValue={rate}
                   maxMinutes={maxTargetMinutes}
                   onToggle={(enabled) => toggleTarget(target.id, enabled)}
                   target={target}
@@ -2020,8 +1976,6 @@ export default function App() {
               {websites.map((target) => (
                 <TargetRow
                   key={target.id}
-                  currency={currency}
-                  hourlyValue={rate}
                   maxMinutes={maxTargetMinutes}
                   onToggle={(enabled) => toggleTarget(target.id, enabled)}
                   target={target}
@@ -2099,29 +2053,29 @@ export default function App() {
             ) : null}
           </Card>
 
-          <Card>
-            <SectionHeader
-              eyebrow="Export"
-              title="Detailed Screen Time Data"
-              description="Share a JSON export with today’s app and website totals, source breakdowns, cloud/history summaries, and raw platform usage rows when available."
-            />
-            <View style={styles.historyImportBox}>
-              <Text style={styles.historyImportText}>
-                Exports stay on-device until you share them. The file excludes sync tokens and includes raw hourly DeviceActivity rows only when iOS Screen Time data access is authorized.
-              </Text>
-              <Button onPress={handleExportScreenTimeData} disabled={exportingScreenTime} style={styles.historyImportButton}>
-                {exportingScreenTime ? 'Exporting…' : 'Export Screen Time JSON'}
-              </Button>
-            </View>
-            {screenTimeExportSummary ? (
-              <View style={styles.historySummaryGrid}>
-                <Stat label="Rows" value={`${screenTimeExportSummary.detailedRows}`} detail="Detailed data" />
-                <Stat label="Targets" value={`${screenTimeExportSummary.targetCount}`} detail="Exported totals" />
-                <Stat label="File" value={screenTimeExportSummary.exportedAtLabel} detail={screenTimeExportSummary.fileName} />
-              </View>
-            ) : null}
-          </Card>
             </>
+          ) : null}
+
+          {activeTab === 'export' ? (
+            <ExportView
+              dateRange={exportDateRange}
+              exporting={exportingScreenTime}
+              format={exportFormat}
+              includeExcludedTargets={exportIncludeExcludedTargets}
+              mode={exportMode}
+              onDateRangeChange={setExportDateRange}
+              onExport={handleExportScreenTimeData}
+              onFormatChange={setExportFormat}
+              onIncludeExcludedTargetsChange={setExportIncludeExcludedTargets}
+              onModeChange={setExportMode}
+              onRangePresetChange={handleExportRangePresetChange}
+              onSectionsChange={setExportSections}
+              onSourcesChange={setExportSources}
+              rangePreset={exportRangePreset}
+              sections={exportSections}
+              sources={exportSources}
+              summary={screenTimeExportSummary}
+            />
           ) : null}
 
           {activeTab === 'settings' ? (
@@ -2129,38 +2083,11 @@ export default function App() {
           <Card>
             <SectionHeader
               eyebrow="Settings"
-              title="Cost Formula"
-              description="time.md multiplies tracked minutes by the hourly value you choose."
+              title="Screen Time Management"
+              description="Set a daily screen-time budget and choose when time.md should send your daily usage summary."
             />
 
-            <View style={styles.settingsGroup}>
-              <Text style={styles.fieldLabel}>Currency</Text>
-              <View style={styles.currencyRow}>
-                {currencies.map((item) => {
-                  const selected = item === currency;
-                  return (
-                    <Pressable
-                      key={item}
-                      accessibilityRole="button"
-                      onPress={() => setCurrency(item)}
-                      style={[styles.currencyChip, selected ? styles.currencyChipSelected : null]}
-                    >
-                      <Text style={[styles.currencyChipText, selected ? styles.currencyChipTextSelected : null]}>
-                        {currencySymbols[item]} {item}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
             <View style={styles.inputGrid}>
-              <Field
-                label="Hourly Value"
-                onChangeText={setHourlyValue}
-                prefix={currencySymbols[currency]}
-                value={hourlyValue}
-              />
               <Field label="Daily Budget" onChangeText={setDailyLimitHours} suffix="hours" value={dailyLimitHours} />
               <Field label="Digest Time" onChangeText={setDigestTime} placeholder="21:30" value={digestTime} />
             </View>
@@ -2183,7 +2110,7 @@ export default function App() {
             />
             <View style={styles.connectorRows}>
               <ConnectorRow platform="iOS" detail="FamilyControls authorization and current-device app/domain discovery on iOS 26.4+ with Screen Time data access" />
-              <ConnectorRow platform="Android" detail="UsageStatsManager event reads plus a native alarm receiver for live daily digests" />
+              <ConnectorRow platform="Android" detail="UsageStatsManager event reads plus a native alarm receiver for live screen-time digests" />
               <ConnectorRow platform="iCloud" detail="Optional CloudKit sync exchanges encrypted daily snapshots with the direct-distributed time.md Mac app" />
               <ConnectorRow platform="Websites" detail="iOS DeviceActivity can return web-domain activity; Android and older iOS builds can use explicit browser-history import or Chrome extension sync" />
             </View>
@@ -2224,19 +2151,17 @@ type FieldProps = {
   label: string;
   value: string;
   onChangeText: (value: string) => void;
-  prefix?: string;
   suffix?: string;
   placeholder?: string;
   keyboardType?: 'decimal-pad' | 'default' | 'url';
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
 };
 
-function Field({ label, value, onChangeText, prefix, suffix, placeholder, keyboardType = 'decimal-pad', autoCapitalize }: FieldProps) {
+function Field({ label, value, onChangeText, suffix, placeholder, keyboardType = 'decimal-pad', autoCapitalize }: FieldProps) {
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <View style={styles.inputWrapper}>
-        {prefix ? <Text style={styles.inputAffix}>{prefix}</Text> : null}
         <TextInput
           autoCapitalize={autoCapitalize}
           keyboardType={keyboardType}
@@ -2254,15 +2179,12 @@ function Field({ label, value, onChangeText, prefix, suffix, placeholder, keyboa
 
 type TargetRowProps = {
   target: TrackedTarget;
-  hourlyValue: number;
-  currency: CurrencyCode;
   maxMinutes: number;
   onToggle: (enabled: boolean) => void;
 };
 
-function TargetRow({ target, hourlyValue, currency, maxMinutes, onToggle }: TargetRowProps) {
+function TargetRow({ target, maxMinutes, onToggle }: TargetRowProps) {
   const includedInView = target.includedInFilteredTotal ?? target.enabled;
-  const cost = calculateCost(includedInView ? target.minutes : 0, hourlyValue);
   const width = `${Math.max(5, (target.minutes / maxMinutes) * 100)}%` as `${number}%`;
   const sourceMinutes = sourceMinutesForTarget(target);
   const sourceBadges = allUsageSources
@@ -2289,7 +2211,6 @@ function TargetRow({ target, hourlyValue, currency, maxMinutes, onToggle }: Targ
         </View>
       </View>
       <View style={styles.targetRight}>
-        <Text style={styles.targetCost}>{formatCurrency(cost, currency)}</Text>
         <Toggle value={target.enabled} onValueChange={onToggle} />
       </View>
     </View>
@@ -2587,48 +2508,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   targetRight: {
-    width: 72,
     alignItems: 'flex-end',
-    gap: spacing[2],
-  },
-  targetCost: {
-    ...typography.heading14,
-    color: colors.primary,
-    fontVariant: ['tabular-nums'],
-  },
-  settingsGroup: {
-    marginTop: spacing[4],
-    gap: spacing[2],
   },
   fieldLabel: {
     ...typography.label13,
     color: colors.primary,
     fontWeight: '600',
-  },
-  currencyRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing[2],
-  },
-  currencyChip: {
-    minHeight: 36,
-    justifyContent: 'center',
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.grayAlpha200,
-    backgroundColor: colors.background100,
-    paddingHorizontal: spacing[3],
-  },
-  currencyChipSelected: {
-    backgroundColor: colors.gray1000,
-    borderColor: colors.gray1000,
-  },
-  currencyChipText: {
-    ...typography.button14,
-    color: colors.primary,
-  },
-  currencyChipTextSelected: {
-    color: colors.background100,
   },
   inputGrid: {
     marginTop: spacing[4],

@@ -33,8 +33,6 @@ export type ScreenTimeDetailedUsage = {
 export type NativeDigestSchedule = {
   hour: number;
   minute: number;
-  hourlyValue: number;
-  currencySymbol: string;
   targets: TrackedTarget[];
 };
 

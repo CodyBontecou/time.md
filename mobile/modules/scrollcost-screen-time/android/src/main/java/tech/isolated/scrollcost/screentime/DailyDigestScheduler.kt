@@ -14,16 +14,12 @@ object DailyDigestScheduler {
   private const val PREFS_NAME = "scrollcost_daily_digest"
   private const val KEY_HOUR = "hour"
   private const val KEY_MINUTE = "minute"
-  private const val KEY_HOURLY_VALUE = "hourlyValue"
-  private const val KEY_CURRENCY_SYMBOL = "currencySymbol"
   private const val KEY_TARGETS = "targets"
 
   fun saveConfig(
     context: Context,
     hour: Int,
     minute: Int,
-    hourlyValue: Double,
-    currencySymbol: String,
     targets: List<Map<String, Any>>
   ) {
     val serializedTargets = JSONArray()
@@ -42,8 +38,6 @@ object DailyDigestScheduler {
       .edit()
       .putInt(KEY_HOUR, hour.coerceIn(0, 23))
       .putInt(KEY_MINUTE, minute.coerceIn(0, 59))
-      .putFloat(KEY_HOURLY_VALUE, hourlyValue.toFloat())
-      .putString(KEY_CURRENCY_SYMBOL, currencySymbol)
       .putString(KEY_TARGETS, serializedTargets.toString())
       .apply()
   }
@@ -76,8 +70,6 @@ object DailyDigestScheduler {
   fun loadDigestConfig(context: Context): DigestConfig {
     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     return DigestConfig(
-      hourlyValue = prefs.getFloat(KEY_HOURLY_VALUE, 0f).toDouble(),
-      currencySymbol = prefs.getString(KEY_CURRENCY_SYMBOL, "$")?.trim().orEmpty().ifBlank { "$" },
       targets = parseTargets(prefs.getString(KEY_TARGETS, "[]") ?: "[]")
     )
   }
@@ -148,8 +140,6 @@ object DailyDigestScheduler {
 }
 
 data class DigestConfig(
-  val hourlyValue: Double,
-  val currencySymbol: String,
   val targets: List<DigestTarget>
 )
 

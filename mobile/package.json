@@ -1,0 +1,38 @@
+{
+  "name": "timemd-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo/AppEntry.js",
+  "scripts": {
+    "start": "expo start",
+    "ios": "expo run:ios",
+    "android": "expo run:android",
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test 'src/**/*.test.ts'",
+    "cf:typecheck": "tsc cloudflare/src/index.ts --noEmit --target es2022 --module esnext --moduleResolution node --lib es2022,dom --strict --skipLibCheck",
+    "cf:dev": "npx --yes wrangler dev --config cloudflare/wrangler.toml",
+    "cf:deploy": "npx --yes wrangler deploy --config cloudflare/wrangler.toml",
+    "cf:d1:create": "npx --yes wrangler d1 create scrollcost",
+    "cf:d1:migrate:local": "npx --yes wrangler d1 migrations apply scrollcost --local --config cloudflare/wrangler.toml",
+    "cf:d1:migrate:remote": "npx --yes wrangler d1 migrations apply scrollcost --remote --config cloudflare/wrangler.toml",
+    "macos:tracker": "swift run --package-path clients/macos-tracker ScrollCostMacTracker"
+  },
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "2.1.2",
+    "expo": "^53.0.0",
+    "expo-document-picker": "~13.1.6",
+    "expo-file-system": "~18.1.11",
+    "expo-notifications": "^0.31.0",
+    "expo-secure-store": "~14.2.4",
+    "react": "19.0.0",
+    "react-native": "0.79.6",
+    "react-native-svg": "15.11.2",
+    "scrollcost-screen-time": "file:modules/scrollcost-screen-time"
+  },
+  "devDependencies": {
+    "@types/react": "~19.0.10",
+    "tsx": "^4.23.0",
+    "typescript": "~5.8.3"
+  }
+}

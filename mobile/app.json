@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "time.md",
+    "slug": "time-md-mobile",
+    "scheme": "timemd",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "icon": "./assets/icon.png",
+      "bundleIdentifier": "com.bontecou.time.md.mobile",
+      "infoPlist": {
+        "NSUserNotificationsUsageDescription": "time.md sends an end-of-day digest with the money value of your tracked screen time."
+      }
+    },
+    "android": {
+      "package": "com.bontecou.timemd.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "permissions": [
+        "POST_NOTIFICATIONS",
+        "PACKAGE_USAGE_STATS"
+      ]
+    },
+    "plugins": [
+      "expo-notifications",
+      "./modules/scrollcost-screen-time/app.plugin.js",
+      "./plugins/with-ios-debug-bundle-fallback.js",
+      "expo-secure-store"
+    ],
+    "extra": {
+      "timeMdCloudKitContainer": "iCloud.com.bontecou.time.md"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "ScrollCost Chrome Tracker",
+  "description": "Tracks active time on configured scrollable domains and syncs daily totals to ScrollCost.",
+  "version": "0.1.0",
+  "permissions": ["alarms", "idle", "storage", "tabs", "windows"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "ScrollCost",
+    "default_popup": "popup.html"
+  }
+}

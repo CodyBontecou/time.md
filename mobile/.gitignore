@@ -1,0 +1,13 @@
+node_modules/
+.expo/
+/android
+/ios
+dist/
+web-build/
+build/
+.build/
+.swiftpm/
+*.log
+.DS_Store
+.env
+.env.*

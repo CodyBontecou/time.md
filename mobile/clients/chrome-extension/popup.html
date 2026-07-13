@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ScrollCost</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="mark">$</div>
+        <div>
+          <h1>ScrollCost</h1>
+          <p>Arc / Chrome domain tracker</p>
+        </div>
+      </header>
+
+      <section class="card">
+        <label class="row">
+          <span>Tracking enabled</span>
+          <input id="trackingEnabled" type="checkbox" />
+        </label>
+        <label>
+          Worker URL
+          <input id="apiUrl" placeholder="https://scrollcost-api.example.workers.dev" spellcheck="false" />
+        </label>
+        <label>
+          Sync token
+          <input id="syncToken" placeholder="Paste token from iOS app" spellcheck="false" />
+        </label>
+        <label>
+          Device name
+          <input id="deviceName" placeholder="Chrome" />
+        </label>
+        <div class="grid">
+          <label>
+            Idle seconds
+            <input id="idleSeconds" min="15" type="number" />
+          </label>
+          <label>
+            Sync seconds
+            <input id="syncIntervalSeconds" min="60" type="number" />
+          </label>
+        </div>
+        <div class="buttons">
+          <button id="save">Save</button>
+          <button id="syncNow" class="secondary">Sync now</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Today</h2>
+        <p id="currentTab" class="diagnostic">Checking current Arc tab…</p>
+        <div id="todayTotals" class="totals"></div>
+        <p id="lastSync" class="muted">Loading…</p>
+      </section>
+
+      <section class="card">
+        <h2>Tracked domains</h2>
+        <div id="targets" class="targets"></div>
+      </section>
+
+      <p id="status" class="status"></p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

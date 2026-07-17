@@ -14,7 +14,7 @@ function buildUrlFromTemplate(template, version) {
     .replaceAll('{tag}', `v${version}`);
 }
 
-export async function onRequestGet({ request, env }) {
+async function handleDownload({ request, env }) {
   const url = new URL(request.url);
   const version = versionFromRequest(url);
   if (!version) {
@@ -49,6 +49,10 @@ export async function onRequestGet({ request, env }) {
   }
 }
 
-export async function onRequestPost() {
+export async function onRequest(context) {
+  if (context.request.method === 'GET' || context.request.method === 'HEAD') {
+    return handleDownload(context);
+  }
+
   return jsonError('Method not allowed', 405);
 }

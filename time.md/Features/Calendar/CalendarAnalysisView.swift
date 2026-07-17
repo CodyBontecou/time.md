@@ -689,14 +689,18 @@ struct CalendarAnalysisView: View {
         }
     }
 
+    private var sourceTaskKey: String {
+        filters.selectedUsageSources.map(\.rawValue).sorted().joined(separator: ",")
+    }
+
     private var monthTaskID: String {
         let components = calendar.dateComponents([.year, .month], from: displayedMonth)
-        return "\(components.year ?? 0)-\(components.month ?? 0)"
+        return "\(components.year ?? 0)-\(components.month ?? 0)-\(sourceTaskKey)-\(filters.refreshToken)"
     }
 
     private var selectedDayTaskID: String {
         guard let day = selectedDay else { return "none" }
-        return calendar.startOfDay(for: day).description
+        return "\(calendar.startOfDay(for: day).timeIntervalSince1970)-\(sourceTaskKey)-\(filters.refreshToken)"
     }
 
     // MARK: - Data Loading
@@ -710,7 +714,8 @@ struct CalendarAnalysisView: View {
             granularity: .day,
             selectedApps: filters.selectedApps,
             selectedCategories: filters.selectedCategories,
-            selectedHeatmapCells: []
+            selectedHeatmapCells: [],
+            selectedUsageSources: filters.selectedUsageSources
         )
 
         do {
@@ -736,7 +741,16 @@ struct CalendarAnalysisView: View {
 
         do {
             dayLoadError = nil
-            dayHourlyData = try await appEnvironment.dataService.fetchHourlyAppUsage(for: day)
+            let dayStart = calendar.startOfDay(for: day)
+            let snapshot = FilterSnapshot(
+                startDate: dayStart,
+                endDate: dayStart,
+                granularity: .day,
+                selectedApps: filters.selectedApps,
+                selectedCategories: filters.selectedCategories,
+                selectedUsageSources: filters.selectedUsageSources
+            )
+            dayHourlyData = try await appEnvironment.dataService.fetchCalendarDayData(filters: snapshot).hourlyData
             refreshDayDerivedData()
         } catch {
             dayLoadError = error

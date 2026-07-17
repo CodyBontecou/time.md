@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		SK0000000000000000000002 /* skills in Resources */ = {isa = PBXBuildFile; fileRef = SK0000000000000000000001 /* skills */; };
 		AA0000000000000000000002 /* ExportAutomationFormStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000001 /* ExportAutomationFormStateTests.swift */; };
+		XP0000000000000000000002 /* TimeMdCrossPlatformSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = XP0000000000000000000001 /* TimeMdCrossPlatformSyncTests.swift */; };
 		AA00000000000000000000E1 /* CLICommandTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000E0 /* CLICommandTests.swift */; };
 		LA0000000000000000000002 /* LicenseActivationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LA0000000000000000000001 /* LicenseActivationTests.swift */; };
 		BB0000000000000000000011 /* BlockRuleStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000010 /* BlockRuleStoreTests.swift */; };
@@ -68,6 +69,7 @@
 /* Begin PBXFileReference section */
 		SK0000000000000000000001 /* skills */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = skills; sourceTree = "<group>"; };
 		AA0000000000000000000001 /* ExportAutomationFormStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ExportAutomationFormStateTests.swift; sourceTree = "<group>"; };
+		XP0000000000000000000001 /* TimeMdCrossPlatformSyncTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TimeMdCrossPlatformSyncTests.swift; sourceTree = "<group>"; };
 		AA00000000000000000000E0 /* CLICommandTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CLICommandTests.swift; sourceTree = "<group>"; };
 		LA0000000000000000000001 /* LicenseActivationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LicenseActivationTests.swift; sourceTree = "<group>"; };
 		BB0000000000000000000010 /* BlockRuleStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockRuleStoreTests.swift; sourceTree = "<group>"; };
@@ -165,6 +167,7 @@
 			isa = PBXGroup;
 			children = (
 				AA0000000000000000000001 /* ExportAutomationFormStateTests.swift */,
+				XP0000000000000000000001 /* TimeMdCrossPlatformSyncTests.swift */,
 				AA00000000000000000000E0 /* CLICommandTests.swift */,
 				LA0000000000000000000001 /* LicenseActivationTests.swift */,
 				EK0000000000000000000016 /* TimeMdExportKitAdapterTests.swift */,
@@ -337,6 +340,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AA0000000000000000000002 /* ExportAutomationFormStateTests.swift in Sources */,
+				XP0000000000000000000002 /* TimeMdCrossPlatformSyncTests.swift in Sources */,
 				AA00000000000000000000E1 /* CLICommandTests.swift in Sources */,
 				LA0000000000000000000002 /* LicenseActivationTests.swift in Sources */,
 				EK0000000000000000000015 /* TimeMdExportKitAdapterTests.swift in Sources */,
@@ -513,6 +517,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = time.md/time.md.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 37;
@@ -547,6 +552,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = time.md/time.md.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 37;

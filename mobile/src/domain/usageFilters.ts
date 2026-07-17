@@ -25,7 +25,7 @@ export const usageRangeLabels: Record<UsageRange, string> = {
 export const usageSourceLabels: Record<UsageSource, string> = {
   mac: 'Mac',
   web: 'Web',
-  mobile: 'Mobile',
+  mobile: 'iOS',
 };
 
 export type ArchivedTargetUsage = Pick<
@@ -75,11 +75,13 @@ export function normalizeSourceMinutes(value: Partial<UsageSourceMinutes> | unde
 
 const browserBundleIdentifiers = [
   'app.zen-browser.zen',
+  'com.android.chrome',
   'com.apple.mobilesafari',
   'com.apple.safari',
   'com.brave.browser',
   'com.brave.ios.browser',
   'com.duckduckgo.macos.browser',
+  'com.duckduckgo.mobile.android',
   'com.duckduckgo.mobile.ios',
   'com.google.chrome',
   'com.google.chrome.ios',
@@ -87,14 +89,20 @@ const browserBundleIdentifiers = [
   'com.kagi.kagi',
   'com.kagi.kagimacos',
   'com.microsoft.edgemac',
+  'com.microsoft.emmx',
   'com.microsoft.msedge',
   'com.microsoft.msedge.ios',
+  'com.opera.browser',
   'com.operasoftware.coast',
   'com.operasoftware.opera',
+  'com.vivaldi.browser',
   'com.vivaldi.vivaldi',
   'company.thebrowser.browser',
   'org.mozilla.firefox',
+  'org.mozilla.firefox_beta',
+  'org.mozilla.fenix',
   'org.mozilla.ios.firefox',
+  'com.sec.android.app.sbrowser',
 ];
 
 const browserDisplayNames = /^(arc|brave|chrome|duckduckgo|firefox|google chrome|microsoft edge|opera|orion|safari|vivaldi|zen browser)$/i;
@@ -415,7 +423,9 @@ export function aggregateFilteredUsage({
           && selectedSources.has('web')
           && archivedTarget.type === 'website'
           && !hasIncludedBrowserUsage;
-        const includedInFilteredTotal = enabled || revealsDetectedWebsite;
+        const includedInFilteredTotal = (enabled
+          && !(archivedTarget.type === 'website' && hasIncludedBrowserUsage))
+          || revealsDetectedWebsite;
         if (includedInFilteredTotal) {
           dayMinutes += selectedMinutes;
         }

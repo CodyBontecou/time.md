@@ -6,6 +6,8 @@ on:
 
 jobs:
   dispatch:
+    # Mobile tags are handled separately from direct-distributed macOS launches.
+    if: ${{ startsWith(github.event.release.tag_name, 'v') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

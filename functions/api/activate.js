@@ -1,4 +1,5 @@
 import { json, jsonError, readJson, requireBinding } from '../../cloudflare/lib/http.js';
+import { recordSalesEvent } from '../../cloudflare/lib/analytics.js';
 import { hashActivationKey, normalizeActivationKey, previewActivationKey, sha256Hex } from '../../cloudflare/lib/license.js';
 
 function nowIso() {
@@ -48,13 +49,28 @@ export async function onRequestPost({ request, env }) {
           .bind(timestamp, appVersion, 'active', existing.id)
           .run();
       } else {
+        const activationId = crypto.randomUUID();
         await db
           .prepare(
             `INSERT INTO activations (id, license_id, device_hash, app_version, activated_at, last_seen_at, status)
              VALUES (?, ?, ?, ?, ?, ?, ?)`,
           )
-          .bind(crypto.randomUUID(), license.id, deviceHash, appVersion, timestamp, timestamp, 'active')
+          .bind(activationId, license.id, deviceHash, appVersion, timestamp, timestamp, 'active')
           .run();
+
+        await recordSalesEvent(
+          env,
+          {
+            eventName: 'license_activated',
+            funnel: 'license',
+            source: 'time.md app',
+            stripeSessionId: license.stripe_session_id,
+            licenseId: license.id,
+            appVersion,
+            dedupeKey: `license_activated:${activationId}`,
+          },
+          { request },
+        );
       }
     }
 

@@ -9,6 +9,7 @@ final class GlobalFilterStore {
     var selectedApps: Set<String>
     var selectedCategories: Set<String>
     var selectedHeatmapCells: Set<HeatmapCellCoordinate>
+    var selectedUsageSources: Set<UsageSource>
 
     /// Monotonically increasing token that forces views to re-query data.
     /// Increment via `triggerRefresh()` after syncing new data into screentime.db.
@@ -34,6 +35,7 @@ final class GlobalFilterStore {
         selectedApps: Set<String> = [],
         selectedCategories: Set<String> = [],
         selectedHeatmapCells: Set<HeatmapCellCoordinate> = [],
+        selectedUsageSources: Set<UsageSource> = UsageSource.all,
         timeOfDayRanges: [TimeOfDayRange] = [],
         weekdayFilter: Set<Int> = [],
         minDurationSeconds: Double? = nil,
@@ -45,6 +47,7 @@ final class GlobalFilterStore {
         self.selectedApps = selectedApps
         self.selectedCategories = selectedCategories
         self.selectedHeatmapCells = selectedHeatmapCells
+        self.selectedUsageSources = selectedUsageSources.isEmpty ? UsageSource.all : selectedUsageSources
         self.timeOfDayRanges = timeOfDayRanges
         self.weekdayFilter = weekdayFilter
         self.minDurationSeconds = minDurationSeconds
@@ -65,6 +68,7 @@ final class GlobalFilterStore {
             selectedApps: selectedApps,
             selectedCategories: selectedCategories,
             selectedHeatmapCells: selectedHeatmapCells,
+            selectedUsageSources: selectedUsageSources,
             timeOfDayRanges: timeOfDayRanges,
             weekdayFilter: weekdayFilter,
             minDurationSeconds: minDurationSeconds,
@@ -114,6 +118,23 @@ final class GlobalFilterStore {
     func clearAllFilters() {
         clearSelections()
         clearAdvancedFilters()
+        selectedUsageSources = UsageSource.all
+    }
+
+    func toggleUsageSource(_ source: UsageSource) {
+        if selectedUsageSources.contains(source) {
+            guard selectedUsageSources.count > 1 else { return }
+            selectedUsageSources.remove(source)
+        } else {
+            selectedUsageSources.insert(source)
+        }
+        triggerRefresh()
+    }
+
+    func selectAllUsageSources() {
+        guard selectedUsageSources != UsageSource.all else { return }
+        selectedUsageSources = UsageSource.all
+        triggerRefresh()
     }
 
     /// Bump the refresh token to force all views to re-query data.

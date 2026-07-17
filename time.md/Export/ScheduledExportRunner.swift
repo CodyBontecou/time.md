@@ -104,7 +104,8 @@ final class ScheduledExportRunner {
         return FilterSnapshot(
             startDate: range.start,
             endDate: range.end,
-            granularity: .day
+            granularity: .day,
+            selectedUsageSources: schedule.resolvedUsageSources
         )
     }
 }

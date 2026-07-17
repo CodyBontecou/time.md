@@ -246,6 +246,83 @@ internalLinks.forEach((link) => {
   const trialLinks = document.querySelectorAll('[data-trial-button]');
   const licenseLinks = document.querySelectorAll('[data-license-button]');
   const statusElements = document.querySelectorAll('[data-checkout-status]');
+  const analyticsSessionStorageKey = 'timemd_analytics_session_id';
+  const landingPathStorageKey = 'timemd_landing_path';
+
+  const analyticsSessionId = () => {
+    try {
+      let value = sessionStorage.getItem(analyticsSessionStorageKey);
+      if (!value) {
+        value = window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+        sessionStorage.setItem(analyticsSessionStorageKey, value);
+      }
+      return value;
+    } catch (_) {
+      return '';
+    }
+  };
+
+  const landingPath = () => {
+    try {
+      let value = sessionStorage.getItem(landingPathStorageKey);
+      if (!value) {
+        value = `${window.location.pathname}${window.location.search}`;
+        sessionStorage.setItem(landingPathStorageKey, value);
+      }
+      return value;
+    } catch (_) {
+      return `${window.location.pathname}${window.location.search}`;
+    }
+  };
+
+  const analyticsContext = () => {
+    const params = new URLSearchParams(window.location.search);
+    return {
+      session_id: analyticsSessionId(),
+      path: window.location.pathname,
+      landing_path: landingPath(),
+      referrer: document.referrer || '',
+      utm_source: params.get('utm_source') || '',
+      utm_medium: params.get('utm_medium') || '',
+      utm_campaign: params.get('utm_campaign') || '',
+      utm_term: params.get('utm_term') || '',
+      utm_content: params.get('utm_content') || '',
+    };
+  };
+
+  const withAnalyticsQuery = (href) => {
+    try {
+      const url = new URL(href, window.location.href);
+      const context = analyticsContext();
+      if (context.session_id) url.searchParams.set('as', context.session_id);
+      ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'].forEach((key) => {
+        if (context[key]) url.searchParams.set(key, context[key]);
+      });
+      return url.toString();
+    } catch (_) {
+      return href;
+    }
+  };
+
+  const trackAnalyticsEvent = (eventName, payload = {}) => {
+    const body = JSON.stringify({
+      event_name: eventName,
+      ...payload,
+      analytics: analyticsContext(),
+    });
+
+    if (navigator.sendBeacon) {
+      const blob = new Blob([body], { type: 'application/json' });
+      if (navigator.sendBeacon('/api/analytics', blob)) return;
+    }
+
+    fetch('/api/analytics', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body,
+      keepalive: true,
+    }).catch(() => {});
+  };
 
   const setStatus = (message, tone = 'neutral') => {
     statusElements.forEach((el) => {
@@ -254,13 +331,14 @@ internalLinks.forEach((link) => {
     });
   };
 
-  const startCheckout = async (endpoint, source, loadingMessage) => {
+  const startCheckout = async (endpoint, source, loadingMessage, funnel) => {
     setStatus(loadingMessage);
+    trackAnalyticsEvent('checkout_cta_clicked', { funnel, source });
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ source }),
+        body: JSON.stringify({ source, analytics: analyticsContext() }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || !payload.url) {
@@ -268,13 +346,19 @@ internalLinks.forEach((link) => {
       }
       window.location.href = payload.url;
     } catch (error) {
+      trackAnalyticsEvent('checkout_session_create_failed', { funnel, source, metadata: { message: error.message } });
       setStatus(`${error.message} Email cody@isolated.tech for purchase or trial help.`, 'error');
     }
   };
 
+  if (window.location.pathname.endsWith('/cancel.html') || window.location.pathname.endsWith('cancel.html')) {
+    trackAnalyticsEvent('checkout_cancel_page_view', { funnel: 'checkout', source: 'Stripe cancel page' });
+  }
+
   downloadLinks.forEach((link) => {
-    link.href = TIME_MD_DOWNLOAD_URL;
+    link.href = withAnalyticsQuery(TIME_MD_DOWNLOAD_URL);
     link.addEventListener('click', () => {
+      trackAnalyticsEvent('download_cta_clicked', { funnel: 'trial_download', source: 'time.md marketing page' });
       setStatus('Opening the signed macOS ZIP from timemd.app. Unlock requires a free trial or paid license.');
     });
   });
@@ -283,7 +367,7 @@ internalLinks.forEach((link) => {
     link.href = '/api/create-trial-checkout-session';
     link.addEventListener('click', (event) => {
       event.preventDefault();
-      startCheckout('/api/create-trial-checkout-session', 'time.md marketing page', 'Opening Stripe Checkout for the free trial…');
+      startCheckout('/api/create-trial-checkout-session', 'time.md marketing page', 'Opening Stripe Checkout for the free trial…', 'trial');
     });
   });
 
@@ -291,7 +375,7 @@ internalLinks.forEach((link) => {
     link.href = '/api/create-checkout-session';
     link.addEventListener('click', (event) => {
       event.preventDefault();
-      startCheckout('/api/create-checkout-session', 'time.md marketing page', `Opening Stripe Checkout for the one-time ${currentLicensePriceLabel()} license…`);
+      startCheckout('/api/create-checkout-session', 'time.md marketing page', `Opening Stripe Checkout for the one-time ${currentLicensePriceLabel()} license…`, 'license');
     });
   });
 })();

@@ -34,11 +34,13 @@ time.md is designed with privacy as a core principle:
 - **Local-first**: Raw Screen Time, browser history, and optional input tracking data stay on your Mac.
 - **No analytics**: We don't collect usage data.
 - **No account**: There is no backend account system.
+- **Private Apple sync**: Optional Mac ↔ iOS snapshots use the user's private CloudKit database.
+- **Deferred prototypes stay off**: The Android transport and relay code are not exposed or started in the MVP.
 - **Open source**: Audit the code yourself.
 
 ### Network Access
 
-time.md does not upload your screen time data. Network access is used for direct-distribution app updates through Sparkle and for opening user-requested links.
+By default, time.md does not upload screen time data. Network access is used for direct-distribution updates, entitlement checks, and user-requested links. If iCloud Sync is enabled, snapshots are written to the user's private CloudKit database. The deferred Android transport is not enabled in the MVP.
 
 ### Permissions
 

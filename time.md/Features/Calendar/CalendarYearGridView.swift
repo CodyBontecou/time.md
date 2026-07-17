@@ -40,9 +40,14 @@ struct CalendarYearGridView: View {
         }
         .scrollClipDisabled()
         .scrollIndicators(.never)
-        .onScreenTask(.reports, id: year) {
+        .onScreenTask(.reports, id: yearTaskID) {
             await loadYearData()
         }
+    }
+
+    private var yearTaskID: String {
+        let sources = filters.selectedUsageSources.map(\.rawValue).sorted().joined(separator: ",")
+        return "\(year)-\(sources)-\(filters.refreshToken)"
     }
 
     // MARK: Month Cell
@@ -102,7 +107,8 @@ struct CalendarYearGridView: View {
             granularity: .day,
             selectedApps: filters.selectedApps,
             selectedCategories: filters.selectedCategories,
-            selectedHeatmapCells: []
+            selectedHeatmapCells: [],
+            selectedUsageSources: filters.selectedUsageSources
         )
 
         do {

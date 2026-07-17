@@ -1,7 +1,8 @@
 import { jsonError, readEnv } from '../../cloudflare/lib/http.js';
+import { recordSalesEvent } from '../../cloudflare/lib/analytics.js';
 import { isPaidLicenseCheckoutSession, retrieveCheckoutSession } from '../../cloudflare/lib/stripe.js';
 
-export async function onRequestGet({ request, env }) {
+async function handleDownload({ request, env }) {
   const url = new URL(request.url);
   const sessionId = (url.searchParams.get('session_id') || '').trim();
   if (!sessionId || !sessionId.startsWith('cs_')) {
@@ -12,6 +13,23 @@ export async function onRequestGet({ request, env }) {
     const session = await retrieveCheckoutSession(env, sessionId);
     if (!isPaidLicenseCheckoutSession(session)) {
       return jsonError('Checkout session is not a completed desktop-license payment.', 402);
+    }
+
+    if (request.method === 'GET') {
+      await recordSalesEvent(
+        env,
+        {
+          eventName: 'download_requested',
+          funnel: 'paid_download',
+          source: 'paid download endpoint',
+          stripeSessionId: sessionId,
+          paymentStatus: session.payment_status,
+          checkoutStatus: session.status,
+          amountTotal: session.amount_total,
+          currency: session.currency,
+        },
+        { request },
+      );
     }
 
     const configuredDownloadUrl = readEnv(env, 'TIME_MD_DOWNLOAD_URL');
@@ -39,6 +57,10 @@ export async function onRequestGet({ request, env }) {
   }
 }
 
-export async function onRequestPost() {
+export async function onRequest(context) {
+  if (context.request.method === 'GET' || context.request.method === 'HEAD') {
+    return handleDownload(context);
+  }
+
   return jsonError('Method not allowed', 405);
 }

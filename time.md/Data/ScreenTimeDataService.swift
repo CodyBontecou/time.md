@@ -29,8 +29,8 @@ protocol ScreenTimeDataServing: Sendable {
     func fetchReviewData(filters: FilterSnapshot, topAppsLimit: Int, topCategoriesLimit: Int, dailyTopN: Int) async throws -> ReviewScreenData
     func fetchTrendData(filters: FilterSnapshot, topN: Int) async throws -> TrendScreenData
     func fetchCalendarMonthData(filters: FilterSnapshot, topN: Int) async throws -> CalendarMonthData
-    func fetchCalendarDayData(date: Date) async throws -> CalendarDayData
-    func fetchCalendarWeekData(weekStart: Date) async throws -> CalendarWeekData
+    func fetchCalendarDayData(filters: FilterSnapshot) async throws -> CalendarDayData
+    func fetchCalendarWeekData(filters: FilterSnapshot) async throws -> CalendarWeekData
     func fetchDetailsData(filters: FilterSnapshot, selectedApp: String?, sessionLimit: Int) async throws -> DetailsScreenData
     func fetchDetailsAnalytics(filters: FilterSnapshot) async throws -> DetailsAnalyticsData
 
@@ -43,7 +43,6 @@ protocol ScreenTimeDataServing: Sendable {
     func fetchHeatmap(filters: FilterSnapshot) async throws -> [HeatmapCell]
     func fetchHeatmapCellAppUsage(filters: FilterSnapshot) async throws -> [HeatmapCellAppUsage]
     func fetchFocusDays(filters: FilterSnapshot) async throws -> [FocusDay]
-    func fetchHourlyAppUsage(for date: Date) async throws -> [HourlyAppUsage]
     func fetchCategoryMappings() async throws -> [AppCategoryMapping]
     func saveCategoryMapping(appName: String, category: String) async throws
     func deleteCategoryMapping(appName: String) async throws
@@ -300,7 +299,8 @@ struct SQLiteScreenTimeDataService: ScreenTimeDataServing {
                 granularity: .day,
                 selectedApps: filters.selectedApps,
                 selectedCategories: filters.selectedCategories,
-                selectedHeatmapCells: []
+                selectedHeatmapCells: [],
+                selectedUsageSources: filters.selectedUsageSources
             )
             let hourlyUsage = try Self.fetchHourlyAppUsageNormalized(
                 db: context.db,
@@ -617,18 +617,7 @@ struct SQLiteScreenTimeDataService: ScreenTimeDataServing {
         }
     }
 
-    func fetchCalendarDayData(date: Date) async throws -> CalendarDayData {
-        let calendar = Calendar.current
-        let dayStart = calendar.startOfDay(for: date)
-        let filters = FilterSnapshot(
-            startDate: dayStart,
-            endDate: dayStart,
-            granularity: .day,
-            selectedApps: [],
-            selectedCategories: [],
-            selectedHeatmapCells: []
-        )
-
+    func fetchCalendarDayData(filters: FilterSnapshot) async throws -> CalendarDayData {
         return try await runQuery(installCategoryMappings: false) { context in
             let hourlyData = try Self.fetchHourlyAppUsageNormalized(
                 db: context.db,
@@ -644,29 +633,20 @@ struct SQLiteScreenTimeDataService: ScreenTimeDataServing {
         }
     }
 
-    func fetchCalendarWeekData(weekStart: Date) async throws -> CalendarWeekData {
+    func fetchCalendarWeekData(filters: FilterSnapshot) async throws -> CalendarWeekData {
         let calendar = Calendar.current
-        let start = calendar.startOfDay(for: weekStart)
-        let end = calendar.date(byAdding: .day, value: 6, to: start) ?? start
+        let start = calendar.startOfDay(for: filters.startDate)
         let days = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
-        let weekFilters = FilterSnapshot(
-            startDate: start,
-            endDate: end,
-            granularity: .week,
-            selectedApps: [],
-            selectedCategories: [],
-            selectedHeatmapCells: []
-        )
 
         return try await runQuery(installCategoryMappings: false) { context in
             var hourlyByDay = try Self.fetchHourlyAppUsageByDayNormalized(
                 db: context.db,
-                filters: weekFilters,
+                filters: filters,
                 hasCategoryMap: context.hasCategoryMap
             )
             let weekSessions = try Self.fetchRawSessionsNormalized(
                 db: context.db,
-                filters: weekFilters,
+                filters: filters,
                 hasCategoryMap: context.hasCategoryMap
             )
             let rawSessionsByDay = Dictionary(grouping: weekSessions) { session in
@@ -850,28 +830,6 @@ struct SQLiteScreenTimeDataService: ScreenTimeDataServing {
         }
 
         return result
-    }
-
-    func fetchHourlyAppUsage(for date: Date) async throws -> [HourlyAppUsage] {
-        let calendar = Calendar.current
-        let dayStart = calendar.startOfDay(for: date)
-
-        let filters = FilterSnapshot(
-            startDate: dayStart,
-            endDate: dayStart,
-            granularity: .day,
-            selectedApps: [],
-            selectedCategories: [],
-            selectedHeatmapCells: []
-        )
-
-        return try await runQuery(installCategoryMappings: false) { context in
-            return try Self.fetchHourlyAppUsageNormalized(
-                db: context.db,
-                filters: filters,
-                hasCategoryMap: context.hasCategoryMap
-            )
-        }
     }
 
     func fetchTodaySummary() async throws -> TodaySummary {
@@ -1091,7 +1049,12 @@ struct SQLiteScreenTimeDataService: ScreenTimeDataServing {
             WHERE rollup_scope = ?
               AND day >= ?
               AND day < ?
-              AND stream_type IN ('app_usage', 'web_usage', 'media_usage')
+              AND stream_type IN (
+                  'app_usage', 'web_usage', 'media_usage',
+                  'ios_app_usage', 'ios_web_usage', 'ios_media_usage',
+                  'android_app_usage', 'android_web_usage', 'android_media_usage',
+                  'mobile_app_usage', 'mobile_web_usage', 'mobile_media_usage'
+              )
             GROUP BY day, hour, app_name
             ORDER BY day ASC, hour ASC, total_seconds DESC
             """
@@ -1213,7 +1176,7 @@ private extension SQLiteScreenTimeDataService {
             COUNT(*) AS session_count
         FROM usage u
         \(join)
-        WHERE \(filter.whereClause) AND u.stream_type != 'web_usage'
+        WHERE \(filter.whereClause) AND u.stream_type NOT IN ('web_usage', 'ios_web_usage', 'android_web_usage', 'mobile_web_usage')
         GROUP BY u.app_name
         ORDER BY total_seconds DESC
         LIMIT ?
@@ -1367,7 +1330,7 @@ private extension SQLiteScreenTimeDataService {
             "rollup_scope = ?",
             "day >= ?",
             "day < ?",
-            "stream_type IN ('app_usage', 'web_usage', 'media_usage')"
+            usageSourceCondition(alias: nil, sources: filters.effectiveUsageSources)
         ]
         var parameters: [SQLiteBinding] = [
             .text(scope),
@@ -1592,11 +1555,98 @@ private extension SQLiteScreenTimeDataService {
         }
     }
 
+    static func usageSourceCondition(
+        alias: String?,
+        sources: Set<UsageSource>,
+        includeWebUsage: Bool = true
+    ) -> String {
+        let effectiveSources = sources.isEmpty ? UsageSource.all : sources
+        let streamColumn = alias.map { "\($0).stream_type" } ?? "stream_type"
+        let appColumn = alias.map { "\($0).app_name" } ?? "app_name"
+        let browserCondition = browserAppCondition(appColumn: appColumn)
+        var predicates: [String] = []
+
+        if effectiveSources.contains(.mac) {
+            predicates.append("(\(streamColumn) IN ('app_usage', 'media_usage') AND NOT \(browserCondition))")
+        }
+        if effectiveSources.contains(.web) {
+            let browserAppUsage = "(\(streamColumn) IN ('app_usage', 'media_usage', 'ios_app_usage', 'ios_media_usage', 'android_app_usage', 'android_media_usage', 'mobile_app_usage', 'mobile_media_usage') AND \(browserCondition))"
+            if includeWebUsage {
+                predicates.append("(\(streamColumn) IN ('web_usage', 'ios_web_usage', 'android_web_usage', 'mobile_web_usage') OR \(browserAppUsage))")
+            } else {
+                // Top-app and screen-time totals exclude per-domain web rows to
+                // avoid double-counting, but the browser app session is still
+                // ordinary screen time and must remain visible (for example Arc).
+                predicates.append(browserAppUsage)
+            }
+        }
+        if effectiveSources.contains(.mobile) {
+            predicates.append("(\(streamColumn) IN ('ios_app_usage', 'ios_media_usage', 'android_app_usage', 'android_media_usage', 'mobile_app_usage', 'mobile_media_usage') AND NOT \(browserCondition))")
+        }
+
+        guard !predicates.isEmpty else { return "1 = 0" }
+        return "(\(predicates.joined(separator: " OR ")))"
+    }
+
+    static func browserAppCondition(appColumn: String) -> String {
+        // Keep this aligned with the mobile app's browser attribution list.
+        let identifiers = [
+            "app.zen-browser.zen",
+            "com.android.chrome",
+            "com.apple.mobilesafari",
+            "com.apple.safari",
+            "com.brave.browser",
+            "com.brave.ios.browser",
+            "com.duckduckgo.macos.browser",
+            "com.duckduckgo.mobile.android",
+            "com.duckduckgo.mobile.ios",
+            "com.google.chrome",
+            "com.google.chrome.ios",
+            "com.google.ios.chrome",
+            "com.kagi.kagi",
+            "com.kagi.kagimacos",
+            "com.microsoft.edgemac",
+            "com.microsoft.msedge",
+            "com.microsoft.emmx",
+            "com.microsoft.msedge.ios",
+            "com.opera.browser",
+            "com.operasoftware.browser",
+            "com.operasoftware.coast",
+            "com.operasoftware.opera",
+            "com.vivaldi.browser",
+            "com.vivaldi.vivaldi",
+            "company.thebrowser.browser",
+            "org.mozilla.firefox",
+            "org.mozilla.firefox_beta",
+            "org.mozilla.fenix",
+            "org.mozilla.ios.firefox",
+            "com.sec.android.app.sbrowser",
+            "arc", "brave", "chrome", "duckduckgo", "firefox", "google chrome",
+            "microsoft edge", "opera", "orion", "safari", "vivaldi", "zen browser"
+        ]
+        let values = identifiers.map { "'\($0)'" }.joined(separator: ", ")
+        return "LOWER(\(appColumn)) IN (\(values))"
+    }
+
     static func canUseUsageHourlyRollups(filters: FilterSnapshot, db: OpaquePointer) -> Bool {
-        filters.selectedCategories.isEmpty
-            && filters.selectedHeatmapCells.isEmpty
-            && !filters.hasAdvancedFilters
-            && usageHourlyRollupsReady(db: db)
+        guard filters.selectedCategories.isEmpty,
+              filters.selectedHeatmapCells.isEmpty,
+              !filters.hasAdvancedFilters,
+              // The direct rollup intentionally excludes imported rows. Only use
+              // it when the caller explicitly requests Mac-only data; the default
+              // all-sources dashboard must keep synced iOS and Android activity.
+              filters.selectedUsageSources == [.mac],
+              usageHourlyRollupsReady(db: db) else {
+            return false
+        }
+
+        let range = normalizedDateRange(filters: filters)
+        // Existing rollups have separate all/direct scopes and cannot represent
+        // overlap-aware direct-vs-KnowledgeC selection or browser-domain fallback.
+        // Use raw rows whenever either condition is present.
+        let hasDirect = (try? hasDirectObservations(db: db, range: range)) ?? true
+        let hasBrowser = (try? hasBrowserAppUsage(db: db, range: range)) ?? true
+        return !hasDirect && !hasBrowser
     }
 
     static func usageHourlyRollupsReady(db: OpaquePointer) -> Bool {
@@ -1682,9 +1732,11 @@ private extension SQLiteScreenTimeDataService {
             .text(dayEndExclusive)
         ]
 
-        conditions.append(includeWebUsage
-            ? "stream_type IN ('app_usage', 'web_usage', 'media_usage')"
-            : "stream_type != 'web_usage'")
+        conditions.append(usageSourceCondition(
+            alias: nil,
+            sources: filters.effectiveUsageSources,
+            includeWebUsage: includeWebUsage
+        ))
 
         if !filters.selectedApps.isEmpty {
             let sortedApps = filters.selectedApps.sorted()
@@ -1712,6 +1764,31 @@ private extension SQLiteScreenTimeDataService {
             .text(range.endExclusiveISO)
         ]) { _ in 1 }
         return !directRows.isEmpty
+    }
+
+    static func hasBrowserAppUsage(
+        db: OpaquePointer,
+        range: (startISO: String, endExclusiveISO: String)
+    ) throws -> Bool {
+        let browserCondition = browserAppCondition(appColumn: "app_name")
+        let sql = """
+        SELECT 1
+        FROM usage
+        WHERE start_time >= ? AND start_time < ?
+          AND stream_type IN (
+              'app_usage', 'media_usage',
+              'ios_app_usage', 'ios_media_usage',
+              'android_app_usage', 'android_media_usage',
+              'mobile_app_usage', 'mobile_media_usage'
+          )
+          AND \(browserCondition)
+        LIMIT 1
+        """
+        let rows: [Int] = try SQLiteRunner.query(db: db, sql: sql, parameters: [
+            .text(range.startISO),
+            .text(range.endExclusiveISO)
+        ]) { _ in 1 }
+        return !rows.isEmpty
     }
 
     static func usageRollupScope(
@@ -2045,8 +2122,10 @@ private extension SQLiteScreenTimeDataService {
         try fetchUsageStatsNormalized(db: db, filters: filters, hasCategoryMap: hasCategoryMap).totalSeconds
     }
 
-    static func fetchUsageStatsFromRollups(db: OpaquePointer, filters: FilterSnapshot, includeWebUsage: Bool) throws -> UsageStats {
-        let (conditions, parameters) = try usageRollupConditions(db: db, filters: filters, includeWebUsage: includeWebUsage)
+    static func fetchUsageStatsFromRollups(db: OpaquePointer, filters: FilterSnapshot, includeWebUsage _: Bool) throws -> UsageStats {
+        // Rollups are used only when no browser app is present, so domain rows
+        // are the authoritative Web fallback and must remain in totals.
+        let (conditions, parameters) = try usageRollupConditions(db: db, filters: filters, includeWebUsage: true)
 
         let sql = """
         SELECT
@@ -2075,15 +2154,14 @@ private extension SQLiteScreenTimeDataService {
         db: OpaquePointer,
         filters: FilterSnapshot,
         hasCategoryMap: Bool,
-        includeWebUsage: Bool = true
+        includeWebUsage _: Bool = true
     ) throws -> UsageStats {
         if canUseUsageHourlyRollups(filters: filters, db: db) {
-            return try fetchUsageStatsFromRollups(db: db, filters: filters, includeWebUsage: includeWebUsage)
+            return try fetchUsageStatsFromRollups(db: db, filters: filters, includeWebUsage: true)
         }
 
         let filter = try normalizedFilter(filters: filters, alias: "u", hasCategoryMap: hasCategoryMap, includeCategorySelection: true, db: db)
         let join = filter.needsCategoryJoin ? " LEFT JOIN app_category_map m ON m.app_name = u.app_name " : " "
-        let webUsagePredicate = includeWebUsage ? "" : " AND u.stream_type != 'web_usage'"
 
         let sql = """
         SELECT
@@ -2092,7 +2170,7 @@ private extension SQLiteScreenTimeDataService {
             COUNT(DISTINCT u.app_name) AS unique_app_count
         FROM usage u
         \(join)
-        WHERE \(filter.whereClause)\(webUsagePredicate)
+        WHERE \(filter.whereClause)
         """
 
         let rows: [UsageStats] = try SQLiteRunner.query(db: db, sql: sql, parameters: filter.parameters) { statement in
@@ -2157,6 +2235,7 @@ private extension SQLiteScreenTimeDataService {
             selectedApps: filters.selectedApps,
             selectedCategories: filters.selectedCategories,
             selectedHeatmapCells: filters.selectedHeatmapCells,
+            selectedUsageSources: filters.selectedUsageSources,
             timeOfDayRanges: filters.timeOfDayRanges,
             weekdayFilter: filters.weekdayFilter,
             minDurationSeconds: filters.minDurationSeconds,
@@ -2173,6 +2252,7 @@ private extension SQLiteScreenTimeDataService {
             selectedApps: [selectedApp],
             selectedCategories: filters.selectedCategories,
             selectedHeatmapCells: filters.selectedHeatmapCells,
+            selectedUsageSources: filters.selectedUsageSources,
             timeOfDayRanges: filters.timeOfDayRanges,
             weekdayFilter: filters.weekdayFilter,
             minDurationSeconds: filters.minDurationSeconds,
@@ -2372,6 +2452,7 @@ private extension SQLiteScreenTimeDataService {
             selectedApps: filters.selectedApps,
             selectedCategories: filters.selectedCategories,
             selectedHeatmapCells: filters.selectedHeatmapCells,
+            selectedUsageSources: filters.selectedUsageSources,
             timeOfDayRanges: filters.timeOfDayRanges,
             weekdayFilter: filters.weekdayFilter,
             minDurationSeconds: filters.minDurationSeconds,
@@ -2475,7 +2556,7 @@ private extension SQLiteScreenTimeDataService {
         let range = normalizedDateRange(filters: filters)
 
         var conditions: [String] = [
-            "\(alias).stream_type IN ('app_usage', 'web_usage', 'media_usage')",
+            usageSourceCondition(alias: alias, sources: filters.effectiveUsageSources),
             "\(alias).start_time >= ?",
             "\(alias).start_time < ?"
         ]
@@ -2485,12 +2566,57 @@ private extension SQLiteScreenTimeDataService {
             .text(range.endExclusiveISO)
         ]
 
-        // Prefer direct_observation over knowledgeC to avoid double-counting.
-        // The old filter used a NOT EXISTS subquery inside every analytics query;
-        // compute the range-wide source scope once instead so SQLite can use simple
-        // date/stream indexes for the main query.
-        if try hasDirectObservations(db: db, range: range) {
-            conditions.append("\(alias).metadata_hash = 'direct_observation'")
+        // Prefer direct observations only where they overlap the same local Mac
+        // app session. Non-overlapping KnowledgeC history remains visible when
+        // the direct tracker started late or was temporarily not running.
+        if filters.effectiveUsageSources.contains(.mac),
+           try hasDirectObservations(db: db, range: range) {
+            let hasSyncTransport = try tableColumns(db: db, table: "usage").contains("sync_transport")
+            let importedPredicate = hasSyncTransport ? " OR \(alias).sync_transport IS NOT NULL" : ""
+            let directTransportPredicate = hasSyncTransport ? " AND direct.sync_transport IS NULL" : ""
+            conditions.append("""
+            (
+                \(alias).stream_type NOT IN ('app_usage', 'media_usage')
+                OR \(alias).metadata_hash = 'direct_observation'
+                \(importedPredicate)
+                OR \(alias).metadata_hash LIKE 'cloudkit:%'
+                OR \(alias).metadata_hash LIKE 'crossplatform:%'
+                OR NOT EXISTS (
+                    SELECT 1 FROM usage direct
+                    WHERE direct.metadata_hash = 'direct_observation'
+                      \(directTransportPredicate)
+                      AND direct.stream_type IN ('app_usage', 'media_usage')
+                      AND direct.app_name = \(alias).app_name
+                      AND julianday(direct.start_time) < julianday(\(alias).start_time) + (\(alias).duration_seconds / 86400.0)
+                      AND julianday(direct.start_time) + (direct.duration_seconds / 86400.0) > julianday(\(alias).start_time)
+                )
+            )
+            """)
+        }
+
+        // Browser app duration is authoritative. Keep per-domain rows only as a
+        // fallback for a platform that has no recognizable browser app session
+        // in the selected range, preventing screen-time totals from doubling.
+        if filters.effectiveUsageSources.contains(.web) {
+            let browserCondition = browserAppCondition(appColumn: "browser.app_name")
+            conditions.append("""
+            (
+                \(alias).stream_type NOT IN ('web_usage', 'ios_web_usage', 'android_web_usage', 'mobile_web_usage')
+                OR NOT EXISTS (
+                    SELECT 1 FROM usage browser
+                    WHERE browser.start_time >= ? AND browser.start_time < ?
+                      AND \(browserCondition)
+                      AND (
+                          (\(alias).stream_type = 'web_usage' AND browser.stream_type IN ('app_usage', 'media_usage'))
+                          OR (\(alias).stream_type = 'ios_web_usage' AND browser.stream_type IN ('ios_app_usage', 'ios_media_usage'))
+                          OR (\(alias).stream_type = 'android_web_usage' AND browser.stream_type IN ('android_app_usage', 'android_media_usage'))
+                          OR (\(alias).stream_type = 'mobile_web_usage' AND browser.stream_type IN ('mobile_app_usage', 'mobile_media_usage'))
+                      )
+                )
+            )
+            """)
+            parameters.append(.text(range.startISO))
+            parameters.append(.text(range.endExclusiveISO))
         }
 
         if !filters.selectedApps.isEmpty {

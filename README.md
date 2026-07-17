@@ -1,13 +1,13 @@
 # time.md
 
-> **Open source, privacy-first screen time analytics for macOS — your data stays on your Mac.**
+> **Open source, privacy-first screen time analytics for macOS and iOS.**
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-macOS%2014%2B-lightgrey)](#requirements)
+[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20iOS-lightgrey)](#requirements)
 [![Swift](https://img.shields.io/badge/swift-5.9-orange)](#building)
 [![CI](https://github.com/codybontecou/time.md/actions/workflows/ci.yml/badge.svg)](https://github.com/codybontecou/time.md/actions/workflows/ci.yml)
 
-time.md is a one-time paid screen time analytics app for macOS with a free trial. It reads Apple's `knowledgeC.db` system database, surfaces your daily, weekly, and monthly habits as charts, calendars, and heatmaps, and **keeps your screen time data on-device**. No accounts. No cloud sync. No analytics. After onboarding, the app unlocks through Stripe Checkout trial setup with a `timemd://` return link or a paid activation key; your activity data stays between you, your Mac, and your history.
+time.md is a one-time paid screen time analytics app for macOS with a free trial. It reads Apple's `knowledgeC.db` system database, surfaces your daily, weekly, and monthly habits as charts, calendars, and heatmaps, and **keeps your screen time data on-device by default**. No accounts. No in-app analytics. Optional iCloud sync exchanges encrypted snapshots with iOS through the user's private CloudKit database. After onboarding, the app unlocks through Stripe Checkout trial setup with a `timemd://` return link or a paid activation key.
 
 **[🌐 timemd.app](https://timemd.app)** · **[📦 Download](https://timemd.app/#download)** · **[🛠 Contribute](CONTRIBUTING.md)** · **[⭐ Star this repo](https://github.com/codybontecou/time.md)**
 
@@ -21,6 +21,7 @@ time.md is a one-time paid screen time analytics app for macOS with a free trial
 
 ### 📊 Rich Analytics
 - **Overview Dashboard** — Today's total, weekly trends, top apps at a glance
+- **Source Filter** — Switch analytics between Mac, Web, iOS, or any combination; Web is browser activity captured locally by the Mac app
 - **Trends View** — Daily, weekly, monthly usage patterns with beautiful charts
 - **Apps & Categories** — See which apps consume your time, with custom category mappings
 - **Session Analysis** — Understand your usage patterns with session duration buckets
@@ -38,15 +39,23 @@ time.md is a one-time paid screen time analytics app for macOS with a free trial
 - Optional local-only archive so web history can persist after a browser clears its own history
 
 ### 🔒 Privacy First
-- **Local-Only** — All raw data stays on your Mac, never leaves your device
-- **No Account Required** — No app account, no usage analytics, no tracking
-- **Your Data, Your Control** — Export anytime, delete anytime
+- **Local-First** — Raw local databases stay on-device; iCloud sync is optional and encrypted
+- **No time.md Account Required** — iCloud sync uses your Apple Account and private CloudKit database
+- **Your Data, Your Control** — Export anytime or disable iCloud sync without affecting local tracking
 
 ## Requirements
+
+### macOS app
 
 - macOS 14.0+ (Sonoma)
 - Full Disk Access (for `knowledgeC.db` access)
 - Xcode 15.0+ (for building)
+
+### Mobile app
+
+- Node.js 20+
+- Xcode and CocoaPods for native iOS builds
+- Android tooling is only needed for the deferred Android prototype
 
 ## Installation
 
@@ -65,6 +74,17 @@ time.md is a one-time paid screen time analytics app for macOS with a free trial
 
 3. Build and run (⌘R)
 
+### Mobile from source
+
+Install the independent Expo package and start its development server from the repository root:
+
+```bash
+npm ci --prefix mobile
+npm run mobile:start
+```
+
+Expo Go uses mock screen-time data. Native Screen Time and iCloud integration require an iOS development build; see [`mobile/README.md`](mobile/README.md).
+
 ### macOS Setup
 
 The first time you run time.md, you'll need to grant Full Disk Access:
@@ -78,17 +98,28 @@ This allows time.md to read Apple's Screen Time database (`knowledgeC.db`) and y
 
 ## Architecture
 
+The macOS and mobile apps live in one repository but retain independent build systems and dependency lockfiles. This avoids npm dependency hoisting into Expo while keeping the shared CloudKit contract and product changes together.
+
 ```
 time.md/
-├── time.md/                 # macOS app
-│   ├── App/                   # App entry, navigation, state
-│   ├── Components/            # Reusable views
-│   ├── Data/                  # SQLite services, analytics models
-│   ├── DesignSystem/          # Theme, glass cards, formatters
-│   ├── Export/                # Export coordinator and models
-│   ├── Features/              # Views (Overview, Calendar, Trends, etc.)
-│   └── Shared/                # Models, formatters, storage helpers
-└── time.md.xcodeproj/       # Xcode project
+├── time.md/                  # Native macOS app
+│   ├── App/                  # App entry, navigation, state
+│   ├── Components/           # Reusable views
+│   ├── Data/                 # SQLite services, analytics models
+│   ├── DesignSystem/         # Theme, glass cards, formatters
+│   ├── Export/               # Export coordinator and models
+│   ├── Features/             # Views (Overview, Calendar, Trends, etc.)
+│   ├── Shared/               # Models, formatters, storage helpers
+│   └── Sync/                 # CloudKit sync and deferred transport experiments
+├── time.md.xcodeproj/        # macOS Xcode project
+├── mobile/                   # Expo/React Native iOS companion
+│   ├── src/                  # UI, domain logic, and app services
+│   ├── modules/              # Native iOS/Android Screen Time bridge
+│   └── package.json          # Independent mobile package boundary
+├── browser-extension/        # Browser integration
+├── cloudflare/               # Commerce backend helpers (no activity data)
+├── sync-worker/              # Deferred ciphertext-relay prototype
+└── site/                     # timemd.app
 ```
 
 ### Data Refresh
@@ -100,6 +131,7 @@ time.md stores observed usage locally on your Mac:
 | `~/Library/Application Support/time.md/screentime.db` | Canonical SQLite history used by the app |
 | `~/Library/Application Support/time.md/screen-time-snapshot.json` | Automatically refreshed, human-readable JSON mirror for scripts and automation |
 | `screen-time-auto.<ext>` or your custom auto-export name in your export destination | Optional automatically refreshed export using the selected filename, format, sections, and relative date range |
+| Private CloudKit database | Optional encrypted iCloud sync snapshots when enabled in Settings → Device Sync |
 
 The snapshot refreshes on launch, after recorded sessions, at day changes, and periodically while the app is running. The Export screen controls manual and auto-export base filenames, whether the formatted auto-export is on, which sections it includes, and whether files are CSV, JSON, YAML, Markdown, or Obsidian Markdown with the YAML export stored entirely in frontmatter. Manual exports can select one or more formats in a single run.
 
@@ -136,6 +168,8 @@ Run `timemd help` or `timemd list-commands` for the full command catalog. All co
 
 ## Building
 
+### macOS
+
 ```bash
 make build-mac
 ```
@@ -146,7 +180,15 @@ Or directly:
 xcodebuild -scheme time.md -destination 'platform=macOS' build
 ```
 
-See `make help` for the full list of build/release targets.
+### Mobile
+
+```bash
+npm ci --prefix mobile
+npm run mobile:check
+npm run mobile:ios      # native iOS development build
+```
+
+See `make help` for the macOS build/release targets and [`mobile/README.md`](mobile/README.md) for native mobile setup.
 
 ## Configuration
 
@@ -169,12 +211,12 @@ time.md is designed with privacy as a core principle:
 
 - **No Analytics** — We don't track how you use time.md
 - **Entitlement-only Backend** — Trial/license checks never include screen time, browser history, exports, or input data
-- **Local-First** — All data stays on your Mac
+- **Local-First** — Activity stays on your devices unless you explicitly enable private CloudKit sync
 - **Open Source** — Audit the code yourself
 
 ## Distribution
 
-time.md is distributed directly through [timemd.app](https://timemd.app). Release ZIPs are signed and notarized, and auto-updates are delivered through [Sparkle](https://sparkle-project.org) using the timemd.app appcast.
+time.md for macOS is distributed directly through [timemd.app](https://timemd.app). Release ZIPs are signed and notarized, and auto-updates are delivered through [Sparkle](https://sparkle-project.org) using the timemd.app appcast. macOS releases use `vX.Y.Z` tags; mobile releases use `mobile-vX.Y.Z` so mobile publishing cannot trigger the macOS ZIP workflow.
 
 ## Documentation
 
@@ -184,6 +226,8 @@ time.md is distributed directly through [timemd.app](https://timemd.app). Releas
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to contribute |
 | [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) | Community guidelines |
 | [`SECURITY.md`](SECURITY.md) | Security policy and reporting |
+| [`docs/cloudkit-sync.md`](docs/cloudkit-sync.md) | Optional encrypted iCloud sync architecture |
+| [`docs/cross-platform-sync.md`](docs/cross-platform-sync.md) | Deferred Mac ↔ Android sync design notes |
 
 ## Contributing
 

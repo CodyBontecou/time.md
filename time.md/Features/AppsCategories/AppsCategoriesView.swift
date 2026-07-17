@@ -535,6 +535,7 @@ struct AppsCategoriesView: View {
             String(filters.startDate.timeIntervalSince1970),
             String(filters.endDate.timeIntervalSince1970),
             filters.granularity.rawValue,
+            filters.selectedUsageSources.map(\.rawValue).sorted().joined(separator: ","),
             selectedCells,
             String(filters.refreshToken),
         ].joined(separator: "::")
@@ -548,7 +549,8 @@ struct AppsCategoriesView: View {
             granularity: filters.granularity,
             selectedApps: [],
             selectedCategories: [],
-            selectedHeatmapCells: filters.selectedHeatmapCells
+            selectedHeatmapCells: filters.selectedHeatmapCells,
+            selectedUsageSources: filters.selectedUsageSources
         )
     }
 

@@ -10,7 +10,9 @@ struct ExportFilterPreset: Identifiable, Codable, Equatable {
     var createdAt: Date
     var modifiedAt: Date
     
-    // App filtering
+    // Source and app filtering
+    /// Optional keeps filter presets saved by older builds decodable.
+    var usageSources: Set<UsageSource>?
     var selectedApps: Set<String>
     var appFilterMode: AppFilterMode
     
@@ -30,6 +32,7 @@ struct ExportFilterPreset: Identifiable, Codable, Equatable {
     init(
         id: UUID = UUID(),
         name: String,
+        usageSources: Set<UsageSource> = UsageSource.all,
         selectedApps: Set<String> = [],
         appFilterMode: AppFilterMode = .include,
         timeRanges: [TimeRangeConfig] = [],
@@ -42,6 +45,7 @@ struct ExportFilterPreset: Identifiable, Codable, Equatable {
         self.name = name
         self.createdAt = Date()
         self.modifiedAt = Date()
+        self.usageSources = usageSources
         self.selectedApps = selectedApps
         self.appFilterMode = appFilterMode
         self.timeRanges = timeRanges
@@ -51,8 +55,14 @@ struct ExportFilterPreset: Identifiable, Codable, Equatable {
         self.description = description
     }
     
+    var resolvedUsageSources: Set<UsageSource> {
+        guard let usageSources, !usageSources.isEmpty else { return UsageSource.all }
+        return usageSources
+    }
+
     /// Whether this preset filters anything (has any restrictions)
     var hasFilters: Bool {
+        resolvedUsageSources != UsageSource.all ||
         !selectedApps.isEmpty ||
         !timeRanges.isEmpty ||
         selectedWeekdays.count < 7 ||
@@ -63,6 +73,13 @@ struct ExportFilterPreset: Identifiable, Codable, Equatable {
     /// Human-readable summary of the preset's filters
     var filterSummary: String {
         var parts: [String] = []
+
+        if resolvedUsageSources != UsageSource.all {
+            let names = UsageSource.allCases
+                .filter { resolvedUsageSources.contains($0) }
+                .map(\.displayName)
+            parts.append(names.joined(separator: " + "))
+        }
         
         if !selectedApps.isEmpty {
             let appCount = selectedApps.count
@@ -118,6 +135,8 @@ struct ExportFilterPreset: Identifiable, Codable, Equatable {
     
     /// Apply this preset to a FilterSnapshot
     func apply(to filters: inout FilterSnapshot) {
+        filters.selectedUsageSources = resolvedUsageSources
+
         // Apply app filter
         if appFilterMode == .include && !selectedApps.isEmpty {
             filters.selectedApps = selectedApps

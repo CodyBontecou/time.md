@@ -3,6 +3,38 @@
 
 version: 2
 updates:
+  # Website and Cloudflare tooling
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "deps"
+    labels:
+      - "dependencies"
+
+  # Expo/React Native companion app
+  - package-ecosystem: "npm"
+    directory: "/mobile"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "deps(mobile)"
+    labels:
+      - "dependencies"
+      - "mobile"
+
+  # Ciphertext-only cross-platform sync relay
+  - package-ecosystem: "npm"
+    directory: "/sync-worker"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "deps(sync)"
+    labels:
+      - "dependencies"
+      - "sync"
+
   # GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"

@@ -818,6 +818,8 @@ struct ExportSettings: Codable {
     /// Optional for backward-compatible decoding of older settings blobs.
     var autoSaveExportFormat: ExportFormat?
     var autoSaveExportSections: ExportSectionSelection?
+    /// Optional so settings written by older builds continue to decode.
+    var autoSaveUsageSources: Set<UsageSource>?
     var autoSaveRelativeDateRange: RelativeDateRange?
     var autoSaveFilenameTemplate: String?
     /// Explicit opt-in for the background formatted auto-export. Nil/false keeps
@@ -854,6 +856,11 @@ struct ExportSettings: Codable {
 
     var resolvedAutoSaveExportSections: ExportSectionSelection {
         autoSaveExportSections ?? Self.defaultAutoSaveSections
+    }
+
+    var resolvedAutoSaveUsageSources: Set<UsageSource> {
+        guard let autoSaveUsageSources, !autoSaveUsageSources.isEmpty else { return UsageSource.all }
+        return autoSaveUsageSources
     }
 
     var resolvedAutoSaveRelativeDateRange: RelativeDateRange {
@@ -915,11 +922,13 @@ struct ExportSettings: Codable {
     mutating func setAutoSaveExport(
         format: ExportFormat,
         sections: ExportSectionSelection,
+        usageSources: Set<UsageSource> = UsageSource.all,
         relativeDateRange: RelativeDateRange,
         enableFormattedExport: Bool = true
     ) {
         autoSaveExportFormat = format
         autoSaveExportSections = sections
+        autoSaveUsageSources = usageSources.isEmpty ? UsageSource.all : usageSources
         autoSaveRelativeDateRange = relativeDateRange
         if autoSaveFilenameTemplate == nil || resolvedAutoSaveFilenameTemplate.isEmpty {
             autoSaveFilenameTemplate = Self.defaultAutoSaveFilenameTemplate
@@ -1369,6 +1378,8 @@ struct ExportSchedule: Codable {
     // What to export
     var format: ExportFormat
     var sections: ExportSectionSelection
+    /// Optional so schedules written by older builds continue to decode.
+    var usageSources: Set<UsageSource>?
     var relativeDateRange: RelativeDateRange
 
     // Where to write. Nil means the default ~/Downloads/time.md Exports directory.
@@ -1392,6 +1403,7 @@ struct ExportSchedule: Codable {
         dayOfMonth: Int? = nil,
         format: ExportFormat = .csv,
         sections: ExportSectionSelection = ExportSectionSelection(sections: [.summary, .apps, .categories, .trends]),
+        usageSources: Set<UsageSource> = UsageSource.all,
         relativeDateRange: RelativeDateRange = .yesterday,
         outputPath: String? = nil,
         deliveryDestination: ExportDeliveryDestination? = nil,
@@ -1404,6 +1416,7 @@ struct ExportSchedule: Codable {
         self.dayOfMonth = dayOfMonth
         self.format = format
         self.sections = sections
+        self.usageSources = usageSources.isEmpty ? UsageSource.all : usageSources
         self.relativeDateRange = relativeDateRange
         self.outputPath = outputPath
         self.deliveryDestination = deliveryDestination ?? outputPath.map { .localFolder(path: $0) }
@@ -1413,6 +1426,11 @@ struct ExportSchedule: Codable {
     static var defaultOutputPath: String {
         let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first!
         return downloads.appendingPathComponent("time.md Exports", isDirectory: true).path
+    }
+
+    var resolvedUsageSources: Set<UsageSource> {
+        guard let usageSources, !usageSources.isEmpty else { return UsageSource.all }
+        return usageSources
     }
 
     var resolvedDeliveryDestination: ExportDeliveryDestination {

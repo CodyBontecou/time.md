@@ -114,6 +114,25 @@ public class ScrollCostScreenTimeModule: Module {
 
       return []
     }
+
+    #if DEBUG
+    AsyncFunction("runCloudKitIntegrationTest") { (runId: String) async -> [String: Any] in
+      #if canImport(CloudKit)
+      if #available(iOS 15.0, *) {
+        return await self.runCloudKitIntegrationTest(runId: runId)
+      }
+      #endif
+
+      return [
+        "accountAvailable": false,
+        "encryptedRoundTrip": false,
+        "queryWorked": false,
+        "upsertWorked": false,
+        "cleanupWorked": false,
+        "errorCode": "unavailable"
+      ]
+    }
+    #endif
   }
 
   private func authorizationStatusString() -> String {
@@ -490,6 +509,159 @@ public class ScrollCostScreenTimeModule: Module {
       ]
     }
   }
+
+  #if DEBUG
+  @available(iOS 15.0, *)
+  private func runCloudKitIntegrationTest(runId: String) async -> [String: Any] {
+    var result: [String: Any] = [
+      "accountAvailable": false,
+      "encryptedRoundTrip": false,
+      "queryWorked": false,
+      "upsertWorked": false,
+      "cleanupWorked": false
+    ]
+
+    do {
+      let accountStatus = try await self.cloudKitAccountStatusString()
+      guard accountStatus == "available" else {
+        result["errorCode"] = "accountUnavailable"
+        return result
+      }
+      result["accountAvailable"] = true
+    } catch {
+      result["errorCode"] = self.cloudKitIntegrationErrorCode(error)
+      return result
+    }
+
+    let database = CKContainer(identifier: self.cloudKitContainerIdentifier()).privateCloudDatabase
+    let zoneID = self.cloudKitZoneID()
+    let runComponent = self.sanitizeCloudKitRecordNameComponent(runId)
+    let recordID = CKRecord.ID(recordName: "integration_\(runComponent)", zoneID: zoneID)
+    let localDay = "integration-\(runComponent)"
+    let firstPayload = Data("{\"integration\":true,\"revision\":1}".utf8)
+    let secondPayload = Data("{\"integration\":true,\"revision\":2}".utf8)
+
+    do {
+      try await self.ensureCloudKitZone(database: database, zoneID: zoneID)
+
+      let record = (try? await database.record(for: recordID))
+        ?? CKRecord(recordType: "TimeMdDailyUsageSnapshot", recordID: recordID)
+      record["schema"] = "tech.isolated.timemd.cloudkit.daily-usage.v1" as CKRecordValue
+      record["schemaVersion"] = 1 as CKRecordValue
+      record["localDay"] = localDay as CKRecordValue
+      record["sourceDeviceId"] = "integration-\(runComponent)" as CKRecordValue
+      record["sourcePlatform"] = "integration" as CKRecordValue
+      record["generatedAt"] = Date() as CKRecordValue
+      record.encryptedValues["payloadJSON"] = firstPayload as NSData
+
+      let saved = try await database.save(record)
+      let fetched = try await database.record(for: saved.recordID)
+      result["encryptedRoundTrip"] = self.cloudKitEncryptedPayload(from: fetched) == firstPayload
+
+      result["queryWorked"] = try await self.cloudKitQueryFindsIntegrationRecord(
+        database: database,
+        zoneID: zoneID,
+        localDay: localDay,
+        recordID: recordID
+      )
+
+      fetched.encryptedValues["payloadJSON"] = secondPayload as NSData
+      let updated = try await database.save(fetched)
+      let refetched = try await database.record(for: updated.recordID)
+      result["upsertWorked"] = updated.recordID == recordID
+        && self.cloudKitEncryptedPayload(from: refetched) == secondPayload
+    } catch {
+      result["errorCode"] = self.cloudKitIntegrationErrorCode(error)
+    }
+
+    do {
+      _ = try await database.deleteRecord(withID: recordID)
+      result["cleanupWorked"] = true
+    } catch let error as CKError where error.code == .unknownItem {
+      result["cleanupWorked"] = true
+    } catch {
+      if result["errorCode"] == nil {
+        result["errorCode"] = self.cloudKitIntegrationErrorCode(error)
+      }
+    }
+
+    return result
+  }
+
+  @available(iOS 15.0, *)
+  private func cloudKitEncryptedPayload(from record: CKRecord) -> Data? {
+    if let data = record.encryptedValues["payloadJSON"] as? Data {
+      return data
+    }
+    if let data = record.encryptedValues["payloadJSON"] as? NSData {
+      return data as Data
+    }
+    return nil
+  }
+
+  @available(iOS 15.0, *)
+  private func cloudKitQueryFindsIntegrationRecord(
+    database: CKDatabase,
+    zoneID: CKRecordZone.ID,
+    localDay: String,
+    recordID: CKRecord.ID
+  ) async throws -> Bool {
+    let query = CKQuery(
+      recordType: "TimeMdDailyUsageSnapshot",
+      predicate: NSPredicate(format: "localDay == %@", localDay)
+    )
+
+    for attempt in 0..<5 {
+      let firstPage = try await database.records(
+        matching: query,
+        inZoneWith: zoneID,
+        desiredKeys: [],
+        resultsLimit: 200
+      )
+      if self.cloudKitMatchResults(firstPage.matchResults, contain: recordID) {
+        return true
+      }
+
+      var cursor = firstPage.queryCursor
+      while let currentCursor = cursor {
+        let nextPage = try await database.records(
+          continuingMatchFrom: currentCursor,
+          desiredKeys: [],
+          resultsLimit: 200
+        )
+        if self.cloudKitMatchResults(nextPage.matchResults, contain: recordID) {
+          return true
+        }
+        cursor = nextPage.queryCursor
+      }
+
+      if attempt < 4 {
+        try await Task<Never, Never>.sleep(nanoseconds: UInt64(attempt + 1) * 500_000_000)
+      }
+    }
+
+    return false
+  }
+
+  private func cloudKitMatchResults(
+    _ matchResults: [(CKRecord.ID, Result<CKRecord, Error>)],
+    contain recordID: CKRecord.ID
+  ) -> Bool {
+    return matchResults.contains { candidateID, candidateResult in
+      guard candidateID == recordID, case .success = candidateResult else {
+        return false
+      }
+      return true
+    }
+  }
+
+  private func cloudKitIntegrationErrorCode(_ error: Error) -> String {
+    guard let cloudKitError = error as? CKError else {
+      return "unknownError"
+    }
+    return "cloudKit-\(cloudKitError.code.rawValue)"
+  }
+  #endif
 
   @available(iOS 15.0, *)
   private func ensureCloudKitZone(database: CKDatabase, zoneID: CKRecordZone.ID) async throws {

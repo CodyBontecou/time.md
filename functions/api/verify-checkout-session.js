@@ -1,4 +1,5 @@
 import { getRequestOrigin, json, jsonError } from '../../cloudflare/lib/http.js';
+import { recordSalesEvent } from '../../cloudflare/lib/analytics.js';
 import { getCheckoutEmail, isPaidLicenseCheckoutSession, retrieveCheckoutSession } from '../../cloudflare/lib/stripe.js';
 import { fulfillCheckoutSession } from '../../cloudflare/lib/fulfillment.js';
 
@@ -39,6 +40,25 @@ export async function onRequestGet({ request, env }) {
       sendEmail: true,
       origin: getRequestOrigin(request, env),
     });
+
+    await recordSalesEvent(
+      env,
+      {
+        eventName: 'paid_checkout_verified',
+        funnel: 'license',
+        source: 'paid success page',
+        stripeSessionId: session.id,
+        paymentStatus: session.payment_status,
+        checkoutStatus: session.status,
+        orderId: fulfillment.order.id,
+        licenseId: fulfillment.license.id,
+        amountTotal: session.amount_total,
+        currency: session.currency,
+        metadata: { email_status: fulfillment.emailResult.status },
+        dedupeKey: `paid_checkout_verified:${session.id}`,
+      },
+      { request },
+    );
 
     return json({
       paid: true,

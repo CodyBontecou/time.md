@@ -62,6 +62,7 @@ struct ExportFilterPresetEditor: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     nameSection
+                    sourceFilterSection
                     appFilterSection
                     timeRangeSection
                     weekdaySection
@@ -136,6 +137,48 @@ struct ExportFilterPresetEditor: View {
         }
     }
     
+    // MARK: - Source Filter Section
+
+    private var sourceFilterSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("SOURCES")
+                .font(BrutalTheme.headingFont)
+                .foregroundColor(BrutalTheme.textSecondary)
+                .tracking(1)
+
+            HStack(spacing: 8) {
+                ForEach(UsageSource.allCases) { source in
+                    let isSelected = preset.resolvedUsageSources.contains(source)
+                    Button {
+                        var sources = preset.resolvedUsageSources
+                        if isSelected {
+                            guard sources.count > 1 else { return }
+                            sources.remove(source)
+                        } else {
+                            sources.insert(source)
+                        }
+                        preset.usageSources = sources
+                    } label: {
+                        Label(source.displayName, systemImage: source.systemImage)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(isSelected ? .white : BrutalTheme.textSecondary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 9)
+                            .background(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .fill(isSelected ? BrutalTheme.accent : Color(NSColor.controlBackgroundColor))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            Text("Choose one or more origins. Web includes browser and domain activity regardless of device.")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundColor(BrutalTheme.textTertiary)
+        }
+    }
+
     // MARK: - App Filter Section
     
     private var appFilterSection: some View {

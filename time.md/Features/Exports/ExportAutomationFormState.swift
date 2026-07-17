@@ -10,6 +10,7 @@ struct ExportAutomationFormState: Equatable {
     var selectedFormat: ExportFormat = .csv
     var sectionSelection: ExportSectionSelection = Self.generalSectionSelection
     var exportMode: ExportsView.ExportMode = .general
+    var usageSources: Set<UsageSource> = UsageSource.all
     var scheduleHour: Int = 8
     var scheduleMinute: Int = 0
     var scheduleRange: RelativeDateRange = .yesterday
@@ -18,6 +19,7 @@ struct ExportAutomationFormState: Equatable {
         selectedFormat: ExportFormat = .csv,
         sectionSelection: ExportSectionSelection = Self.generalSectionSelection,
         exportMode: ExportsView.ExportMode? = nil,
+        usageSources: Set<UsageSource> = UsageSource.all,
         scheduleHour: Int = 8,
         scheduleMinute: Int = 0,
         scheduleRange: RelativeDateRange = .yesterday
@@ -25,6 +27,7 @@ struct ExportAutomationFormState: Equatable {
         self.selectedFormat = selectedFormat
         self.sectionSelection = sectionSelection
         self.exportMode = exportMode ?? Self.exportMode(for: sectionSelection)
+        self.usageSources = usageSources.isEmpty ? UsageSource.all : usageSources
         self.scheduleHour = scheduleHour
         self.scheduleMinute = scheduleMinute
         self.scheduleRange = scheduleRange
@@ -34,6 +37,7 @@ struct ExportAutomationFormState: Equatable {
         self.init(
             selectedFormat: schedule.format,
             sectionSelection: schedule.sections,
+            usageSources: schedule.resolvedUsageSources,
             scheduleHour: schedule.hour,
             scheduleMinute: schedule.minute,
             scheduleRange: schedule.relativeDateRange

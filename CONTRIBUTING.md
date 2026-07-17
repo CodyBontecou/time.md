@@ -13,6 +13,8 @@ Please be respectful and constructive in all interactions. We're building someth
 - macOS 14.0+ (Sonoma)
 - Xcode 26.2+
 - Swift 5.9+
+- Node.js 20+ for mobile or website work
+- Android Studio and an Android SDK for native Android work
 - Git
 
 ### Setup
@@ -23,13 +25,20 @@ Please be respectful and constructive in all interactions. We're building someth
    git clone https://github.com/YOUR_USERNAME/time.md.git
    cd time.md
    ```
-3. Open in Xcode:
+3. Open the macOS app in Xcode:
    ```bash
    open time.md.xcodeproj
    ```
-4. Build and run to verify setup:
+4. Install mobile or sync-relay dependencies when working in those packages:
+   ```bash
+   npm ci --prefix mobile
+   npm ci --prefix sync-worker
+   ```
+5. Build and test the relevant app:
    ```bash
    make build-mac
+   npm run mobile:check
+   npm run sync-worker:check
    ```
 
 ## Development Workflow
@@ -55,6 +64,8 @@ Please be respectful and constructive in all interactions. We're building someth
    ```bash
    make test
    make build-mac
+   npm run mobile:check # when mobile code or shared sync behavior changes
+   npm run sync-worker:check # when the encrypted relay/protocol changes
    ```
 
 4. Commit with clear, descriptive messages:
@@ -90,13 +101,22 @@ Please be respectful and constructive in all interactions. We're building someth
 
 ```
 time.md/
-├── App/           # App entry, navigation
-├── Data/          # Data services, models
-├── Features/      # Feature modules (Overview, Calendar, etc.)
-├── DesignSystem/  # Shared UI components, theme
-├── Export/        # Export functionality
-└── Shared/        # Cross-platform code
+├── time.md/             # Native macOS Swift/SwiftUI app
+│   ├── App/             # App entry, navigation
+│   ├── Data/            # Data services, models
+│   ├── Features/        # Feature modules
+│   ├── DesignSystem/    # Shared UI components, theme
+│   ├── Export/          # Export functionality
+│   ├── Shared/          # macOS shared models and helpers
+│   └── Sync/            # Mac CloudKit and deferred transport prototypes
+├── time.md.xcodeproj/   # macOS Xcode project
+├── mobile/              # Expo/React Native iOS and Android app
+│   ├── src/             # TypeScript UI and domain services
+│   └── modules/         # Native screen-time and crypto bridge
+└── sync-worker/         # Ciphertext-only Cloudflare Worker + D1 relay
 ```
+
+The root, `mobile/`, and `sync-worker/` directories deliberately keep separate `package-lock.json` files. Run package commands through their root scripts or with `npm --prefix <package> ...`; do not hoist Expo or Worker dependencies into the root package.
 
 ### Naming Conventions
 
@@ -108,12 +128,21 @@ time.md/
 | Protocols | PascalCase + ing/able suffix | `ScreenTimeProviding` |
 | Extensions | Type+Category | `Date+Formatting.swift` |
 
+### TypeScript and React Native Guidelines
+
+- Keep screen-time domain logic in `mobile/src/domain/`
+- Keep platform access behind services or the native module in `mobile/modules/`
+- Run TypeScript checks and Node tests before opening a mobile PR
+- Preserve local-first behavior. Cross-platform activity may leave the device only as authenticated ciphertext; never send encryption keys or readable activity to the relay.
+
 ## Testing
 
 ### Running Tests
 
 ```bash
 make test
+npm run mobile:check
+npm run sync-worker:check
 ```
 
 ### Writing Tests
@@ -128,7 +157,9 @@ make test
 ### Before Submitting
 
 - [ ] Code compiles without warnings
-- [ ] Tests pass
+- [ ] Tests pass for every affected app
+- [ ] Mobile type checks pass when `mobile/` changes
+- [ ] Sync Worker tests/type checks pass when `sync-worker/` or the encrypted protocol changes
 - [ ] Code follows style guidelines
 - [ ] Documentation is updated if needed
 - [ ] Commit messages are clear

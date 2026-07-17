@@ -72,7 +72,17 @@ function parsePositiveInteger(value, fallback) {
 }
 
 export function launchOfferEndsAt(env) {
-  return readEnv(env, 'TIME_MD_LAUNCH_OFFER_ENDS_AT', DEFAULT_LAUNCH_OFFER_ENDS_AT);
+  const configured = readEnv(env, 'TIME_MD_LAUNCH_OFFER_ENDS_AT', DEFAULT_LAUNCH_OFFER_ENDS_AT);
+  const configuredTime = Date.parse(configured);
+  const defaultTime = Date.parse(DEFAULT_LAUNCH_OFFER_ENDS_AT);
+
+  // Keep the backend aligned with the static launch countdown even if a stale
+  // production env var is present. A future env timestamp can still extend the
+  // launch window, but an expired/invalid one must not silently revert Checkout
+  // to the standard $19.99 Price while the site advertises $5.
+  if (!Number.isFinite(configuredTime)) return DEFAULT_LAUNCH_OFFER_ENDS_AT;
+  if (Number.isFinite(defaultTime) && configuredTime < defaultTime) return DEFAULT_LAUNCH_OFFER_ENDS_AT;
+  return configured;
 }
 
 export function isLaunchOfferActive(env, now = Date.now()) {
@@ -245,8 +255,8 @@ export function isPaidLicenseCheckoutSession(session) {
   if (!session || session.mode !== 'payment') return false;
 
   // Only paid desktop-license Checkout Sessions may mint activation keys. Trial
-  // Trial setup uses Checkout mode=setup and must never be treated as a paid
-  // license just because the setup Session reached status=complete.
+  // setup uses Checkout mode=setup and must never be treated as a paid license
+  // just because the setup Session reached status=complete.
   const product = session.metadata?.product;
   if (product && product !== 'desktop-license') return false;
 
@@ -255,6 +265,15 @@ export function isPaidLicenseCheckoutSession(session) {
   // A 100%-off promotion code can complete without collecting money. Accept
   // that only for payment-mode license Sessions whose total is actually zero.
   return session.payment_status === 'no_payment_required' && session.status === 'complete' && session.amount_total === 0;
+}
+
+export function isTrialCheckoutSession(session) {
+  return Boolean(
+    session &&
+      session.mode === 'setup' &&
+      session.status === 'complete' &&
+      session.metadata?.product === 'desktop-trial',
+  );
 }
 
 export function isPaidCheckoutSession(session) {

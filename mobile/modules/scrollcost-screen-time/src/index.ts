@@ -43,14 +43,35 @@ export type NativeDetailedUsage = {
   notifications?: number;
 };
 
+export type CloudKitIntegrationProbe = {
+  accountAvailable: boolean;
+  encryptedRoundTrip: boolean;
+  queryWorked: boolean;
+  upsertWorked: boolean;
+  cleanupWorked: boolean;
+  errorCode?: string;
+};
+
 export type ScrollCostScreenTimeModule = {
   getAuthorizationStatus(): Promise<ScreenTimeAuthorization>;
   requestAuthorization(): Promise<ScreenTimeAuthorization>;
   openSettings(): Promise<void>;
   getDailyUsage(startMs: number, endMs: number): Promise<NativeUsage[]>;
   getDetailedUsage?(startMs: number, endMs: number): Promise<NativeDetailedUsage[]>;
+  encryptCrossPlatformSnapshot?(
+    keyBase64Url: string,
+    plaintext: string,
+    aad: string,
+  ): Promise<{ nonce: string; ciphertext: string }>;
+  decryptCrossPlatformSnapshot?(
+    keyBase64Url: string,
+    nonceBase64Url: string,
+    ciphertextBase64Url: string,
+    aad: string,
+  ): Promise<string>;
   scheduleDailyDigest(hour: number, minute: number, targets: NativeTargetGroup[]): Promise<boolean>;
   cancelDailyDigest(): Promise<void>;
+  runCloudKitIntegrationTest?(runId: string): Promise<CloudKitIntegrationProbe>;
 };
 
 export default requireNativeModule<ScrollCostScreenTimeModule>('ScrollCostScreenTime');

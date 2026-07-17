@@ -31,6 +31,7 @@ import {
   allUsageSources,
   createDailyUsageSnapshot,
   emptySourceMinutes,
+  isBrowserTarget,
   sanitizeUsageArchive,
   sourceMinutesForTarget,
   sumSourceMinutes,
@@ -86,6 +87,7 @@ import {
   type ICloudAccountStatus,
   type ICloudSnapshotEnvelope,
 } from './src/services/iCloudSync';
+import { DeviceIntegrationGate } from './src/integration/DeviceIntegrationGate';
 import { colors, radius, spacing, typography } from './src/theme/geist';
 import type {
   TrackedTarget,
@@ -94,8 +96,8 @@ import type {
   UsageSourceMinutes,
 } from './src/types';
 
-const SETTINGS_KEY = 'timemd.mobile.settings.v3';
-const LEGACY_SETTINGS_KEYS = ['timemd.mobile.settings.v2', 'timemd.mobile.settings.v1', 'scrollcost.settings.v1'] as const;
+const SETTINGS_KEY = 'timemd.mobile.settings.v4';
+const LEGACY_SETTINGS_KEYS = ['timemd.mobile.settings.v3', 'timemd.mobile.settings.v2', 'timemd.mobile.settings.v1', 'scrollcost.settings.v1'] as const;
 const AUTO_DEVICE_REFRESH_MS = 5 * 60 * 1000;
 const AUTO_DEVICE_ACTIVE_THROTTLE_MS = 30 * 1000;
 const AUTO_CLOUD_SYNC_MS = 2 * 60 * 1000;
@@ -735,7 +737,15 @@ function isUnknownRecord(value: unknown): value is Record<string, unknown> {
 
 function iCloudSourceForEntry(entry: TimeMdCloudSyncUsageEntry): UsageSource {
   const streamType = entry.streamType.toLowerCase();
-  if (Boolean(entry.url) || streamType.includes('web')) {
+  const browserApp = isBrowserTarget({
+    id: entry.id,
+    type: 'app',
+    name: entry.title || entry.appName,
+    macosBundleIdentifiers: [entry.appName],
+    androidPackageNames: [entry.appName],
+    iosBundleIdentifiers: [entry.appName],
+  });
+  if (Boolean(entry.url) || streamType.includes('web') || browserApp) {
     return 'web';
   }
   return entry.sourcePlatform.toLowerCase().includes('mac') ? 'mac' : 'mobile';
@@ -833,7 +843,7 @@ function iCloudTargetFromEntry(entry: TimeMdCloudSyncUsageEntry, targetId: strin
     name: domain || (isWebsite
       ? entry.title || entry.appName || 'Unknown website'
       : friendlyAppNameFromBundleIdentifier(entry.appName || 'Unknown app')),
-    subtitle: `${entry.appName ? `${entry.appName} · ` : ''}${source} via iCloud`,
+    subtitle: `${entry.appName ? `${entry.appName} · ` : ''}${source} via encrypted device sync`,
     icon: isWebsite ? 'www' : '⌘',
     accent: isWebsite ? colors.teal700 : colors.gray1000,
     enabled: !isWebsite,
@@ -909,6 +919,18 @@ function targetIdForICloudEntry(entry: TimeMdCloudSyncUsageEntry, targets: Track
 }
 
 export default function App() {
+  if (!__DEV__) {
+    return <MainApp />;
+  }
+
+  return (
+    <DeviceIntegrationGate>
+      <MainApp />
+    </DeviceIntegrationGate>
+  );
+}
+
+function MainApp() {
   const provider = useMemo(() => getScreenTimeProvider(), []);
   const [activeTab, setActiveTab] = useState<AppTab>('overview');
   const [targets, setTargets] = useState<TrackedTarget[]>([]);
@@ -1028,12 +1050,8 @@ export default function App() {
         if (typeof parsed.digestTime === 'string') {
           setDigestTime(parsed.digestTime);
         }
-        if (typeof parsed.syncApiUrl === 'string') {
-          setSyncApiUrl(parsed.syncApiUrl);
-        }
-        if (typeof parsed.syncToken === 'string') {
-          setSyncToken(parsed.syncToken);
-        }
+        // v3 and older could contain credentials for the plaintext Worker
+        // prototype. Do not migrate those into the encrypted sync protocol.
         if (typeof parsed.iCloudSyncEnabled === 'boolean') {
           setICloudSyncEnabled(parsed.iCloudSyncEnabled);
         }
@@ -1117,8 +1135,6 @@ export default function App() {
     const settings: PersistedSettings = {
       dailyLimitHours,
       digestTime,
-      syncApiUrl,
-      syncToken,
       iCloudSyncEnabled,
       localDay: localDateKey(new Date()),
       dailyTotals,
@@ -1156,7 +1172,7 @@ export default function App() {
     AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)).catch((error) => {
       console.warn('Failed to persist time.md settings', error);
     });
-  }, [dailyLimitHours, dailyTotals, digestTime, exportDateRange, exportFormat, exportIncludeExcludedTargets, exportMode, exportRangePreset, exportSections, exportSources, hydrated, iCloudSyncEnabled, syncApiUrl, syncToken, targets, usageArchive, usageRange, usageSources]);
+  }, [dailyLimitHours, dailyTotals, digestTime, exportDateRange, exportFormat, exportIncludeExcludedTargets, exportMode, exportRangePreset, exportSections, exportSources, hydrated, iCloudSyncEnabled, targets, usageArchive, usageRange, usageSources]);
 
   useEffect(() => {
     targetsRef.current = targets;
@@ -2011,6 +2027,7 @@ export default function App() {
 
           {activeTab === 'data' ? (
             <>
+          {Platform.OS === 'ios' ? (
           <Card>
             <SectionHeader
               eyebrow="iCloud Sync"
@@ -2052,6 +2069,7 @@ export default function App() {
               </View>
             ) : null}
           </Card>
+          ) : null}
 
             </>
           ) : null}
@@ -2189,7 +2207,7 @@ function TargetRow({ target, maxMinutes, onToggle }: TargetRowProps) {
   const sourceMinutes = sourceMinutesForTarget(target);
   const sourceBadges = allUsageSources
     .filter((source) => sourceMinutes[source] > 0)
-    .map((source) => `${formatDuration(sourceMinutes[source])} ${source === 'mac' ? 'Mac' : source === 'web' ? 'Web' : 'Mobile'}`);
+    .map((source) => `${formatDuration(sourceMinutes[source])} ${source === 'mac' ? 'Mac' : source === 'web' ? 'Web' : 'iOS'}`);
   const sourceDetail = sourceBadges.length > 0 ? `${target.subtitle} · ${sourceBadges.join(' · ')}` : target.subtitle;
   const inclusionDetail = includedInView && !target.enabled
     ? `${sourceDetail} · observed here, excluded from All Sources`

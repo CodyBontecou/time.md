@@ -88,6 +88,15 @@ test('classifies local and remote target minutes without changing reconciled tot
     remoteSourceMinutes: { mac: 95 },
   });
   assert.deepEqual(sourceMinutesForTarget(browser), { mac: 0, web: 95, mobile: 0 });
+
+  const androidChrome = target({
+    id: 'app:android:com.android.chrome',
+    name: 'Chrome',
+    minutes: 30,
+    deviceMinutes: 30,
+    deviceSourceMinutes: { mobile: 30 },
+  });
+  assert.deepEqual(sourceMinutesForTarget(androidChrome), { mac: 0, web: 30, mobile: 0 });
 });
 
 test('filters a daily snapshot by Mac, Web, and Mobile attribution', () => {
@@ -179,7 +188,7 @@ test('uses browser app duration as Web without double-counting domain breakdowns
       name: 'example.com',
       minutes: 10,
       historyMinutes: 10,
-      enabled: false,
+      enabled: true,
     }),
   ];
   const archive = withUsageSnapshot(

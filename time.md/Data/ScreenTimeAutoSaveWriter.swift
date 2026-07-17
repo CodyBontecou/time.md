@@ -244,7 +244,8 @@ final class ScreenTimeAutoSaveWriter {
         let filters = FilterSnapshot(
             startDate: dateRange.start,
             endDate: dateRange.end,
-            granularity: .day
+            granularity: .day,
+            selectedUsageSources: settings.resolvedAutoSaveUsageSources
         )
         let template = settings.resolvedAutoSaveFilenameTemplate
         let sections = settings.resolvedAutoSaveExportSections

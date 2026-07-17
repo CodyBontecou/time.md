@@ -50,7 +50,8 @@ struct ExportsView: View {
     @State private var customStartDate: Date?
     @State private var customEndDate: Date?
 
-    // Direct app/category filtering
+    // Direct source/app/category filtering
+    @State private var selectedUsageSources: Set<UsageSource> = UsageSource.all
     @State private var selectedApps: Set<String> = []
     @State private var selectedCategories: Set<String> = []
     @State private var showAppPicker = false
@@ -106,6 +107,7 @@ struct ExportsView: View {
                         filterPresetStore.addPreset(preset)
                     }
                     selectedPresetId = preset.id
+                    selectedUsageSources = preset.resolvedUsageSources
                     editingPreset = nil
                 },
                 onCancel: {
@@ -129,6 +131,7 @@ struct ExportsView: View {
         }
         .onChange(of: selectedFormat) { _, _ in persistAutoSaveSettingsIfUserConfigured() }
         .onChange(of: sectionSelection) { _, _ in persistAutoSaveSettingsIfUserConfigured() }
+        .onChange(of: selectedUsageSources) { _, _ in persistAutoSaveSettingsIfUserConfigured() }
         .onChange(of: scheduleRange) { _, _ in persistAutoSaveSettingsIfUserConfigured() }
         .onChange(of: exportFilenameTemplate) { _, _ in persistFilenameTemplates() }
         .onChange(of: autoExportFilenameTemplate) { _, _ in persistFilenameTemplates() }
@@ -143,6 +146,7 @@ struct ExportsView: View {
             state = ExportAutomationFormState(
                 selectedFormat: settings.resolvedAutoSaveExportFormat,
                 sectionSelection: settings.resolvedAutoSaveExportSections,
+                usageSources: settings.resolvedAutoSaveUsageSources,
                 scheduleRange: settings.resolvedAutoSaveRelativeDateRange
             )
         }
@@ -172,6 +176,7 @@ struct ExportsView: View {
             selectedFormat: selectedFormat,
             sectionSelection: sectionSelection,
             exportMode: exportMode,
+            usageSources: selectedUsageSources,
             scheduleHour: scheduleHour,
             scheduleMinute: scheduleMinute,
             scheduleRange: scheduleRange
@@ -182,6 +187,18 @@ struct ExportsView: View {
         ExportFormat.allCases.filter { format in
             format == selectedFormat || selectedAdditionalFormats.contains(format)
         }
+    }
+
+    private var usageSourceSummary: String {
+        sourceSummary(selectedUsageSources)
+    }
+
+    private func sourceSummary(_ sources: Set<UsageSource>) -> String {
+        if sources == UsageSource.all { return "All" }
+        return UsageSource.allCases
+            .filter { sources.contains($0) }
+            .map(\.displayName)
+            .joined(separator: " + ")
     }
 
     private var selectedFormatSummary: String {
@@ -239,6 +256,7 @@ struct ExportsView: View {
         settings.setAutoSaveExport(
             format: selectedFormat,
             sections: sectionSelection,
+            usageSources: selectedUsageSources,
             relativeDateRange: scheduleRange,
             enableFormattedExport: shouldEnableFormattedAutoSave
         )
@@ -283,6 +301,7 @@ struct ExportsView: View {
         selectedFormat = state.selectedFormat
         selectedAdditionalFormats.remove(state.selectedFormat)
         sectionSelection = state.sectionSelection
+        selectedUsageSources = state.usageSources
         exportMode = state.exportMode
     }
 
@@ -324,7 +343,7 @@ struct ExportsView: View {
         var subtitle: String {
             switch self {
             case .configure: return String(localized: "Choose the export mode, file format, and data sections.")
-            case .filters: return String(localized: "Narrow exports by presets, apps, and categories.")
+            case .filters: return String(localized: "Narrow exports by sources, presets, apps, and categories.")
             case .destination: return String(localized: "Control where exports are written and how files are named.")
             case .automation: return String(localized: "Keep formatted files fresh or schedule recurring exports.")
             case .run: return String(localized: "Review the current configuration and create the file.")
@@ -572,6 +591,8 @@ struct ExportsView: View {
                 exportSummaryRow("Formats", value: selectedFormatSummary, icon: selectedExportFormats.count == 1 ? selectedFormat.systemImage : "doc.on.doc")
                 exportMiniDivider
                 exportSummaryRow("Sections", value: "\(sectionSelection.count) selected", icon: "checklist")
+                exportMiniDivider
+                exportSummaryRow("Sources", value: usageSourceSummary, icon: "square.stack.3d.up")
                 exportMiniDivider
                 exportSummaryRow("Range", value: dateRangeLabel, icon: "calendar")
             }
@@ -912,7 +933,7 @@ struct ExportsView: View {
                     Spacer()
 
                     Button {
-                        editingPreset = ExportFilterPreset(name: "")
+                        editingPreset = ExportFilterPreset(name: "", usageSources: selectedUsageSources)
                     } label: {
                         HStack(spacing: 4) {
                             Image(systemName: "plus")
@@ -924,6 +945,10 @@ struct ExportsView: View {
                     }
                     .buttonStyle(.plain)
                 }
+
+                sourceFilterRow
+
+                Divider().opacity(0.3)
 
                 // Filter presets
                 presetSelector
@@ -949,6 +974,82 @@ struct ExportsView: View {
         }
     }
 
+    private var sourceFilterRow: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Sources")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(BrutalTheme.textPrimary)
+                    Text("Choose any combination of Mac, Web, and iOS usage")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(BrutalTheme.textTertiary)
+                }
+
+                Spacer()
+
+                if selectedUsageSources != UsageSource.all {
+                    Button("Select All") {
+                        withAnimation { selectedUsageSources = UsageSource.all }
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(BrutalTheme.accent)
+                }
+            }
+
+            HStack(spacing: 8) {
+                ForEach(UsageSource.allCases) { source in
+                    sourceToggle(source)
+                }
+            }
+        }
+    }
+
+    private func sourceToggle(_ source: UsageSource) -> some View {
+        let isSelected = selectedUsageSources.contains(source)
+
+        return Button {
+            withAnimation(.easeInOut(duration: 0.12)) {
+                if isSelected {
+                    guard selectedUsageSources.count > 1 else { return }
+                    selectedUsageSources.remove(source)
+                } else {
+                    selectedUsageSources.insert(source)
+                }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: source.systemImage)
+                    .font(.system(size: 13, weight: .semibold))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(source.displayName)
+                        .font(.system(size: 12, weight: .bold))
+                    Text(source.description)
+                        .font(.system(size: 9, weight: .medium))
+                        .lineLimit(1)
+                }
+                Spacer()
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 14, weight: .semibold))
+            }
+            .foregroundColor(isSelected ? BrutalTheme.textPrimary : BrutalTheme.textTertiary)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 9)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 9)
+                    .fill(isSelected ? BrutalTheme.accent.opacity(0.1) : Color(NSColor.controlBackgroundColor).opacity(0.5))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 9)
+                            .stroke(isSelected ? BrutalTheme.accent : Color.clear, lineWidth: 1)
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+        .help(selectedUsageSources.count == 1 && isSelected ? "At least one source must remain selected" : source.description)
+    }
+
     private var presetSelector: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
@@ -971,6 +1072,9 @@ struct ExportsView: View {
         return Button {
             withAnimation(.easeInOut(duration: 0.15)) {
                 selectedPresetId = id
+                selectedUsageSources = id.flatMap { selectedId in
+                    filterPresetStore.allPresets.first { $0.id == selectedId }?.resolvedUsageSources
+                } ?? UsageSource.all
             }
         } label: {
             HStack(spacing: 6) {
@@ -1854,11 +1958,11 @@ struct ExportsView: View {
         if selectedDeliveryKind == .externalAPI {
             return scheduleStore.schedule == nil
                 ? "Manual and scheduled exports can post to the external API. Live Auto-Export remains local-file only and will not call your API."
-                : "Scheduled exports use the current sections, format, date range, and destination above. Live Auto-Export remains local-file only."
+                : "Scheduled exports use the current sources, sections, format, date range, and destination above. Live Auto-Export remains local-file only."
         }
         return scheduleStore.schedule == nil
             ? "Snapshot JSON is maintained automatically. Turn on Live Auto-Export to keep a formatted \(autoExportPreviewFilename) file updated in this destination."
-            : "Scheduled exports use the current sections, format, date range, and destination above. Updating this schedule also turns on Live Auto-Export."
+            : "Scheduled exports use the current sources, sections, format, date range, and destination above. Updating this schedule also turns on Live Auto-Export."
     }
 
     private var liveAutoExportControls: some View {
@@ -1984,7 +2088,7 @@ struct ExportsView: View {
                 Image(systemName: "clock.badge.checkmark")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(BrutalTheme.accent)
-                Text(verbatim: "\(s.scheduleDescription) · \(s.relativeDateRange.displayName)")
+                Text(verbatim: "\(s.scheduleDescription) · \(s.relativeDateRange.displayName) · \(sourceSummary(s.resolvedUsageSources))")
                     .font(.system(size: 12, weight: .semibold, design: .monospaced))
                     .foregroundColor(BrutalTheme.textSecondary)
             }
@@ -2025,6 +2129,7 @@ struct ExportsView: View {
                 minute: scheduleMinute,
                 format: selectedFormat,
                 sections: sectionSelection,
+                usageSources: selectedUsageSources,
                 relativeDateRange: scheduleRange,
                 outputPath: deliveryDestination.localFolderPath,
                 deliveryDestination: deliveryDestination,
@@ -2096,6 +2201,10 @@ struct ExportsView: View {
 
         if let preset = selectedPreset, preset.hasFilters {
             parts.append("with \(preset.name.lowercased()) filter")
+        }
+
+        if selectedUsageSources != UsageSource.all {
+            parts.append("using \(usageSourceSummary) sources")
         }
 
         if !selectedApps.isEmpty {
@@ -2643,7 +2752,8 @@ struct ExportsView: View {
             preset.apply(to: &snapshot)
         }
 
-        // Apply direct app/category filters
+        // Apply direct source/app/category filters
+        snapshot.selectedUsageSources = selectedUsageSources
         if !selectedApps.isEmpty {
             snapshot.selectedApps = selectedApps
         }

@@ -2,7 +2,7 @@
 
 The time.md website is hosted on **Cloudflare Pages** with **Pages Functions**.
 
-The portal supports a one-time paid macOS app with a free trial. Users can download the installer before purchase, but after onboarding the app unlocks only through a **free trial** via Stripe Checkout Setup mode or a one-time desktop license through Stripe Checkout. Standard pricing is **$19.99 USD**; the soft-launch window charges **$5 USD** for 48 hours (configurable through launch pricing environment variables). Trial checkout issues a trial key; paid checkout creates an activation key, stores fulfillment records in D1, and emails the customer through Cloudflare Email Service.
+The portal supports a one-time paid macOS app with a free trial. Users can download the installer before purchase, but after onboarding the app unlocks only through a **free trial** via Stripe Checkout Setup mode or a one-time desktop license through Stripe Checkout. Standard pricing is **$19.99 USD**; the soft-launch window charges **$5 USD** for 48 hours (configurable through launch pricing environment variables). Trial checkout issues a trial key; paid checkout creates an activation key, stores fulfillment and sales-funnel records in D1, and emails the customer through Cloudflare Email Service.
 
 ## Cloudflare resources
 
@@ -64,10 +64,10 @@ Email delivery uses Cloudflare Email Service's REST API; there is no third-party
 | `FROM_EMAIL` | Yes | Verified Cloudflare Email sender. Set to `cody@isolated.tech`. |
 | `SUPPORT_EMAIL` | Recommended | Support address shown in emails. Defaults to `cody@isolated.tech`. |
 | `TIME_MD_TRIAL_DAYS` | Optional | Trial length in days. Defaults to `14`. |
-| `TIME_MD_DOWNLOAD_URL` | Optional | Override public download URL. When set, download endpoints redirect here before checking R2. Leave unset to serve timemd.app/R2 assets. |
-| `TIME_MD_RELEASE_OBJECT_KEY` | Optional | R2 object key for trial/paid release download, e.g. `time.md-latest-macOS.zip`. |
-| `TIME_MD_DOWNLOAD_URL_TEMPLATE` | Optional | Versioned public release URL template for Sparkle/download-version, e.g. `https://cdn.example.com/time.md-v{version}-macOS.zip`. |
-| `TIME_MD_RELEASE_OBJECT_KEY_TEMPLATE` | Optional | Versioned R2 key template for Sparkle/download-version. Defaults to `time.md-v{version}-macOS.zip`. |
+| `TIME_MD_DOWNLOAD_URL` | Optional | Public latest-release URL. Production sets this to `https://downloads.timemd.app/time.md-latest-macOS.zip` so download endpoints redirect to the R2 custom domain instead of streaming large ZIPs through Pages Functions. |
+| `TIME_MD_RELEASE_OBJECT_KEY` | Optional | R2 object key for trial/paid release download fallback when `TIME_MD_DOWNLOAD_URL` is unset, e.g. `time.md-latest-macOS.zip`. |
+| `TIME_MD_DOWNLOAD_URL_TEMPLATE` | Optional | Versioned public release URL template for Sparkle/download-version. Production sets this to `https://downloads.timemd.app/time.md-v{version}-macOS.zip`. |
+| `TIME_MD_RELEASE_OBJECT_KEY_TEMPLATE` | Optional | Versioned R2 key template fallback when `TIME_MD_DOWNLOAD_URL_TEMPLATE` is unset. Defaults to `time.md-v{version}-macOS.zip`. |
 | `STRIPE_PRICE_ID` | Optional | Existing Stripe Price ID for the standard license. If omitted, the API creates inline price data for `$19.99 USD`. |
 | `STRIPE_UNIT_AMOUNT_CENTS` | Optional | Standard inline price amount in cents. Defaults to `1999`. Ignored for standard checkouts when `STRIPE_PRICE_ID` is set. |
 | `TIME_MD_LAUNCH_OFFER_ENDS_AT` | Optional | ISO timestamp for the soft-launch cutoff. Defaults to `2026-07-09T11:10:19Z`; keep in sync with the static countdown copy. |
@@ -91,7 +91,7 @@ checkout.session.completed
 checkout.session.async_payment_succeeded
 ```
 
-The webhook verifies the Stripe signature, retrieves the Checkout Session, creates the order/license in D1, and sends the activation email through Cloudflare Email Service.
+The webhook verifies the Stripe signature, retrieves the Checkout Session, creates the order/license in D1 for paid sessions, creates the trial row for setup-mode trial sessions, records sales analytics, and sends activation email through Cloudflare Email Service when needed.
 
 ## Runtime flow
 
@@ -106,9 +106,55 @@ The webhook verifies the Stripe signature, retrieves the Checkout Session, creat
 9. Buy buttons call `POST /api/create-checkout-session`.
 10. The Cloudflare Function creates a Stripe Checkout Session for the one-time paid license.
 11. Stripe returns paid customers to `/success.html?session_id={CHECKOUT_SESSION_ID}` or `/cancel.html`.
-12. `/api/verify-checkout-session` retrieves the Stripe session, creates/reuses the activation key, sends email if needed, and returns the paid download URL.
-13. Stripe webhook performs the same paid fulfillment asynchronously for reliability.
+12. `/api/verify-checkout-session` retrieves the Stripe session, creates/reuses the activation key, sends email if needed, records the paid verification event, and returns the paid download URL.
+13. Stripe webhook performs the same paid fulfillment asynchronously for reliability and also records setup-mode trial completions that may never hit the success page.
 14. `/api/download?session_id=...` verifies payment and redirects to `TIME_MD_DOWNLOAD_URL` when set, otherwise streams from R2 when configured. `/api/download-version?version=...` serves versioned update ZIPs for the timemd.app appcast.
+
+## Sales analytics
+
+The sales funnel uses a first-party `sales_events` table created by `migrations/0004_sales_analytics.sql`. Events are best-effort: failed analytics writes are logged but do not block checkout, downloads, activation, or trial verification.
+
+Recorded events include:
+
+| Event | Source | Notes |
+| --- | --- | --- |
+| `download_cta_clicked` | Browser `/api/analytics` beacon | Marketing-site download CTA click. |
+| `download_requested` | Download endpoints | Latest trial download and paid download requests. |
+| `checkout_cta_clicked` | Browser `/api/analytics` beacon | Trial/license CTA before creating Stripe Checkout. |
+| `checkout_session_created` | Checkout Functions | Dedupe key: Stripe Checkout Session ID. |
+| `checkout_cancel_page_view` | Browser `/api/analytics` beacon | Cancel page visit after leaving Stripe Checkout. |
+| `trial_checkout_webhook_completed` | Stripe webhook | Creates/records trial setup even if the success page is skipped. |
+| `trial_checkout_verified` | Trial success page / app deep-link flow | Returns the trial token to the app/success page. |
+| `trial_activated` | `POST /api/verify-trial` | First device binding for a trial token. |
+| `trial_expired` | `POST /api/verify-trial` | Recorded when an expired trial is detected. |
+| `paid_checkout_webhook_fulfilled` | Stripe webhook | Paid session fulfilled and email sent/skipped. |
+| `paid_checkout_verified` | Paid success page | Paid session verified by the customer-facing page. |
+| `license_activated` | `POST /api/activate` | First activation for a license/device pair. |
+
+The table intentionally avoids screen-time data, browser history, typed content, full IP addresses, and full user-agent strings. Stored fields are limited to event name, funnel, source, anonymous browser session ID, Stripe Checkout Session ID, order/license/trial IDs, status, amount/currency, app version, page/referrer/UTM fields, country, and small sanitized metadata.
+
+Useful D1 queries:
+
+```sql
+-- Daily funnel events
+SELECT date(occurred_at) AS day, event_name, funnel, COUNT(*) AS events
+FROM sales_events
+GROUP BY day, event_name, funnel
+ORDER BY day DESC, event_name;
+
+-- Current end-to-end counts from canonical commerce tables
+SELECT 'trial_setups' AS metric, COUNT(*) AS value FROM trials
+UNION ALL SELECT 'active_trials_by_clock', COUNT(*) FROM trials WHERE datetime(expires_at) > datetime('now')
+UNION ALL SELECT 'paid_orders', COUNT(*) FROM orders WHERE amount_total > 0
+UNION ALL SELECT 'gross_cents', COALESCE(SUM(amount_total), 0) FROM orders WHERE amount_total > 0
+UNION ALL SELECT 'licenses_activated', COUNT(DISTINCT license_id) FROM activations;
+```
+
+Run against production with:
+
+```bash
+NO_COLOR=1 TERM=dumb timeout 20 npx wrangler d1 execute isolated-tech-store --remote --command="SELECT event_name, COUNT(*) FROM sales_events GROUP BY event_name;" </dev/null
+```
 
 ## Trial endpoints
 

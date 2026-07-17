@@ -1,7 +1,20 @@
 import { jsonError, readEnv } from '../../cloudflare/lib/http.js';
+import { recordSalesEvent } from '../../cloudflare/lib/analytics.js';
 
-export async function onRequestGet({ env }) {
+async function handleDownload({ request, env }) {
   try {
+    if (request.method === 'GET') {
+      await recordSalesEvent(
+        env,
+        {
+          eventName: 'download_requested',
+          funnel: 'trial_download',
+          source: 'download endpoint',
+        },
+        { request },
+      );
+    }
+
     const configuredDownloadUrl = readEnv(env, 'TIME_MD_DOWNLOAD_URL');
     if (configuredDownloadUrl) {
       return Response.redirect(configuredDownloadUrl, 302);
@@ -27,6 +40,10 @@ export async function onRequestGet({ env }) {
   }
 }
 
-export async function onRequestPost() {
+export async function onRequest(context) {
+  if (context.request.method === 'GET' || context.request.method === 'HEAD') {
+    return handleDownload(context);
+  }
+
   return jsonError('Method not allowed', 405);
 }

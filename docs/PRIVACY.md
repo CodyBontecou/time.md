@@ -1,17 +1,17 @@
 # Privacy Policy
 
 **time.md**  
-*Last updated: May 2026*
+*Last updated: July 2026*
 
 ## Overview
 
-time.md is a privacy-first macOS screen time analytics app. It is distributed directly and runs locally on your Mac. We do not operate a backend for your screen time data.
+time.md is a privacy-first screen time analytics app for macOS and iOS. It is local-first. Optional iCloud Sync stores encrypted daily snapshots in your private CloudKit database.
 
 ## Data We Collect
 
-**We do not collect your screen time, browser history, input tracking, exports, or in-app usage analytics.**
+**We do not collect readable screen time, browser history, input tracking, exports, encryption keys, iCloud sync payloads, or in-app usage analytics.**
 
-time.md has no analytics service, no advertising SDK, and no account system. Your usage data stays on your Mac unless you explicitly export it yourself. The app can show onboarding before entitlement, then contacts the entitlement API to start/verify a free trial or validate paid activation keys. Stripe Checkout collects and stores trial payment details; time.md never receives full payment details. The trial success page can open a `timemd://` deep link containing only the Stripe Checkout session ID. Entitlement requests include only the trial token or activation key, app version, and a random locally generated device ID; the server stores a hash of that device ID, not your screen time data.
+time.md has no in-app analytics service, no advertising SDK, and no time.md account system. Your usage data stays on your devices unless you explicitly export it or enable iCloud Sync. iCloud Sync uses your Apple Account and private CloudKit database. The website and entitlement API record limited first-party sales-funnel events such as download clicks, checkout creation, trial activation, license activation, source page, referrer, UTM tags, country, amount/currency, app version, trial/license IDs, and an anonymous browser session ID. Those records are used to understand and support the purchase flow; they do not include your screen time data, browser history, exports, typed content, iCloud sync payloads, full IP address, or full user-agent string. The app can show onboarding before entitlement, then contacts the entitlement API to start/verify a free trial or validate paid activation keys. Stripe Checkout collects and stores trial payment details; time.md never receives full payment details. The trial success page can open a `timemd://` deep link containing only the Stripe Checkout session ID. Entitlement requests include only the trial token or activation key, app version, and a random locally generated device ID; the server stores a hash of that device ID, not your screen time data.
 
 ## How time.md Works on macOS
 
@@ -21,8 +21,9 @@ time.md has no analytics service, no advertising SDK, and no account system. You
 - Can optionally track keyboard/mouse activity for input analytics after you enable Input Tracking and grant Accessibility/Input Monitoring permissions.
 - Stores local app data under `~/Library/Application Support/time.md/`.
 - Can write formatted exports to a directory you choose.
+- Can optionally sync daily usage snapshots through your private CloudKit database when you enable iCloud Sync.
 
-No screen time, browser history, export, or input tracking data is sent to us. Trial and license checks send only the entitlement fields described above.
+No readable screen time, browser history, export, input tracking, encryption key, or iCloud payload is sent to us. Trial and license checks send only the entitlement fields described above.
 
 ## Data Storage
 
@@ -36,13 +37,14 @@ No screen time, browser history, export, or input tracking data is sent to us. T
 | Category mappings and app preferences | Your Mac only | Only you |
 | Activation key / trial token | macOS Keychain | You and macOS Keychain access controls |
 | Activation/trial status and preview | UserDefaults on your Mac | Only you |
-| Trial/license fulfillment records, including Stripe customer/payment-method IDs | Cloudflare D1 | Isolated Tech support and entitlement systems |
+| Optional iCloud Sync daily snapshots | Your private CloudKit database | You, Apple/iCloud infrastructure, and your signed-in devices |
+| Trial/license fulfillment and sales-funnel records, including Stripe customer/payment-method IDs, checkout events, trial/license IDs, source page, referrer, UTM tags, country, amount/currency, and anonymous browser session IDs | Cloudflare D1 | Isolated Tech support and entitlement systems |
 
 ## Third-Party Services
 
-time.md uses Apple's local macOS services and databases, including Screen Time and privacy permissions. It does not use third-party analytics, advertising, or tracking services.
+time.md uses Apple's local macOS services and databases, including Screen Time and privacy permissions. The desktop app does not use third-party analytics, advertising, or tracking services.
 
-The entitlement API runs on Cloudflare and creates/verifies the free trial or validates keys issued after Stripe Checkout. Sparkle may contact the configured appcast URL to check for app updates. Neither request includes your screen time data.
+The website and entitlement API run on Cloudflare and create/verify the free trial, validate keys issued after Stripe Checkout, serve downloads, send license emails, and record basic first-party sales-funnel analytics. The website may also load Cloudflare Web Analytics when enabled for production. Sparkle may contact the configured appcast URL to check for app updates. Optional iCloud Sync uses Apple CloudKit. None of the website, entitlement, update, or analytics requests include screen time data.
 
 ## Data Deletion
 
@@ -52,6 +54,7 @@ You can delete your time.md data at any time:
 2. **Delete persisted web history**: Use Settings → Web Browsers → Delete persisted web history.
 3. **Delete input tracking data**: Disable Input Tracking and remove the local input-tracking database in the app support folder if desired.
 4. **Disable or delete exports**: Turn off Live Auto-Export in the Export screen, then remove any auto-export or manual export files in your chosen export destination if you no longer want them.
+5. **Disable iCloud Sync**: Turn off Settings → Device Sync → Encrypted iCloud Sync. Existing CloudKit records remain in your iCloud account until deleted from iCloud/CloudKit; time.md will stop pushing new snapshots.
 
 ## Children's Privacy
 

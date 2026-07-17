@@ -31,6 +31,46 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             test
 
+  mobile:
+    name: Typecheck and Test Mobile
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install mobile dependencies
+        run: npm ci --prefix mobile
+
+      - name: Check mobile app
+        run: npm run mobile:check
+
+  sync-worker:
+    name: Test Encrypted Sync Worker
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: sync-worker/package-lock.json
+
+      - name: Install sync worker dependencies
+        run: npm ci --prefix sync-worker
+
+      - name: Test and typecheck sync worker
+        run: npm run sync-worker:check
+
   lint:
     name: SwiftLint
     runs-on: macos-15

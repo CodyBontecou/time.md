@@ -1,4 +1,5 @@
 import { json, jsonError, readJson, requireBinding } from '../../cloudflare/lib/http.js';
+import { recordSalesEvent } from '../../cloudflare/lib/analytics.js';
 import { hashTrialToken, normalizeTrialToken, sha256Hex } from '../../cloudflare/lib/license.js';
 
 function nowIso() {
@@ -60,6 +61,20 @@ export async function onRequestPost({ request, env }) {
         .bind(deviceHash, timestamp, appVersion, trial.id)
         .run();
       trial.device_hash = deviceHash;
+
+      await recordSalesEvent(
+        env,
+        {
+          eventName: 'trial_activated',
+          funnel: 'trial',
+          source: 'time.md app',
+          trialId: trial.id,
+          appVersion,
+          metadata: { status: trial.status },
+          dedupeKey: `trial_activated:${trial.id}`,
+        },
+        { request },
+      );
     }
 
     if (trial.device_hash !== deviceHash) {
@@ -79,6 +94,20 @@ export async function onRequestPost({ request, env }) {
         .prepare('UPDATE trials SET last_seen_at = ?, app_version = ? WHERE id = ?')
         .bind(timestamp, appVersion, trial.id)
         .run();
+      if (trial.status === 'expired') {
+        await recordSalesEvent(
+          env,
+          {
+            eventName: 'trial_expired',
+            funnel: 'trial',
+            source: 'time.md app',
+            trialId: trial.id,
+            appVersion,
+            dedupeKey: `trial_expired:${trial.id}`,
+          },
+          { request },
+        );
+      }
       return json(trialResponse({ ...trial, last_seen_at: timestamp, app_version: appVersion }, false, trial.status), trial.status === 'expired' ? 410 : 403);
     }
 
@@ -87,6 +116,18 @@ export async function onRequestPost({ request, env }) {
         .prepare('UPDATE trials SET status = ?, last_seen_at = ?, app_version = ? WHERE id = ?')
         .bind('expired', timestamp, appVersion, trial.id)
         .run();
+      await recordSalesEvent(
+        env,
+        {
+          eventName: 'trial_expired',
+          funnel: 'trial',
+          source: 'time.md app',
+          trialId: trial.id,
+          appVersion,
+          dedupeKey: `trial_expired:${trial.id}`,
+        },
+        { request },
+      );
       return json(trialResponse({ ...trial, status: 'expired', last_seen_at: timestamp, app_version: appVersion }, false, 'expired'), 410);
     }
 

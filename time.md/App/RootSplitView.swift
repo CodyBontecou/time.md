@@ -49,6 +49,15 @@ struct RootSplitView: View {
         activeDestination == .settings || activeDestination == .export
     }
 
+    private var showsUsageSourceFilter: Bool {
+        switch activeDestination {
+        case .overview, .review, .details, .projects, .rules, .reports:
+            return true
+        case .blocking, .webHistory, .input, .herdr, .export, .settings:
+            return false
+        }
+    }
+
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             NavigationSplitView(columnVisibility: $navigation.sidebarVisibility) {
@@ -131,6 +140,11 @@ struct RootSplitView: View {
                             .font(.system(size: 14, weight: .medium))
                     }
                     .help("Toggle Sidebar ⌘B")
+                }
+                if showsUsageSourceFilter {
+                    ToolbarItem(placement: .primaryAction) {
+                        UsageSourcePickerToolbar(filters: filters)
+                    }
                 }
                 ToolbarItem(placement: .primaryAction) {
                     GranularityPickerToolbar(filters: filters)
@@ -385,6 +399,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
     case blocking
     case cliAccess
     case inputTracking
+    case iCloudSync
     case herdrTelemetry
     case integrations
     case support
@@ -398,7 +413,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
             return .interface
         case .webBrowsers, .dataRefresh, .webHistory, .blocking:
             return .dataCollection
-        case .cliAccess, .inputTracking, .herdrTelemetry:
+        case .cliAccess, .inputTracking, .iCloudSync, .herdrTelemetry:
             return .automation
         case .integrations, .support, .licenseTrial:
             return .system
@@ -417,6 +432,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .blocking: return "Blocking"
         case .cliAccess: return "CLI Access"
         case .inputTracking: return "Input Tracking"
+        case .iCloudSync: return "Device Sync"
         case .herdrTelemetry: return "Herd Telemetry"
         case .integrations: return "Integrations"
         case .support: return "Support"
@@ -436,6 +452,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .blocking: return "Open blocking controls and policy status."
         case .cliAccess: return "Install command line access for scripts and agents."
         case .inputTracking: return "Configure opt-in keyboard and cursor capture."
+        case .iCloudSync: return "Sync usage with iPhone and iPad through your private iCloud database."
         case .herdrTelemetry: return "Import coding telemetry from Herd."
         case .integrations: return "Review connected local integrations."
         case .support: return "Get help from Discord or email support."
@@ -455,6 +472,7 @@ private enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .blocking: return "hand.raised"
         case .cliAccess: return "terminal"
         case .inputTracking: return "keyboard"
+        case .iCloudSync: return "icloud"
         case .herdrTelemetry: return "point.3.connected.trianglepath.dotted"
         case .integrations: return "puzzlepiece.extension"
         case .support: return "questionmark.bubble"
@@ -932,6 +950,8 @@ private struct SettingsScaffoldView: View {
             cliIntegrationSection
         case .inputTracking:
             InputTrackingSettingsSection()
+        case .iCloudSync:
+            TimeMdCloudSyncSettingsSection()
         case .herdrTelemetry:
             herdrTelemetrySection
         case .integrations:
@@ -2816,6 +2836,67 @@ private struct SettingsScaffoldView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+}
+
+// MARK: - Usage Source Picker Toolbar
+
+private struct UsageSourcePickerToolbar: View {
+    let filters: GlobalFilterStore
+
+    var body: some View {
+        Menu {
+            ForEach(UsageSource.allCases) { source in
+                Button {
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        filters.toggleUsageSource(source)
+                    }
+                } label: {
+                    Label(
+                        source.displayName,
+                        systemImage: filters.selectedUsageSources.contains(source)
+                            ? "checkmark.circle.fill"
+                            : "circle"
+                    )
+                }
+                .disabled(filters.selectedUsageSources.count == 1 && filters.selectedUsageSources.contains(source))
+            }
+
+            Divider()
+
+            Button("Select All Sources") {
+                filters.selectAllUsageSources()
+            }
+            .disabled(filters.selectedUsageSources == UsageSource.all)
+        } label: {
+            Label(sourceSummary, systemImage: sourceIcon)
+                .font(.system(size: 12, weight: .semibold))
+                .padding(.horizontal, 9)
+                .frame(height: 30)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(BrutalTheme.surface.opacity(0.5))
+                )
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .help("Filter analytics by Mac, Web, or iOS source")
+    }
+
+    private var sourceSummary: String {
+        if filters.selectedUsageSources == UsageSource.all { return "All Sources" }
+        return UsageSource.allCases
+            .filter { filters.selectedUsageSources.contains($0) }
+            .map(\.displayName)
+            .joined(separator: " + ")
+    }
+
+    private var sourceIcon: String {
+        guard filters.selectedUsageSources.count == 1,
+              let source = filters.selectedUsageSources.first else {
+            return "square.stack.3d.up"
+        }
+        return source.systemImage
     }
 }
 

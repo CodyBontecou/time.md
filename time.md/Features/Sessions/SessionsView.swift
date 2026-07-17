@@ -607,7 +607,7 @@ struct SessionsView: View {
             let snapshot = filters.snapshot
 
             async let bucketsFetch = appEnvironment.dataService.fetchSessionBuckets(filters: snapshot)
-            async let hourlyFetch = appEnvironment.dataService.fetchHourlyAppUsage(for: Date())
+            async let hourlyFetch = appEnvironment.dataService.fetchCalendarDayData(filters: snapshot).hourlyData
             async let switchesFetch = appEnvironment.dataService.fetchContextSwitchRate(filters: snapshot)
             async let transitionsFetch = appEnvironment.dataService.fetchAppTransitions(filters: snapshot, limit: 15)
 

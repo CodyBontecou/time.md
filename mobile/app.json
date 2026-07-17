@@ -36,8 +36,15 @@
     },
     "plugins": [
       "expo-notifications",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "time.md uses the camera only to scan an encrypted device-pairing QR code."
+        }
+      ],
       "./modules/scrollcost-screen-time/app.plugin.js",
       "./plugins/with-ios-debug-bundle-fallback.js",
+      "./plugins/with-fmt-xcode-26-workaround.js",
       "expo-secure-store"
     ],
     "extra": {

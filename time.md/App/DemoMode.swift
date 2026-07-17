@@ -107,18 +107,13 @@ final class DemoScreenTimeDataService: ScreenTimeDataServing {
         return CalendarMonthData(dailyTotals: totals, dailyApps: Dictionary(grouping: dailyBreakdown(from: filtered, topNPerDay: topN), by: { calendar.startOfDay(for: $0.date) }))
     }
 
-    func fetchCalendarDayData(date: Date) async throws -> CalendarDayData {
-        let start = calendar.startOfDay(for: date)
-        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? date
-        let filter = FilterSnapshot(startDate: start, endDate: end, granularity: .day)
-        let filtered = filteredSessions(filter)
+    func fetchCalendarDayData(filters: FilterSnapshot) async throws -> CalendarDayData {
+        let filtered = filteredSessions(filters)
         return CalendarDayData(hourlyData: hourlyAppUsage(from: filtered), sessions: rawSessions(from: filtered, limit: filtered.count))
     }
 
-    func fetchCalendarWeekData(weekStart: Date) async throws -> CalendarWeekData {
-        let start = calendar.startOfDay(for: weekStart)
-        let end = calendar.date(byAdding: .day, value: 7, to: start) ?? weekStart
-        let filtered = filteredSessions(FilterSnapshot(startDate: start, endDate: end, granularity: .week))
+    func fetchCalendarWeekData(filters: FilterSnapshot) async throws -> CalendarWeekData {
+        let filtered = filteredSessions(filters)
         let byDay = Dictionary(grouping: filtered) { calendar.startOfDay(for: $0.startTime) }
         return CalendarWeekData(
             hourlyByDay: byDay.mapValues { hourlyAppUsage(from: $0) },
@@ -155,7 +150,6 @@ final class DemoScreenTimeDataService: ScreenTimeDataServing {
     func fetchHeatmap(filters: FilterSnapshot) async throws -> [HeatmapCell] { heatmap(from: filteredSessions(filters)) }
     func fetchHeatmapCellAppUsage(filters: FilterSnapshot) async throws -> [HeatmapCellAppUsage] { heatmapAppUsage(from: filteredSessions(filters)) }
     func fetchFocusDays(filters: FilterSnapshot) async throws -> [FocusDay] { focusDays(from: filteredSessions(filters)) }
-    func fetchHourlyAppUsage(for date: Date) async throws -> [HourlyAppUsage] { try await fetchCalendarDayData(date: date).hourlyData }
     func fetchCategoryMappings() async throws -> [AppCategoryMapping] { categoryByApp.map { AppCategoryMapping(appName: $0.key, category: $0.value) }.sorted { $0.appName < $1.appName } }
     func saveCategoryMapping(appName: String, category: String) async throws {}
     func deleteCategoryMapping(appName: String) async throws {}
@@ -274,7 +268,8 @@ final class DemoScreenTimeDataService: ScreenTimeDataServing {
     }
 
     private func filteredSessions(_ filters: FilterSnapshot) -> [DemoUsageSession] {
-        sessions.filter { session in
+        guard filters.effectiveUsageSources.contains(.mac) else { return [] }
+        return sessions.filter { session in
             guard session.startTime >= filters.startDate && session.startTime <= filters.endDate else { return false }
             guard filters.selectedApps.isEmpty || filters.selectedApps.contains(session.appName) else { return false }
             let category = categoryByApp[session.appName] ?? "Other"

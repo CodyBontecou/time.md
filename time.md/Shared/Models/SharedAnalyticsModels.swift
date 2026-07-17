@@ -106,6 +106,44 @@ enum TimeGranularity: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Usage origins available to analytics and exports.
+///
+/// Web takes precedence over device: browser/domain activity is classified as
+/// Web whether it was observed on this Mac or synced from iOS.
+enum UsageSource: String, Codable, CaseIterable, Identifiable, Sendable {
+    case mac
+    case web
+    case mobile
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .mac: return "Mac"
+        case .web: return "Web"
+        case .mobile: return "iOS"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .mac: return "desktopcomputer"
+        case .web: return "globe"
+        case .mobile: return "iphone"
+        }
+    }
+
+    var description: String {
+        switch self {
+        case .mac: return "Mac application activity"
+        case .web: return "Browser and domain activity"
+        case .mobile: return "iPhone, iPad, and Android application activity"
+        }
+    }
+
+    static let all: Set<UsageSource> = Set(allCases)
+}
+
 /// Filter snapshot for querying data
 struct FilterSnapshot: Sendable {
     var startDate: Date
@@ -114,6 +152,11 @@ struct FilterSnapshot: Sendable {
     var selectedApps: Set<String>
     var selectedCategories: Set<String>
     var selectedHeatmapCells: Set<HeatmapCellCoordinate>
+
+    /// Empty preserves legacy callers and means all sources. The export UI
+    /// writes an explicit non-empty selection so every source combination can
+    /// be represented.
+    var selectedUsageSources: Set<UsageSource>
     
     // Advanced time filters
     var timeOfDayRanges: [TimeOfDayRange]
@@ -128,6 +171,7 @@ struct FilterSnapshot: Sendable {
         selectedApps: Set<String> = [],
         selectedCategories: Set<String> = [],
         selectedHeatmapCells: Set<HeatmapCellCoordinate> = [],
+        selectedUsageSources: Set<UsageSource> = [],
         timeOfDayRanges: [TimeOfDayRange] = [],
         weekdayFilter: Set<Int> = [],
         minDurationSeconds: Double? = nil,
@@ -139,12 +183,17 @@ struct FilterSnapshot: Sendable {
         self.selectedApps = selectedApps
         self.selectedCategories = selectedCategories
         self.selectedHeatmapCells = selectedHeatmapCells
+        self.selectedUsageSources = selectedUsageSources
         self.timeOfDayRanges = timeOfDayRanges
         self.weekdayFilter = weekdayFilter
         self.minDurationSeconds = minDurationSeconds
         self.maxDurationSeconds = maxDurationSeconds
     }
     
+    var effectiveUsageSources: Set<UsageSource> {
+        selectedUsageSources.isEmpty ? UsageSource.all : selectedUsageSources
+    }
+
     var hasAdvancedFilters: Bool {
         !timeOfDayRanges.isEmpty || !weekdayFilter.isEmpty || minDurationSeconds != nil || maxDurationSeconds != nil
     }

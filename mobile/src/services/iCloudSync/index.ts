@@ -13,6 +13,15 @@ export type ICloudSnapshotEnvelope = {
   payloadJson: string;
 };
 
+export type ICloudIntegrationProbe = {
+  accountAvailable: boolean;
+  encryptedRoundTrip: boolean;
+  queryWorked: boolean;
+  upsertWorked: boolean;
+  cleanupWorked: boolean;
+  errorCode?: string;
+};
+
 type NativeICloudSyncModule = {
   getICloudAccountStatus?: () => Promise<ICloudAccountStatus>;
   pushCloudKitDailySnapshot?: (
@@ -22,6 +31,7 @@ type NativeICloudSyncModule = {
     payloadJson: string,
   ) => Promise<{ ok: boolean; recordName?: string; localDay?: string; modifiedAtMs?: number; error?: string }>;
   fetchCloudKitDailySnapshots?: (localDay: string) => Promise<ICloudSnapshotEnvelope[]>;
+  runCloudKitIntegrationTest?: (runId: string) => Promise<ICloudIntegrationProbe>;
 };
 
 let cachedNativeModule: NativeICloudSyncModule | null | undefined;
@@ -102,6 +112,23 @@ export async function fetchICloudDailySnapshots(localDay: string): Promise<IClou
   }
 
   return module.fetchCloudKitDailySnapshots(localDay);
+}
+
+/**
+ * Runs a synthetic, self-cleaning CloudKit round trip. The native function is
+ * operational only in Debug builds and returns booleans/error codes, never records.
+ */
+export async function runICloudIntegrationTest(runId: string): Promise<ICloudIntegrationProbe> {
+  if (!__DEV__) {
+    throw new Error('The CloudKit integration probe is disabled in Release builds.');
+  }
+
+  const module = nativeModule();
+  if (!module?.runCloudKitIntegrationTest) {
+    throw new Error('The CloudKit integration probe is only available in an iOS Debug build.');
+  }
+
+  return module.runCloudKitIntegrationTest(runId);
 }
 
 function randomId(): string {

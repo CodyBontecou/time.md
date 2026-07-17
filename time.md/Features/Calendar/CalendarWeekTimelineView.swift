@@ -157,12 +157,17 @@ struct CalendarWeekTimelineView: View {
         }
         .animation(.easeInOut(duration: 0.25), value: showSkeleton)
         .animation(.easeInOut(duration: 0.2), value: selectedBlockKey)
-        .onScreenTask(.reports, id: weekStart) {
+        .onScreenTask(.reports, id: weekTaskID) {
             await loadWeekData()
         }
         .onChange(of: selectedBlockKey) { _, _ in
             refreshSelectedDetail()
         }
+    }
+
+    private var weekTaskID: String {
+        let sources = filters.selectedUsageSources.map(\.rawValue).sorted().joined(separator: ",")
+        return "\(weekStart.timeIntervalSince1970)-\(sources)-\(filters.refreshToken)"
     }
 
     // MARK: Day Headers
@@ -397,7 +402,16 @@ struct CalendarWeekTimelineView: View {
         
         let weekData: CalendarWeekData
         do {
-            weekData = try await appEnvironment.dataService.fetchCalendarWeekData(weekStart: weekStart)
+            let weekEnd = cal.date(byAdding: .day, value: 6, to: weekStart) ?? weekStart
+            let snapshot = FilterSnapshot(
+                startDate: weekStart,
+                endDate: weekEnd,
+                granularity: .week,
+                selectedApps: filters.selectedApps,
+                selectedCategories: filters.selectedCategories,
+                selectedUsageSources: filters.selectedUsageSources
+            )
+            weekData = try await appEnvironment.dataService.fetchCalendarWeekData(filters: snapshot)
         } catch {
             loadError = error
             weeklyData = [:]

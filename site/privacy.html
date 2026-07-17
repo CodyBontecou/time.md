@@ -43,7 +43,7 @@
       <div class="legal-header">
         <div class="section-label">LEGAL</div>
         <h1 class="legal-title">Privacy Policy<span class="hero-dot">.</span></h1>
-        <p class="legal-effective">EFFECTIVE DATE: JUNE 3, 2026</p>
+        <p class="legal-effective">EFFECTIVE DATE: JULY 14, 2026</p>
       </div>
 
       <div class="legal-body">
@@ -51,22 +51,22 @@
         <section class="legal-section">
           <h2>01 / OVERVIEW</h2>
           <p>time.md ("the App") is a macOS screen time analytics app built and operated by Isolated Tech ("we", "us", "our"). This Privacy Policy explains how the App handles your information.</p>
-          <p><strong>The short version:</strong> time.md keeps your Screen Time data local. We do not collect, transmit, store, or process your Screen Time data. Your screen time data never leaves your machine.</p>
-          <p>The website checkout runs on Cloudflare and uses Stripe Checkout for trial setup and desktop license purchases. Stripe processes payment and receipt information. Cloudflare stores trial, order, and activation-key records. Cloudflare Email Service sends license emails. The desktop app can show onboarding before entitlement, then verify a free trial or activation key online, but it does not send us your screen time, browser history, exports, or input-tracking data.</p>
+          <p><strong>The short version:</strong> time.md is local-first. If you explicitly enable iCloud sync, encrypted snapshots are stored in your private CloudKit database.</p>
+          <p>The website checkout runs on Cloudflare and uses Stripe Checkout for trial setup and desktop license purchases. Stripe processes payment and receipt information. Cloudflare stores trial, order, activation-key, and first-party sales-funnel records such as download clicks, checkout creation, trial activation, and license activation. Cloudflare Email Service sends license emails. The desktop app can show onboarding before entitlement, then verify a free trial or activation key online. It does not send readable screen time, browser history, exports, or input-tracking data to those services.</p>
         </section>
 
         <section class="legal-section">
           <h2>02 / DATA COLLECTION</h2>
-          <p>The time.md desktop App does <strong>not</strong> collect any screen time data. Specifically, the App has:</p>
+          <p>The time.md desktop App does <strong>not</strong> collect readable screen time data. Specifically, the App has:</p>
           <ul>
             <li>No app account or password</li>
-            <li>No usage analytics or telemetry</li>
+            <li>No in-app usage analytics or telemetry</li>
             <li>No crash reports</li>
             <li>No hardware serial numbers or local Screen Time identifiers sent to us</li>
             <li>No cookies or tracking technologies inside the App</li>
           </ul>
-          <p>The App makes limited outbound network connections for trial/license validation and Sparkle update checks. Stripe Checkout handles free trial setup and one-time purchases; time.md receives only entitlement results. The trial return page can open a <code>timemd://</code> deep link containing only the Stripe Checkout session ID. Trial/license requests send only a trial token or activation key, app version, and a random locally generated device ID; the server stores a hash of that device ID. These requests do not include your screen time, browser history, exports, or input-tracking data.</p>
-          <p>If you start a trial, Cloudflare stores the trial token, Stripe customer/payment-method IDs, trial dates, device hash, app version, and last-seen timestamp needed to enforce the trial window. If you buy time.md through the website, Stripe may collect your email address, payment details, billing details, IP address, and fraud-prevention information for payment processing, receipts, tax, and dispute handling. We store your checkout session ID, payment status, email address, activation key, and email-delivery audit records in Cloudflare D1 so we can fulfill and support your purchase.</p>
+          <p>The App makes limited outbound network connections for trial/license validation, Sparkle update checks, and iCloud sync if you explicitly enable it. Stripe Checkout handles free trial setup and one-time purchases; time.md receives only entitlement results. The trial return page can open a <code>timemd://</code> deep link containing only the Stripe Checkout session ID. Trial/license requests send only a trial token or activation key, app version, and a random locally generated device ID; the server stores a hash of that device ID. These requests do not include your screen time, browser history, exports, or input-tracking data.</p>
+          <p>If you start a trial, Cloudflare stores the trial token, Stripe customer/payment-method IDs, trial dates, device hash, app version, and last-seen timestamp needed to enforce the trial window. If you buy time.md through the website, Stripe may collect your email address, payment details, billing details, IP address, and fraud-prevention information for payment processing, receipts, tax, and dispute handling. We store your checkout session ID, payment status, email address, activation key, email-delivery audit records, and limited first-party sales analytics in Cloudflare D1 so we can fulfill, support, and improve the purchase flow. Sales analytics can include event name, checkout/session IDs, source page, referrer, UTM tags, country, amount/currency, app version, trial/license IDs, and an anonymous browser session ID; they do not include your screen time data, browser history, exports, typed content, full IP address, or full user-agent string.</p>
         </section>
 
         <section class="legal-section">
@@ -82,7 +82,7 @@
             <li><strong>Category mappings:</strong> Stored at <code>~/Library/Application Support/time.md/category-mappings.db</code></li>
             <li><strong>Application preferences:</strong> Stored locally via macOS standard <code>UserDefaults</code>.</li>
           </ul>
-          <p>All data stays on your device. We have no access to it. To remove local screen-time files, delete <code>~/Library/Application Support/time.md/</code>. You can also delete persisted web history from Settings → Web Browsers.</p>
+          <p>Data stays on your device by default. Optional iCloud snapshots live in your private CloudKit database. To remove local screen-time files, delete <code>~/Library/Application Support/time.md/</code>.</p>
         </section>
 
         <section class="legal-section">
@@ -92,14 +92,14 @@
             <li>Runs entirely on your local machine</li>
             <li>Reads only from local macOS databases</li>
             <li>Writes only to local time.md databases</li>
-            <li>Makes no screen-time data network connections</li>
+            <li>Makes no activity-data network connections unless you explicitly enable iCloud sync</li>
           </ul>
         </section>
 
         <section class="legal-section">
           <h2>05 / THIRD-PARTY SERVICES</h2>
-          <p>The time.md desktop App does not share screen time data with any third-party services, APIs, or platforms.</p>
-          <p>The website checkout uses Stripe Checkout for payments and Cloudflare Pages, Functions, D1, R2, and Email Service for hosting, fulfillment, free trial checkout, downloads, validation, and license emails. Stripe handles payment forms, receipts, tax configuration when enabled, fraud prevention, and payment records under Stripe's own terms and privacy policy. Cloudflare stores and processes the trial tokens, trial dates, Stripe customer/payment-method IDs, email address, activation key, device hash, download link, and support text needed to deliver and validate trial or license access.</p>
+          <p>The time.md desktop App does not share readable screen time data with third-party services. Optional iCloud sync uses Apple CloudKit.</p>
+          <p>The website checkout uses Stripe Checkout for payments and Cloudflare Pages, Functions, D1, R2, Email Service, and Cloudflare Web Analytics for hosting, fulfillment, free trial checkout, downloads, validation, license emails, basic website measurement, and first-party sales-funnel analytics. Stripe handles payment forms, receipts, tax configuration when enabled, fraud prevention, and payment records under Stripe's own terms and privacy policy. Cloudflare stores and processes the trial tokens, trial dates, Stripe customer/payment-method IDs, email address, activation key, device hash, download link, support text, and purchase-flow event records needed to deliver, validate, and improve trial or license access.</p>
         </section>
 
         <section class="legal-section">

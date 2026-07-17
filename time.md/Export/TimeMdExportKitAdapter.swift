@@ -895,11 +895,16 @@ private enum TimeMdExportContentRenderer {
         let selectedApps = filters.selectedApps.isEmpty ? "all" : "\(filters.selectedApps.count) app(s)"
         let selectedCategories = filters.selectedCategories.isEmpty ? "all" : "\(filters.selectedCategories.count) category(s)"
         let selectedCells = filters.selectedHeatmapCells.isEmpty ? "all" : "\(filters.selectedHeatmapCells.count) heatmap cell(s)"
+        let selectedSources = UsageSource.allCases
+            .filter { filters.effectiveUsageSources.contains($0) }
+            .map(\.rawValue)
+            .joined(separator: "+")
         return [
             "date_range=\(shortDate(filters.startDate))..\(shortDate(filters.endDate))",
             "granularity=\(filters.granularity.rawValue)",
             "apps=\(selectedApps)",
             "categories=\(selectedCategories)",
+            "sources=\(selectedSources)",
             "heatmap=\(selectedCells)"
         ].joined(separator: "; ")
     }

@@ -20,10 +20,11 @@ STRIPE_AUTOMATIC_TAX=false
 # Optional: free trial length used by card-backed Stripe trial checkout.
 TIME_MD_TRIAL_DAYS=14
 
-# Optional: override public download URL. Leave blank to serve timemd.app/R2 assets.
-TIME_MD_DOWNLOAD_URL=
+# Optional: redirect release downloads to the public R2 custom domain instead of streaming ZIPs through Pages Functions.
+# Production uses these redirects to avoid Function timeouts on large macOS ZIP downloads.
+TIME_MD_DOWNLOAD_URL=https://downloads.timemd.app/time.md-latest-macOS.zip
+TIME_MD_DOWNLOAD_URL_TEMPLATE=https://downloads.timemd.app/time.md-v{version}-macOS.zip
 
-# Optional: R2 object keys when RELEASE_BUCKET is bound.
+# Optional: R2 object keys when RELEASE_BUCKET is bound and the redirect URLs above are unset.
 TIME_MD_RELEASE_OBJECT_KEY=time.md-latest-macOS.zip
 TIME_MD_RELEASE_OBJECT_KEY_TEMPLATE=time.md-v{version}-macOS.zip
-TIME_MD_DOWNLOAD_URL_TEMPLATE=

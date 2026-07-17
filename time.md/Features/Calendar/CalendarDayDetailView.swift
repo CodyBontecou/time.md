@@ -3,6 +3,7 @@ import SwiftUI
 
 struct CalendarDayDetailView: View {
     let date: Date
+    let filters: GlobalFilterStore
 
     @Environment(\.appEnvironment) private var appEnvironment
     @Environment(\.appNameDisplayMode) private var appNameDisplayMode
@@ -81,7 +82,7 @@ struct CalendarDayDetailView: View {
                 topAppsSection
             }
         }
-        .onScreenTask(.reports, id: calendar.startOfDay(for: date)) {
+        .onScreenTask(.reports, id: loadTaskID) {
             await load()
         }
     }
@@ -332,10 +333,24 @@ struct CalendarDayDetailView: View {
 
     // MARK: - Data loading
 
+    private var loadTaskID: String {
+        let sources = filters.selectedUsageSources.map(\.rawValue).sorted().joined(separator: ",")
+        return "\(calendar.startOfDay(for: date).timeIntervalSince1970)-\(sources)-\(filters.refreshToken)"
+    }
+
     private func load() async {
         do {
             loadError = nil
-            hourlyData = try await appEnvironment.dataService.fetchHourlyAppUsage(for: date)
+            let dayStart = calendar.startOfDay(for: date)
+            let snapshot = FilterSnapshot(
+                startDate: dayStart,
+                endDate: dayStart,
+                granularity: .day,
+                selectedApps: filters.selectedApps,
+                selectedCategories: filters.selectedCategories,
+                selectedUsageSources: filters.selectedUsageSources
+            )
+            hourlyData = try await appEnvironment.dataService.fetchCalendarDayData(filters: snapshot).hourlyData
 
             #if os(macOS)
             AppIconProvider.shared.preload(bundleIDs: hourlyData.map(\.appName), size: 16, limit: 40)

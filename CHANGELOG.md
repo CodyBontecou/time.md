@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Added a global Mac analytics source filter for Mac, Web, iOS, or any combination.
+
+### Changed
+- Added explicit sync provenance so imported Apple device-day snapshots replace cleanly without being echoed to another transport.
+- Renamed the iCloud settings pane to Device Sync while preserving private CloudKit sync for Apple devices.
+
+### Deferred
+- Mac ↔ Android QR pairing and the ciphertext relay remain internal prototypes and are not enabled in the MVP.
+
 ## [3.0.7] - 2026-07-07
 
 ### Added

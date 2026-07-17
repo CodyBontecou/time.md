@@ -77,7 +77,11 @@ enum HistoryStore {
             stream_type TEXT NOT NULL DEFAULT 'app_usage',
             source_timestamp REAL,
             device_id TEXT,
-            metadata_hash TEXT
+            metadata_hash TEXT,
+            source_platform TEXT,
+            sync_transport TEXT,
+            source_local_day TEXT,
+            source_entry_id TEXT
         );
         """
         guard sqlite3_exec(db, createSQL, nil, nil, nil) == SQLITE_OK else {
@@ -90,14 +94,56 @@ enum HistoryStore {
         sqlite3_exec(db, "ALTER TABLE usage ADD COLUMN metadata_hash TEXT", nil, nil, nil)
         sqlite3_exec(db, "ALTER TABLE usage ADD COLUMN url TEXT", nil, nil, nil)
         sqlite3_exec(db, "ALTER TABLE usage ADD COLUMN title TEXT", nil, nil, nil)
+        sqlite3_exec(db, "ALTER TABLE usage ADD COLUMN source_platform TEXT", nil, nil, nil)
+        sqlite3_exec(db, "ALTER TABLE usage ADD COLUMN sync_transport TEXT", nil, nil, nil)
+        sqlite3_exec(db, "ALTER TABLE usage ADD COLUMN source_local_day TEXT", nil, nil, nil)
+        sqlite3_exec(db, "ALTER TABLE usage ADD COLUMN source_entry_id TEXT", nil, nil, nil)
+
+        // Record provenance for snapshots imported before these columns existed.
+        sqlite3_exec(
+            db,
+            """
+            UPDATE usage
+            SET sync_transport = 'cloudkit',
+                source_platform = CASE
+                    WHEN stream_type LIKE 'ios_%' THEN 'ios'
+                    ELSE COALESCE(source_platform, 'unknown')
+                END,
+                source_local_day = COALESCE(source_local_day, substr(start_time, 1, 10)),
+                source_entry_id = COALESCE(source_entry_id, metadata_hash)
+            WHERE metadata_hash LIKE 'cloudkit:%' AND sync_transport IS NULL
+            """,
+            nil,
+            nil,
+            nil
+        )
+        sqlite3_exec(
+            db,
+            "UPDATE usage SET source_platform = 'macos' WHERE source_platform IS NULL AND sync_transport IS NULL",
+            nil,
+            nil,
+            nil
+        )
+
+        // The legacy index collided when two remote devices reported the same
+        // app at the same timestamp. Local and imported rows have separate
+        // identity rules now.
+        sqlite3_exec(db, "DROP INDEX IF EXISTS idx_usage_dedup_v2", nil, nil, nil)
 
         // Indexes (idempotent).
         let indexSQL = """
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_usage_dedup_v2 ON usage(app_name, source_timestamp, stream_type);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_usage_local_dedup
+            ON usage(app_name, source_timestamp, stream_type)
+            WHERE sync_transport IS NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_usage_imported_entry
+            ON usage(device_id, source_local_day, source_entry_id)
+            WHERE sync_transport IS NOT NULL;
         CREATE INDEX IF NOT EXISTS idx_usage_start_time ON usage(start_time);
         CREATE INDEX IF NOT EXISTS idx_usage_app_name ON usage(app_name);
         CREATE INDEX IF NOT EXISTS idx_usage_stream_type ON usage(stream_type);
         CREATE INDEX IF NOT EXISTS idx_usage_device_id ON usage(device_id);
+        CREATE INDEX IF NOT EXISTS idx_usage_sync_origin_day ON usage(sync_transport, device_id, source_local_day);
+        CREATE INDEX IF NOT EXISTS idx_usage_source_platform_start ON usage(source_platform, start_time);
         CREATE INDEX IF NOT EXISTS idx_usage_stream_start_time ON usage(stream_type, start_time);
         CREATE INDEX IF NOT EXISTS idx_usage_metadata_start_time ON usage(metadata_hash, start_time);
         CREATE INDEX IF NOT EXISTS idx_usage_app_start_time ON usage(app_name, start_time);

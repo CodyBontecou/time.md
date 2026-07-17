@@ -222,7 +222,8 @@ struct CalendarMonthGridView: View {
 
     private var monthTaskID: String {
         let c = cal.dateComponents([.year, .month], from: date)
-        return "month-\(c.year ?? 0)-\(c.month ?? 0)"
+        let sources = filters.selectedUsageSources.map(\.rawValue).sorted().joined(separator: ",")
+        return "month-\(c.year ?? 0)-\(c.month ?? 0)-\(sources)-\(filters.refreshToken)"
     }
 
     // MARK: Derived Data
@@ -256,7 +257,8 @@ struct CalendarMonthGridView: View {
             granularity: .day,
             selectedApps: filters.selectedApps,
             selectedCategories: filters.selectedCategories,
-            selectedHeatmapCells: []
+            selectedHeatmapCells: [],
+            selectedUsageSources: filters.selectedUsageSources
         )
 
         do {

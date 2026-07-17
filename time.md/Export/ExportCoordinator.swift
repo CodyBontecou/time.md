@@ -128,6 +128,27 @@ struct ExportCoordinator: ExportCoordinating {
         self.externalAPICredentialStore = externalAPICredentialStore
     }
 
+    private func fetchWebVisits(filters: FilterSnapshot, limit: Int) async throws -> [BrowsingVisit] {
+        guard filters.effectiveUsageSources.contains(.web) else { return [] }
+        return try await browsingService.fetchVisits(
+            browser: .all,
+            startDate: filters.startDate,
+            endDate: filters.endDate,
+            searchText: "",
+            limit: limit
+        )
+    }
+
+    private func fetchWebDomains(filters: FilterSnapshot, limit: Int) async throws -> [DomainSummary] {
+        guard filters.effectiveUsageSources.contains(.web) else { return [] }
+        return try await browsingService.fetchTopDomains(
+            browser: .all,
+            startDate: filters.startDate,
+            endDate: filters.endDate,
+            limit: limit
+        )
+    }
+
     func export(format: ExportFormat, from destination: NavigationDestination, filters: FilterSnapshot) async throws -> URL {
         try await export(format: format, from: destination, filters: filters, settings: ExportSettings.load(), progress: nil)
     }
@@ -169,13 +190,7 @@ struct ExportCoordinator: ExportCoordinating {
             let trend = try await dataService.fetchTrend(filters: filters)
             rowCount = trend.count
         case .webHistory:
-            let visits = try await browsingService.fetchVisits(
-                browser: .all,
-                startDate: filters.startDate,
-                endDate: filters.endDate,
-                searchText: "",
-                limit: 10000
-            )
+            let visits = try await fetchWebVisits(filters: filters, limit: 10000)
             rowCount = visits.count
         case .input:
             async let keystrokeCount = dataService.fetchRawKeystrokeEventCount(
@@ -424,21 +439,10 @@ struct ExportCoordinator: ExportCoordinating {
                 
             // Web browsing sections
             case .webHistory:
-                let visits = try await browsingService.fetchVisits(
-                    browser: .all,
-                    startDate: filters.startDate,
-                    endDate: filters.endDate,
-                    searchText: "",
-                    limit: 10000
-                )
+                let visits = try await fetchWebVisits(filters: filters, limit: 10000)
                 totalRows += visits.count
             case .topDomains:
-                let domains = try await browsingService.fetchTopDomains(
-                    browser: .all,
-                    startDate: filters.startDate,
-                    endDate: filters.endDate,
-                    limit: 100
-                )
+                let domains = try await fetchWebDomains(filters: filters, limit: 100)
                 totalRows += domains.count
                 
             // Analytics sections
@@ -694,13 +698,7 @@ struct ExportCoordinator: ExportCoordinating {
         // ── Web Browsing Sections ──
             
         case .webHistory:
-            let visits = try await browsingService.fetchVisits(
-                browser: .all,
-                startDate: filters.startDate,
-                endDate: filters.endDate,
-                searchText: "",
-                limit: 10000
-            )
+            let visits = try await fetchWebVisits(filters: filters, limit: 10000)
             return ExportReport(
                 title: "Web History",
                 destination: .webHistory,
@@ -722,12 +720,7 @@ struct ExportCoordinator: ExportCoordinating {
             )
             
         case .topDomains:
-            let domains = try await browsingService.fetchTopDomains(
-                browser: .all,
-                startDate: filters.startDate,
-                endDate: filters.endDate,
-                limit: 100
-            )
+            let domains = try await fetchWebDomains(filters: filters, limit: 100)
             return ExportReport(
                 title: "Top Domains",
                 destination: .webHistory,
@@ -1313,19 +1306,8 @@ extension ExportCoordinator {
             )
 
         case .webHistory:
-            let visits = try await browsingService.fetchVisits(
-                browser: .all,
-                startDate: filters.startDate,
-                endDate: filters.endDate,
-                searchText: "",
-                limit: 10000
-            )
-            let domains = try await browsingService.fetchTopDomains(
-                browser: .all,
-                startDate: filters.startDate,
-                endDate: filters.endDate,
-                limit: 50
-            )
+            let visits = try await fetchWebVisits(filters: filters, limit: 10000)
+            let domains = try await fetchWebDomains(filters: filters, limit: 50)
             return ExportReport(
                 title: "Web History Export",
                 destination: destination,
@@ -1709,12 +1691,17 @@ extension ExportCoordinator {
         let selectedApps = filters.selectedApps.isEmpty ? "all" : "\(filters.selectedApps.count) app(s)"
         let selectedCategories = filters.selectedCategories.isEmpty ? "all" : "\(filters.selectedCategories.count) category(s)"
         let selectedCells = filters.selectedHeatmapCells.isEmpty ? "all" : "\(filters.selectedHeatmapCells.count) heatmap cell(s)"
+        let selectedSources = UsageSource.allCases
+            .filter { filters.effectiveUsageSources.contains($0) }
+            .map(\.rawValue)
+            .joined(separator: "+")
 
         return [
             "date_range=\(shortDate(filters.startDate))..\(shortDate(filters.endDate))",
             "granularity=\(filters.granularity.rawValue)",
             "apps=\(selectedApps)",
             "categories=\(selectedCategories)",
+            "sources=\(selectedSources)",
             "heatmap=\(selectedCells)"
         ].joined(separator: "; ")
     }

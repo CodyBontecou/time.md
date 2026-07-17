@@ -229,7 +229,7 @@ struct CalendarDayTimelineView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: showSkeleton)
-        .onScreenTask(.reports, id: cal.startOfDay(for: date)) {
+        .onScreenTask(.reports, id: dayTaskID) {
             await loadDayData()
         }
         .onScreenTask(.reports, id: monthTaskID) {
@@ -594,9 +594,17 @@ struct CalendarDayTimelineView: View {
         return "\(hour - 12) PM"
     }
 
+    private var sourceTaskKey: String {
+        filters.selectedUsageSources.map(\.rawValue).sorted().joined(separator: ",")
+    }
+
+    private var dayTaskID: String {
+        "d-\(cal.startOfDay(for: date).timeIntervalSince1970)-\(sourceTaskKey)-\(filters.refreshToken)"
+    }
+
     private var monthTaskID: String {
         let c = cal.dateComponents([.year, .month], from: date)
-        return "m-\(c.year ?? 0)-\(c.month ?? 0)"
+        return "m-\(c.year ?? 0)-\(c.month ?? 0)-\(sourceTaskKey)-\(filters.refreshToken)"
     }
 
     // MARK: Data Loading
@@ -613,7 +621,15 @@ struct CalendarDayTimelineView: View {
             let dayStart = cal.startOfDay(for: date)
             
             // Fetch hourly totals and exact sessions through one SQLite connection.
-            let dayData = try await appEnvironment.dataService.fetchCalendarDayData(date: dayStart)
+            let snapshot = FilterSnapshot(
+                startDate: dayStart,
+                endDate: dayStart,
+                granularity: .day,
+                selectedApps: filters.selectedApps,
+                selectedCategories: filters.selectedCategories,
+                selectedUsageSources: filters.selectedUsageSources
+            )
+            let dayData = try await appEnvironment.dataService.fetchCalendarDayData(filters: snapshot)
             hourlyData = dayData.hourlyData
             
             // Build colors from hourly data (authoritative source for totals)
@@ -639,7 +655,8 @@ struct CalendarDayTimelineView: View {
             granularity: .day,
             selectedApps: filters.selectedApps,
             selectedCategories: filters.selectedCategories,
-            selectedHeatmapCells: []
+            selectedHeatmapCells: [],
+            selectedUsageSources: filters.selectedUsageSources
         )
         do {
             let focusDays = try await appEnvironment.dataService.fetchFocusDays(filters: snapshot)

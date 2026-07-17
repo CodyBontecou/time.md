@@ -76,6 +76,28 @@ function toNativeTargets(targets: TrackedTarget[]): NativeTargetGroup[] {
   }));
 }
 
+export async function readNativeScreenTimeForIntegration(date: Date): Promise<{
+  usage: ScreenTimeUsage[];
+  detailedUsage: ScreenTimeDetailedUsage[];
+  startMs: number;
+  endMs: number;
+}> {
+  const nativeModule = getNativeModule();
+  if (!nativeModule) {
+    throw new Error('The native Screen Time module is unavailable.');
+  }
+
+  const { startMs, endMs } = dayRange(date);
+  const [usage, detailedUsage] = await Promise.all([
+    nativeModule.getDailyUsage(startMs, endMs),
+    nativeModule.getDetailedUsage?.(startMs, endMs) ?? Promise.resolve([]),
+  ]);
+
+  // Deliberately bypass resolveIOSAppNames: diagnostics must not send or cache
+  // observed identifiers while proving that the native bridge works.
+  return { usage, detailedUsage, startMs, endMs };
+}
+
 export function createNativeScreenTimeProvider(): ScreenTimeProvider | null {
   const nativeModule = getNativeModule();
   if (!nativeModule) {

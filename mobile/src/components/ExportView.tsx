@@ -137,7 +137,7 @@ export function ExportView(props: ExportViewProps) {
       </Card>
 
       <Card>
-        <SectionHeader eyebrow="2 · Sources" title="Select Devices and Browsing" description="Choose Mac, Web, Mobile, or any combination. Only selected sources contribute to totals and rows." />
+        <SectionHeader eyebrow="2 · Sources" title="Select Devices and Browsing" description="Choose Mac, Web, iOS, or any combination. Only selected sources contribute to totals and rows." />
         <View style={styles.optionList}>
           {allUsageSources.map((source) => {
             const selected = props.sources.includes(source);

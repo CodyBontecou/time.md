@@ -23,6 +23,8 @@
 	<string>https://timemd.app/api/verify-trial-checkout-session</string>
 	<key>TimeMdVerifyTrialURL</key>
 	<string>https://timemd.app/api/verify-trial</string>
+	<key>TimeMdCrossPlatformSyncURL</key>
+	<string></string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

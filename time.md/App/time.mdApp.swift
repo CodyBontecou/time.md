@@ -240,6 +240,8 @@ struct TimeMdApp: App {
 
         await initialSync()
         ActiveAppTracker.shared.start()
+        TimeMdCloudSyncScheduler.shared.start()
+        Task { await TimeMdCloudSyncScheduler.shared.importTodayIfEnabled() }
         ScreenTimeAutoSaveWriter.shared.start(dataService: AppEnvironment.live.dataService)
         restartPeriodicDataRefresh()
         ScheduledExportEnvironment.runner.start()
@@ -265,6 +267,7 @@ struct TimeMdApp: App {
     private func stopAppServicesIfNeeded() {
         guard appServicesStarted else { return }
         ActiveAppTracker.shared.stop()
+        TimeMdCloudSyncScheduler.shared.stop()
         ScreenTimeAutoSaveWriter.shared.stop()
         InputEventTracker.shared.stop()
         InputAggregator.shared.stop()

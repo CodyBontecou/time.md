@@ -25,6 +25,8 @@ on:
 
 jobs:
   publish:
+    # macOS releases use vX.Y.Z; mobile releases use mobile-vX.Y.Z.
+    if: ${{ startsWith(github.event.release.tag_name || inputs.tag, 'v') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -86,10 +88,14 @@ jobs:
           npx wrangler@4 r2 object put "time-md-releases/time.md-v${VERSION}-macOS.zip" \
             --file "$ZIP" \
             --content-type application/zip \
+            --content-disposition "attachment; filename=\"time.md-v${VERSION}-macOS.zip\"" \
+            --cache-control "public, max-age=31536000, immutable" \
             --remote
           npx wrangler@4 r2 object put "time-md-releases/time.md-latest-macOS.zip" \
             --file "$ZIP" \
             --content-type application/zip \
+            --content-disposition "attachment; filename=\"time.md-v${VERSION}-macOS.zip\"" \
+            --cache-control "public, max-age=300, must-revalidate" \
             --remote
 
       - name: Publish legacy app metadata

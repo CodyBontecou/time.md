@@ -183,7 +183,7 @@ struct CalendarView: View {
 
                 // Day detail (inline)
                 if let selectedDay {
-                    CalendarDayDetailView(date: selectedDay)
+                    CalendarDayDetailView(date: selectedDay, filters: filters)
                 }
             }
         }
@@ -331,7 +331,8 @@ struct CalendarView: View {
 
     private var monthTaskID: String {
         let components = calendar.dateComponents([.year, .month], from: displayedMonth)
-        return "\(components.year ?? 0)-\(components.month ?? 0)"
+        let sources = filters.selectedUsageSources.map(\.rawValue).sorted().joined(separator: ",")
+        return "\(components.year ?? 0)-\(components.month ?? 0)-\(sources)-\(filters.refreshToken)"
     }
 
     private func loadMonth() async {
@@ -343,7 +344,8 @@ struct CalendarView: View {
             granularity: .day,
             selectedApps: filters.selectedApps,
             selectedCategories: filters.selectedCategories,
-            selectedHeatmapCells: []
+            selectedHeatmapCells: [],
+            selectedUsageSources: filters.selectedUsageSources
         )
 
         do {

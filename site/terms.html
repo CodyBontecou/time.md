@@ -81,7 +81,7 @@
 
         <section class="legal-section">
           <h2>05 / DATA & PRIVACY</h2>
-          <p>The App processes screen time data locally on your device. Stripe Checkout handles free trial setup and one-time purchases; time.md receives only entitlement results. The trial return page may open a <code>timemd://</code> deep link containing only the Stripe Checkout session ID. Trial/license validation sends only a trial token or activation key, app version, and a random device ID used for entitlement validation. The checkout system stores trial, order, activation-key, device-hash, and email-delivery records needed to fulfill and support your trial or license. For full details, see our <a href="privacy.html">Privacy Policy</a>.</p>
+          <p>The App processes screen time data locally by default. If you enable iCloud sync, encrypted snapshots are stored in your private CloudKit database. Stripe Checkout handles free trial setup and one-time purchases; time.md receives only entitlement results. The trial return page may open a <code>timemd://</code> deep link containing only the Stripe Checkout session ID. Trial/license validation sends only a trial token or activation key, app version, and a random device ID used for entitlement validation. The checkout system stores trial, order, activation-key, device-hash, email-delivery, and limited purchase-flow analytics records needed to fulfill, support, and improve your trial or license experience. For full details, see our <a href="privacy.html">Privacy Policy</a>.</p>
           <p>You are solely responsible for the data stored on your device and any exports you generate from the App.</p>
         </section>
 
@@ -100,7 +100,7 @@
           <h2>07 / BACKGROUND AGENT</h2>
           <p>The App installs a macOS Launch Agent that runs periodic background syncs (approximately every 4 hours) to capture screen time data. This agent:</p>
           <ul>
-            <li>Runs locally with no screen-time data network activity</li>
+            <li>Runs locally; activity-related network sync occurs only when you explicitly enable iCloud sync</li>
             <li>Can be uninstalled by removing the App</li>
             <li>Requires no additional permissions beyond Screen Time access</li>
           </ul>

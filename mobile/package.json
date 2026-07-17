@@ -24,7 +24,7 @@
     "@react-native-async-storage/async-storage": "2.1.2",
     "expo": "^53.0.0",
     "expo-camera": "~16.1.11",
-    "expo-document-picker": "~13.1.6",
+    "expo-document-picker": "~57.0.1",
     "expo-file-system": "~18.1.11",
     "expo-notifications": "^0.31.0",
     "expo-secure-store": "~14.2.4",

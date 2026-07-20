@@ -50,11 +50,12 @@ updates:
       - dependency-name: "expo-*"
         update-types:
           - "version-update:semver-minor"
-      # Exact native versions come from Expo's bundledNativeModules manifest.
+      # Exact framework and toolchain versions come from Expo compatibility metadata.
       - dependency-name: "@react-native-async-storage/async-storage"
       - dependency-name: "react"
       - dependency-name: "react-native"
       - dependency-name: "react-native-svg"
+      - dependency-name: "typescript"
       - dependency-name: "@types/react"
         update-types:
           - "version-update:semver-minor"

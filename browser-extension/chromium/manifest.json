@@ -1,15 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "time.md enhanced blocking",
-  "version": "0.1.0",
-  "description": "Optional real-time URL detection for time.md exponential website blocking.",
-  "permissions": ["nativeMessaging", "tabs", "webNavigation"],
-  "host_permissions": ["http://*/*", "https://*/*"],
+  "name": "time.md browser bridge",
+  "version": "0.2.0",
+  "description": "Send local browser visits to time.md for private web-history analytics and website blocking.",
+  "permissions": ["alarms", "storage", "tabs", "webNavigation"],
+  "host_permissions": ["http://*/*", "https://*/*", "http://127.0.0.1:52781/*"],
   "background": {
     "service_worker": "service_worker.js",
     "type": "module"
   },
   "action": {
-    "default_title": "time.md blocking"
+    "default_title": "time.md browser bridge"
   }
 }

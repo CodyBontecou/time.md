@@ -21,6 +21,8 @@
     "visualizations:og:sample": "node scripts/generate-visualization-og-image.mjs --viz overview --colors time-md --theme dark",
     "visualizations:og": "node scripts/generate-visualization-og-images.mjs",
     "visualizations:build": "npm run visualizations:bundle && npm run visualizations:seo",
+    "browser:firefox:sync": "node scripts/sync-firefox-extension.mjs",
+    "browser:firefox:check": "node scripts/sync-firefox-extension.mjs --check",
     "predeploy": "cp appcast.xml site/appcast.xml",
     "deploy": "wrangler pages deploy site --project-name time-md",
     "db:migrate:local": "wrangler d1 migrations apply isolated-tech-store --local",

@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "time.md browser bridge",
+  "version": "0.2.0",
+  "description": "Send local browser visits to time.md for private web-history analytics and website blocking.",
+  "permissions": [
+    "alarms",
+    "storage",
+    "tabs",
+    "webNavigation"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*",
+    "http://127.0.0.1:52781/*"
+  ],
+  "background": {
+    "scripts": ["service_worker.js"],
+    "type": "module"
+  },
+  "action": {
+    "default_title": "time.md browser bridge"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "browser-bridge@timemd.app",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["browsingActivity"],
+        "optional": []
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
+    }
+  }
+}

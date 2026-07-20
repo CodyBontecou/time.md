@@ -114,6 +114,9 @@ struct TimeMdApp: App {
             .onReceive(NotificationCenter.default.publisher(for: ActiveAppTracker.didRecordSessionNotification)) { _ in
                 handleRecordedSessionRefresh()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .webHistoryCollectionModeDidChange)) { _ in
+                applyWebHistoryCollectionMode()
+            }
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
                 filters.syncToCurrentPeriodIfFollowing()
             }
@@ -199,6 +202,22 @@ struct TimeMdApp: App {
         restartPeriodicDataRefresh()
     }
 
+    private func applyWebHistoryCollectionMode() {
+        guard appServicesStarted else { return }
+        SQLiteBrowsingHistoryService.invalidateCache()
+        WebHistoryArchiveScheduler.shared.updateForCurrentSettings()
+
+        if WebHistoryCollectionSettings.isExtensionOnly {
+            WebsiteAccessEventSource.shared.stop()
+        } else {
+            WebsiteAccessEventSource.shared.start()
+            if !ProcessInfo.processInfo.isLowPowerModeEnabled {
+                SQLiteBrowsingHistoryService().prefetchDatabases()
+            }
+        }
+        filters.triggerRefresh()
+    }
+
     private func restartPeriodicDataRefresh() {
         periodicDataRefreshTask?.cancel()
         guard appServicesStarted else {
@@ -246,7 +265,14 @@ struct TimeMdApp: App {
         restartPeriodicDataRefresh()
         ScheduledExportEnvironment.runner.start()
         synchronizeBlockingRulesOnLaunch()
-        WebsiteAccessEventSource.shared.start()
+        do {
+            try await BrowserExtensionLoopbackServer.shared.start()
+        } catch {
+            NSLog("[TimeMdApp] Browser extension loopback failed to start: \(error.localizedDescription)")
+        }
+        if !WebHistoryCollectionSettings.isExtensionOnly {
+            WebsiteAccessEventSource.shared.start()
+        }
         AppBlockActivationWatcher.shared.start()
         BrowserPathBlockActivationWatcher.shared.start()
         if FeatureFlags.default.enableHerdrIntegration,
@@ -273,6 +299,7 @@ struct TimeMdApp: App {
         InputAggregator.shared.stop()
         InputDataPruner.shared.stop()
         WebsiteAccessEventSource.shared.stop()
+        Task { await BrowserExtensionLoopbackServer.shared.stop() }
         AppBlockActivationWatcher.shared.stop()
         BrowserPathBlockActivationWatcher.shared.stop()
         HerdrTelemetryAutoImporter.shared.stop()
@@ -290,10 +317,12 @@ struct TimeMdApp: App {
         // Warm browser history databases only after launch has had time to render.
         // Browser history snapshots can be large, so keep them off the initial
         // Overview navigation path.
-        if !ProcessInfo.processInfo.isLowPowerModeEnabled {
+        if !ProcessInfo.processInfo.isLowPowerModeEnabled,
+           !WebHistoryCollectionSettings.isExtensionOnly {
             Task.detached(priority: .background) {
                 await DataAccessContext.withScope(.background("browser-history-prefetch")) {
                     try? await Task.sleep(nanoseconds: 10_000_000_000)
+                    guard !WebHistoryCollectionSettings.isExtensionOnly else { return }
                     SQLiteBrowsingHistoryService().prefetchDatabases()
                 }
             }

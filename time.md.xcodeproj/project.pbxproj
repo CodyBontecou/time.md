@@ -21,6 +21,7 @@
 		BB0000000000000000000071 /* BlockingViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000070 /* BlockingViewModelTests.swift */; };
 		BB0000000000000000000081 /* BlockingRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000080 /* BlockingRecoveryTests.swift */; };
 		BB0000000000000000000091 /* BrowserExtensionBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000090 /* BrowserExtensionBridgeTests.swift */; };
+		BB00000000000000000000A1 /* BrowserExtensionEventProcessorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000000A0 /* BrowserExtensionEventProcessorTests.swift */; };
 		0038709BBBA5FB4BF84D53EF /* Database.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD65EC6D1AD4EE69F36DF681 /* Database.swift */; };
 		1A9EFD058A65ADD1944F9DAB /* Range.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0854AAA1CC65A614DA8F48C4 /* Range.swift */; };
 		5A80000000000000000000B1 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 5A80000000000000000000B2 /* Sparkle */; };
@@ -105,6 +106,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+		BB00000000000000000000A0 /* BrowserExtensionEventProcessorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BrowserExtensionEventProcessorTests.swift; sourceTree = "<group>"; };
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -243,6 +245,7 @@
 			dependencies = (
 				AA000000000000000000000D /* PBXTargetDependency */,
 			);
+				BB00000000000000000000A0 /* BrowserExtensionEventProcessorTests.swift */,
 			name = "time.mdRegressionTests";
 			packageProductDependencies = (
 				EK0000000000000000000023 /* ExportKit */,
@@ -460,6 +463,7 @@
 		};
 		62B65C1E2F4C535100A5B243 /* Release */ = {
 			isa = XCBuildConfiguration;
+				BB00000000000000000000A1 /* BrowserExtensionEventProcessorTests.swift in Sources */,
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;

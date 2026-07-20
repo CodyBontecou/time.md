@@ -37,6 +37,17 @@ enum HistoryStore {
     /// Separate from `screentime.db` so archived browser visits do not inflate
     /// the screen-time analytics store.
     nonisolated static func webHistoryDatabaseURL() throws -> URL {
+        if let overridePath = ProcessInfo.processInfo.environment["TIMEMD_WEB_HISTORY_DB_PATH"],
+           !overridePath.isEmpty {
+            let url = URL(fileURLWithPath: (overridePath as NSString).expandingTildeInPath)
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try ensureWebHistorySchema(at: url)
+            return url
+        }
+
         let base = try applicationSupportDirectory()
         let url = base.appendingPathComponent("web-history.db")
         try ensureWebHistorySchema(at: url)
@@ -787,10 +798,23 @@ enum HistoryStore {
             duration_seconds REAL,
             first_seen_at REAL NOT NULL,
             last_seen_at REAL NOT NULL,
+            ingest_source TEXT,
+            source_event_id TEXT,
             UNIQUE(browser, visit_time, url)
         );
         """
         guard sqlite3_exec(db, createSQL, nil, nil, nil) == SQLITE_OK else {
+            throw ScreenTimeDataError.sqlite(path: url.path, message: String(cString: sqlite3_errmsg(db)))
+        }
+
+        // Extension metadata is nullable so existing direct browser snapshots
+        // remain valid.
+        if !webHistoryColumnExists(db: db, name: "ingest_source"),
+           sqlite3_exec(db, "ALTER TABLE web_history_visits ADD COLUMN ingest_source TEXT", nil, nil, nil) != SQLITE_OK {
+            throw ScreenTimeDataError.sqlite(path: url.path, message: String(cString: sqlite3_errmsg(db)))
+        }
+        if !webHistoryColumnExists(db: db, name: "source_event_id"),
+           sqlite3_exec(db, "ALTER TABLE web_history_visits ADD COLUMN source_event_id TEXT", nil, nil, nil) != SQLITE_OK {
             throw ScreenTimeDataError.sqlite(path: url.path, message: String(cString: sqlite3_errmsg(db)))
         }
 
@@ -799,6 +823,9 @@ enum HistoryStore {
         CREATE INDEX IF NOT EXISTS idx_web_history_browser_time ON web_history_visits(browser, visit_time);
         CREATE INDEX IF NOT EXISTS idx_web_history_domain_time ON web_history_visits(domain, visit_time);
         CREATE INDEX IF NOT EXISTS idx_web_history_domain_lower_time ON web_history_visits(LOWER(domain), visit_time);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_web_history_extension_event
+            ON web_history_visits(ingest_source, source_event_id)
+            WHERE source_event_id IS NOT NULL;
         """
         guard sqlite3_exec(db, indexSQL, nil, nil, nil) == SQLITE_OK else {
             throw ScreenTimeDataError.sqlite(path: url.path, message: String(cString: sqlite3_errmsg(db)))
@@ -993,6 +1020,19 @@ enum HistoryStore {
             }
             throw ScreenTimeDataError.sqlite(path: path, message: message)
         }
+    }
+
+    nonisolated private static func webHistoryColumnExists(db: OpaquePointer, name: String) -> Bool {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "PRAGMA table_info(web_history_visits)", -1, &statement, nil) == SQLITE_OK,
+              let statement else { return false }
+        defer { sqlite3_finalize(statement) }
+
+        while sqlite3_step(statement) == SQLITE_ROW {
+            guard let value = sqlite3_column_text(statement, 1) else { continue }
+            if String(cString: value) == name { return true }
+        }
+        return false
     }
 
     nonisolated private static func webHistoryRollupMetaExists(db: OpaquePointer, key: String) -> Bool {

@@ -24,6 +24,27 @@ enum WebHistoryArchiveStore {
         }.value
     }
 
+    /// Persists one extension event and returns true only when it created a new
+    /// visit. The source event ID makes retry after a lost HTTP response safe.
+    static func ingestExtensionVisit(
+        _ visit: BrowsingVisit,
+        sourceEventID: String,
+        ingestSource: String
+    ) async throws -> Bool {
+        let inserted = try await Task.detached(priority: .utility) {
+            try Self.ingestExtensionVisitSync(
+                visit,
+                sourceEventID: sourceEventID,
+                ingestSource: ingestSource
+            )
+        }.value
+
+        if inserted {
+            NotificationCenter.default.post(name: .webHistoryArchiveDidChange, object: nil)
+        }
+        return inserted
+    }
+
     static func fetchVisits(
         browser: BrowserSource,
         startDate: Date,
@@ -133,6 +154,55 @@ enum WebHistoryArchiveStore {
     }
 
     // MARK: - Sync storage
+
+    nonisolated private static func ingestExtensionVisitSync(
+        _ visit: BrowsingVisit,
+        sourceEventID: String,
+        ingestSource: String
+    ) throws -> Bool {
+        let db = try openReadWrite()
+        defer { sqlite3_close(db) }
+
+        let sql = """
+        INSERT OR IGNORE INTO web_history_visits
+            (browser, url, title, domain, visit_time, duration_seconds,
+             first_seen_at, last_seen_at, ingest_source, source_event_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK,
+              let statement = stmt else {
+            throw BrowsingHistoryError.sqlite(
+                path: "web_history_visits",
+                message: String(cString: sqlite3_errmsg(db))
+            )
+        }
+        defer { sqlite3_finalize(statement) }
+
+        let now = Date().timeIntervalSince1970
+        bindText(statement, 1, visit.browser.rawValue)
+        bindText(statement, 2, visit.url)
+        bindText(statement, 3, visit.title)
+        bindText(statement, 4, visit.domain)
+        sqlite3_bind_double(statement, 5, visit.visitTime.timeIntervalSince1970)
+        if let duration = visit.durationSeconds {
+            sqlite3_bind_double(statement, 6, duration)
+        } else {
+            sqlite3_bind_null(statement, 6)
+        }
+        sqlite3_bind_double(statement, 7, now)
+        sqlite3_bind_double(statement, 8, now)
+        bindText(statement, 9, ingestSource)
+        bindText(statement, 10, sourceEventID)
+
+        guard sqlite3_step(statement) == SQLITE_DONE else {
+            throw BrowsingHistoryError.sqlite(
+                path: "web_history_visits",
+                message: String(cString: sqlite3_errmsg(db))
+            )
+        }
+        return sqlite3_changes(db) > 0
+    }
 
     nonisolated private static func upsertSync(_ visits: [BrowsingVisit]) throws {
         let db = try openReadWrite()
@@ -563,7 +633,8 @@ final class WebHistoryArchiveScheduler: @unchecked Sendable {
     private init() {}
 
     func updateForCurrentSettings() {
-        if WebHistoryArchiveStore.isEnabled {
+        if WebHistoryArchiveStore.isEnabled,
+           !WebHistoryCollectionSettings.isExtensionOnly {
             start()
         } else {
             stop()
@@ -586,7 +657,8 @@ final class WebHistoryArchiveScheduler: @unchecked Sendable {
             timer.schedule(deadline: .now() + 30, repeating: interval, leeway: refreshCadence.dispatchLeeway)
             timer.setEventHandler { [weak self] in
                 guard let self else { return }
-                guard WebHistoryArchiveStore.isEnabled else {
+                guard WebHistoryArchiveStore.isEnabled,
+                      !WebHistoryCollectionSettings.isExtensionOnly else {
                     self.stop()
                     return
                 }
@@ -594,6 +666,7 @@ final class WebHistoryArchiveScheduler: @unchecked Sendable {
 
                 self.isSyncing = true
                 Task.detached(priority: .utility) { [weak self] in
+                    guard !WebHistoryCollectionSettings.isExtensionOnly else { return }
                     await SQLiteBrowsingHistoryService().snapshotRecentHistoryForPersistence(days: 7)
                     self?.queue.async {
                         self?.isSyncing = false

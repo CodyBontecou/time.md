@@ -5,6 +5,7 @@ import Foundation
 /// turns them into the same domain access events as browser-history polling.
 struct BrowserExtensionURLAccessMessage: Codable, Hashable, Sendable {
     var type: String
+    var eventID: String?
     var url: String
     var title: String?
     var browser: String?
@@ -15,6 +16,7 @@ struct BrowserExtensionURLAccessMessage: Codable, Hashable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case type
+        case eventID = "eventId"
         case url
         case title
         case browser

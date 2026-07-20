@@ -202,8 +202,10 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
     /// thousands of browser rows and should only run from the scheduler or the
     /// active Web History view, not while the app is trying to gain focus.
     func prefetchDatabases(includeArchiveSnapshot: Bool = false) {
+        guard !WebHistoryCollectionSettings.isExtensionOnly else { return }
         Task.detached(priority: .background) {
             await DataAccessContext.withScope(.background("browser-history-prefetch")) {
+                guard !WebHistoryCollectionSettings.isExtensionOnly else { return }
                 let service = SQLiteBrowsingHistoryService()
                 let browsers = service.availableBrowsers().filter { $0 != .all }
 
@@ -219,7 +221,9 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
                     }
                 }
 
-                if includeArchiveSnapshot, WebHistoryArchiveStore.isEnabled {
+                if includeArchiveSnapshot,
+                   WebHistoryArchiveStore.isEnabled,
+                   !WebHistoryCollectionSettings.isExtensionOnly {
                     await service.snapshotRecentHistoryForPersistence(days: 90)
                 }
             }
@@ -229,7 +233,8 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
     /// Snapshots recent browser visits into time.md's local archive when the
     /// explicit persistence setting is enabled.
     func snapshotRecentHistoryForPersistence(days: Int = 90) async {
-        guard WebHistoryArchiveStore.isEnabled else { return }
+        guard WebHistoryArchiveStore.isEnabled,
+              !WebHistoryCollectionSettings.isExtensionOnly else { return }
 
         let endDate = Date()
         let startDate = Calendar.current.date(byAdding: .day, value: -days, to: endDate)
@@ -332,6 +337,12 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
 
     nonisolated func availableBrowsers() -> [BrowserSource] {
         DataAccessContext.warnIfUnscopedQuery("BrowsingHistory.availableBrowsers")
+        if WebHistoryCollectionSettings.isExtensionOnly {
+            let archived = (try? WebHistoryArchiveStore.archivedBrowsersSync()) ?? []
+            if archived.count > 1 { return [.all] + archived }
+            return archived.isEmpty ? [.chrome] : archived
+        }
+
         var sources = installedBrowsers()
         if WebHistoryArchiveStore.isEnabled,
            let archived = try? WebHistoryArchiveStore.archivedBrowsersSync() {
@@ -378,7 +389,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         limit: Int
     ) async throws -> [BrowsingVisit] {
         DataAccessContext.warnIfUnscopedQuery("BrowsingHistory.fetchVisits")
-        if WebHistoryArchiveStore.isEnabled {
+        if WebHistoryCollectionSettings.shouldQueryArchive {
             scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
             return try await fetchArchivedVisits(
                 browser: browser,
@@ -418,7 +429,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         limit: Int
     ) async throws -> [DomainSummary] {
         DataAccessContext.warnIfUnscopedQuery("BrowsingHistory.fetchTopDomains")
-        if WebHistoryArchiveStore.isEnabled {
+        if WebHistoryCollectionSettings.shouldQueryArchive {
             scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
             return try await fetchArchivedTopDomains(
                 browser: browser,
@@ -473,7 +484,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         endDate: Date
     ) async throws -> [DailyVisitCount] {
         DataAccessContext.warnIfUnscopedQuery("BrowsingHistory.fetchDailyVisitCounts")
-        if WebHistoryArchiveStore.isEnabled {
+        if WebHistoryCollectionSettings.shouldQueryArchive {
             scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
             return try await fetchArchivedDailyVisitCounts(
                 browser: browser,
@@ -509,7 +520,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         endDate: Date
     ) async throws -> [HourlyVisitCount] {
         DataAccessContext.warnIfUnscopedQuery("BrowsingHistory.fetchHourlyVisitCounts")
-        if WebHistoryArchiveStore.isEnabled {
+        if WebHistoryCollectionSettings.shouldQueryArchive {
             scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
             return try await fetchArchivedHourlyVisitCounts(
                 browser: browser,
@@ -544,7 +555,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         topDomainsLimit: Int
     ) async throws -> BrowsingHistoryComposite {
         DataAccessContext.warnIfUnscopedQuery("BrowsingHistory.fetchCompositeHistory")
-        if WebHistoryArchiveStore.isEnabled {
+        if WebHistoryCollectionSettings.shouldQueryArchive {
             scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
 
             async let domains = fetchArchivedTopDomains(
@@ -678,7 +689,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         visitsLimit: Int,
         topDomainsLimit: Int
     ) async throws -> BrowsingHistoryComposite? {
-        if WebHistoryArchiveStore.isEnabled {
+        if WebHistoryCollectionSettings.shouldQueryArchive {
             // Overview should be read-only against the local archive. Avoid the
             // normal view-triggered freshness sync because that may copy live
             // browser databases and cause exactly the launch-time I/O spike this
@@ -808,7 +819,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         limit: Int
     ) async throws -> [PageSummary] {
         DataAccessContext.warnIfUnscopedQuery("BrowsingHistory.fetchPagesForDomain")
-        if WebHistoryArchiveStore.isEnabled {
+        if WebHistoryCollectionSettings.shouldQueryArchive {
             scheduleArchiveSyncIfNeeded(browser: browser, startDate: startDate, endDate: endDate)
             return try await fetchArchivedPagesForDomain(
                 domain: domain,
@@ -866,12 +877,14 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         startDate: Date,
         endDate: Date
     ) {
+        guard !WebHistoryCollectionSettings.isExtensionOnly else { return }
         Task.detached(priority: .utility) { [self] in
             do {
                 // Let the foreground archive read and any launch-time browser DB
                 // prefetch finish first. This keeps live browser DB copying out
                 // of the navigation critical path.
                 try await Task.sleep(nanoseconds: 2_000_000_000)
+                guard !WebHistoryCollectionSettings.isExtensionOnly else { return }
 
                 // UI reads should only kick a small freshness pass. The periodic
                 // archive scheduler performs the expensive 50k-row persistence
@@ -900,6 +913,7 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
         let syncLimit = max(1, min(limit ?? Self.archiveSyncVisitLimit, Self.archiveSyncVisitLimit))
 
         for source in browsers {
+            guard !WebHistoryCollectionSettings.isExtensionOnly else { return }
             let key = Self.archiveSyncKey(browser: source, startDate: startDate, endDate: endDate, limit: syncLimit)
             do {
                 try await WebHistoryArchiveSyncCoordinator.shared.run(key: key) { [self] in
@@ -940,6 +954,18 @@ final class SQLiteBrowsingHistoryService: BrowsingHistoryServing, @unchecked Sen
     }
 
     private func archiveQueryBrowsers(_ source: BrowserSource) -> [BrowserSource] {
+        // In extension-only mode, direct browser tracking switches are
+        // intentionally irrelevant: extension events already in time.md's
+        // archive must remain queryable even when every database reader is off.
+        if WebHistoryCollectionSettings.isExtensionOnly {
+            switch source {
+            case .all:
+                return BrowserSource.allCases.filter { $0 != .all }
+            case .safari, .chrome, .firefox, .arc, .brave, .edge:
+                return [source]
+            }
+        }
+
         switch source {
         case .all:
             return BrowserSource.allCases.filter { $0 != .all && BrowserSettingsStore.shared.isEnabled($0) }

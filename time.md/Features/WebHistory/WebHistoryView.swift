@@ -49,6 +49,7 @@ struct WebHistoryView: View {
     @State private var expandedDomains: Set<String> = []
     @State private var domainPages: [String: [PageSummary]] = [:]
     @State private var loadingDomains: Set<String> = []
+    @State private var archiveRevision = 0
 
     private let browserSettings = BrowserSettingsStore.shared
     
@@ -58,7 +59,7 @@ struct WebHistoryView: View {
     }
 
     private var reloadKey: String {
-        "\(hasResolvedBrowserAvailability)|\(filters.startDate.timeIntervalSince1970)|\(filters.endDate.timeIntervalSince1970)|\(browserFilter.rawValue)|\(filters.refreshToken)"
+        "\(hasResolvedBrowserAvailability)|\(filters.startDate.timeIntervalSince1970)|\(filters.endDate.timeIntervalSince1970)|\(browserFilter.rawValue)|\(filters.refreshToken)|\(archiveRevision)"
     }
 
     // MARK: Body
@@ -113,6 +114,9 @@ struct WebHistoryView: View {
             expandedDomains.removeAll()
             await loadAll()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .webHistoryArchiveDidChange)) { _ in
+            archiveRevision &+= 1
+        }
     }
 
     // MARK: - Header
@@ -123,8 +127,15 @@ struct WebHistoryView: View {
                 Text("Web History")
                     .geistPageTitle()
 
-                Text(filters.rangeLabel)
-                    .geistMetadata()
+                HStack(spacing: 8) {
+                    Text(filters.rangeLabel)
+                        .geistMetadata()
+                    if WebHistoryCollectionSettings.isExtensionOnly {
+                        Text("EXTENSION ONLY")
+                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .foregroundColor(BrutalTheme.positive)
+                    }
+                }
             }
 
             Spacer(minLength: 20)

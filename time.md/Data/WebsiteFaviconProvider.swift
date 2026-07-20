@@ -32,7 +32,8 @@ actor WebsiteFaviconProvider {
             return diskData
         }
 
-        if let localData = Self.localBrowserFaviconData(for: normalizedHost) {
+        if !WebHistoryCollectionSettings.isExtensionOnly,
+           let localData = Self.localBrowserFaviconData(for: normalizedHost) {
             memoryCache[normalizedHost] = localData
             Self.writeDiskCache(localData, for: normalizedHost)
             return localData

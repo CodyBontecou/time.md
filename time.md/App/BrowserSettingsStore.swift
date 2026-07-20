@@ -52,11 +52,25 @@ final class BrowserSettingsStore: @unchecked Sendable {
             defaults.set(webHistoryPersistenceEnabled, forKey: Keys.webHistoryPersistenceEnabled)
             WebHistoryArchiveStore.setEnabled(webHistoryPersistenceEnabled)
             WebHistoryArchiveScheduler.shared.updateForCurrentSettings()
-            if webHistoryPersistenceEnabled {
+            if webHistoryPersistenceEnabled && !extensionOnlyEnabled {
                 Task.detached(priority: .utility) {
                     await SQLiteBrowsingHistoryService().snapshotRecentHistoryForPersistence(days: 90)
                 }
             }
+        }
+    }
+
+    /// Experimental mode that makes extension events the sole browser-history
+    /// source. Enabling it also enables the local archive because the extension
+    /// cannot be queried like a browser-owned SQLite database.
+    var extensionOnlyEnabled: Bool {
+        didSet {
+            WebHistoryCollectionSettings.setExtensionOnly(extensionOnlyEnabled)
+            if extensionOnlyEnabled && !webHistoryPersistenceEnabled {
+                webHistoryPersistenceEnabled = true
+            }
+            SQLiteBrowsingHistoryService.invalidateCache()
+            WebHistoryArchiveScheduler.shared.updateForCurrentSettings()
         }
     }
     
@@ -91,6 +105,12 @@ final class BrowserSettingsStore: @unchecked Sendable {
         self.braveEnabled = defaults.bool(forKey: Keys.braveEnabled)
         self.edgeEnabled = defaults.bool(forKey: Keys.edgeEnabled)
         self.webHistoryPersistenceEnabled = defaults.bool(forKey: Keys.webHistoryPersistenceEnabled)
+        self.extensionOnlyEnabled = WebHistoryCollectionSettings.isExtensionOnly
+        if extensionOnlyEnabled && !webHistoryPersistenceEnabled {
+            self.webHistoryPersistenceEnabled = true
+            defaults.set(true, forKey: Keys.webHistoryPersistenceEnabled)
+            WebHistoryArchiveStore.setEnabled(true)
+        }
         WebHistoryArchiveScheduler.shared.updateForCurrentSettings()
     }
     
@@ -124,7 +144,13 @@ final class BrowserSettingsStore: @unchecked Sendable {
     
     /// Set enabled state for web history persistence.
     func setWebHistoryPersistenceEnabled(_ enabled: Bool) {
+        // Extension-only collection requires a durable local destination.
+        guard enabled || !extensionOnlyEnabled else { return }
         webHistoryPersistenceEnabled = enabled
+    }
+
+    func setExtensionOnlyEnabled(_ enabled: Bool) {
+        extensionOnlyEnabled = enabled
     }
 
     /// Set enabled state for a specific browser

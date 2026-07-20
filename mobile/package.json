@@ -30,7 +30,7 @@
     "expo-secure-store": "~14.2.4",
     "react": "19.0.0",
     "react-native": "0.79.6",
-    "react-native-svg": "15.11.2",
+    "react-native-svg": "15.15.5",
     "scrollcost-screen-time": "file:modules/scrollcost-screen-time"
   },
   "devDependencies": {

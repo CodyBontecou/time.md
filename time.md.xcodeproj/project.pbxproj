@@ -82,6 +82,7 @@
 		BB0000000000000000000070 /* BlockingViewModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockingViewModelTests.swift; sourceTree = "<group>"; };
 		BB0000000000000000000080 /* BlockingRecoveryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockingRecoveryTests.swift; sourceTree = "<group>"; };
 		BB0000000000000000000090 /* BrowserExtensionBridgeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BrowserExtensionBridgeTests.swift; sourceTree = "<group>"; };
+		BB00000000000000000000A0 /* BrowserExtensionEventProcessorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BrowserExtensionEventProcessorTests.swift; sourceTree = "<group>"; };
 		EK0000000000000000000016 /* TimeMdExportKitAdapterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TimeMdExportKitAdapterTests.swift; sourceTree = "<group>"; };
 		AA0000000000000000000003 /* time.mdRegressionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "time.mdRegressionTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		0854AAA1CC65A614DA8F48C4 /* Range.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Range.swift; sourceTree = "<group>"; };
@@ -106,7 +107,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-		BB00000000000000000000A0 /* BrowserExtensionEventProcessorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BrowserExtensionEventProcessorTests.swift; sourceTree = "<group>"; };
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -182,6 +182,7 @@
 				BB0000000000000000000070 /* BlockingViewModelTests.swift */,
 				BB0000000000000000000080 /* BlockingRecoveryTests.swift */,
 				BB0000000000000000000090 /* BrowserExtensionBridgeTests.swift */,
+				BB00000000000000000000A0 /* BrowserExtensionEventProcessorTests.swift */,
 			);
 			path = time.mdRegressionTests;
 			sourceTree = "<group>";
@@ -245,7 +246,6 @@
 			dependencies = (
 				AA000000000000000000000D /* PBXTargetDependency */,
 			);
-				BB00000000000000000000A0 /* BrowserExtensionEventProcessorTests.swift */,
 			name = "time.mdRegressionTests";
 			packageProductDependencies = (
 				EK0000000000000000000023 /* ExportKit */,
@@ -356,6 +356,7 @@
 				BB0000000000000000000071 /* BlockingViewModelTests.swift in Sources */,
 				BB0000000000000000000081 /* BlockingRecoveryTests.swift in Sources */,
 				BB0000000000000000000091 /* BrowserExtensionBridgeTests.swift in Sources */,
+				BB00000000000000000000A1 /* BrowserExtensionEventProcessorTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -463,7 +464,6 @@
 		};
 		62B65C1E2F4C535100A5B243 /* Release */ = {
 			isa = XCBuildConfiguration;
-				BB00000000000000000000A1 /* BrowserExtensionEventProcessorTests.swift in Sources */,
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;

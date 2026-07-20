@@ -26,16 +26,16 @@
     "expo-camera": "~16.1.11",
     "expo-document-picker": "~13.1.6",
     "expo-file-system": "~18.1.11",
-    "expo-notifications": "^0.31.0",
+    "expo-notifications": "^0.32.17",
     "expo-secure-store": "~14.2.4",
-    "react": "19.0.0",
-    "react-native": "0.79.6",
+    "react": "19.0.7",
+    "react-native": "0.79.7",
     "react-native-svg": "15.15.5",
     "scrollcost-screen-time": "file:modules/scrollcost-screen-time"
   },
   "devDependencies": {
     "@types/react": "~19.0.10",
-    "tsx": "^4.23.0",
+    "tsx": "^4.23.1",
     "typescript": "~5.8.3"
   }
 }

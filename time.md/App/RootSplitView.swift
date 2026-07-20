@@ -519,6 +519,7 @@ private struct SettingsScaffoldView: View {
     }
 
     @State private var browserSettings = BrowserSettingsStore.shared
+    @State private var safariExtensionSupport = SafariWebExtensionSupport.shared
     @State private var installedBrowsers: Set<BrowserSource> = []
     @State private var webHistoryArchiveDeleteConfirmation = false
     @State private var webHistoryArchiveStatus: String?
@@ -748,6 +749,7 @@ private struct SettingsScaffoldView: View {
         .background(BrutalTheme.background)
         .onAppear {
             refreshBrowserAvailability()
+            safariExtensionSupport.refresh()
             refreshCLIStatus()
             if herdrIntegrationEnabled {
                 Task { await refreshHerdrTelemetryStatus() }
@@ -1379,7 +1381,7 @@ private struct SettingsScaffoldView: View {
                     }
                 }
 
-                Text("Stored only at ~/Library/Application Support/time.md/screentime.db.")
+                Text("Stored only at ~/Library/Application Support/time.md/web-history.db.")
                     .font(BrutalTheme.captionMono)
                     .foregroundColor(BrutalTheme.textTertiary)
             }
@@ -1963,38 +1965,124 @@ private struct SettingsScaffoldView: View {
                     .foregroundColor(BrutalTheme.textSecondary)
                     .tracking(1.5)
                 
-                Text("Choose which browsers to include in Web History tracking. Only installed browsers can be enabled.")
+                Text(browserSettings.extensionOnlyEnabled
+                     ? "Web History is reading only extension-fed visits from time.md's local archive."
+                     : "Choose which browsers to include in Web History tracking. Only installed browsers can be enabled.")
                     .font(BrutalTheme.bodyMono)
                     .foregroundColor(BrutalTheme.textPrimary)
                     .lineSpacing(3)
-                
-                // Browser toggles grid
-                LazyVGrid(columns: [
-                    GridItem(.adaptive(minimum: 210), spacing: 10, alignment: .top)
-                ], spacing: 10) {
-                    ForEach(browserStatuses, id: \.browser) { status in
-                        browserToggleRow(
-                            browser: status.browser,
-                            isInstalled: status.isInstalled,
-                            isEnabled: status.isEnabled
-                        )
+
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "puzzlepiece.extension")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(browserSettings.extensionOnlyEnabled ? BrutalTheme.positive : BrutalTheme.textSecondary)
+                        .frame(width: 24, height: 24)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Browser extensions only (experimental)")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(BrutalTheme.textPrimary)
+                        Text("Receive Chromium, Firefox, and Safari visits at 127.0.0.1:52781 and read only time.md's local web-history archive. Browser History files are not opened in this mode.")
+                            .font(.system(size: 10, weight: .medium, design: .monospaced))
+                            .foregroundColor(BrutalTheme.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
+
+                    Spacer()
+
+                    Toggle("", isOn: Binding(
+                        get: { browserSettings.extensionOnlyEnabled },
+                        set: { enabled in
+                            browserSettings.setExtensionOnlyEnabled(enabled)
+                            refreshBrowserAvailability()
+                        }
+                    ))
+                    .toggleStyle(.switch)
+                    .tint(BrutalTheme.positive)
+                    .labelsHidden()
                 }
+                .padding(12)
+                .background(
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(BrutalTheme.surface.opacity(0.35))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(browserSettings.extensionOnlyEnabled ? BrutalTheme.positive.opacity(0.4) : BrutalTheme.border.opacity(0.3), lineWidth: 1)
+                        )
+                )
+                .frame(maxWidth: 500)
                 
-                // Summary of enabled browsers
-                let enabledCount = browserStatuses.filter { $0.isInstalled && $0.isEnabled }.count
-                let installedCount = browserStatuses.filter { $0.isInstalled }.count
-                
-                HStack(spacing: 6) {
-                    Image(systemName: "info.circle")
-                        .font(.system(size: 11))
-                        .foregroundColor(BrutalTheme.textTertiary)
-                    
-                    Text("\(enabledCount) of \(installedCount) installed browser\(installedCount == 1 ? "" : "s") enabled for tracking")
-                        .font(BrutalTheme.captionMono)
-                        .foregroundColor(BrutalTheme.textTertiary)
+                if browserSettings.extensionOnlyEnabled {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(alignment: .top, spacing: 8) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 12))
+                                .foregroundColor(BrutalTheme.positive)
+
+                            Text("Extension visits are included automatically. Direct browser database readers and their per-browser switches are disabled in this mode.")
+                                .font(BrutalTheme.captionMono)
+                                .foregroundColor(BrutalTheme.textTertiary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+
+                        HStack(spacing: 10) {
+                            Image(systemName: "safari")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(safariExtensionSupport.isEnabled ? BrutalTheme.positive : BrutalTheme.textSecondary)
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Safari Web Extension")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(BrutalTheme.textPrimary)
+                                Text(safariExtensionSupport.statusText)
+                                    .font(BrutalTheme.captionMono)
+                                    .foregroundColor(safariExtensionSupport.isEnabled ? BrutalTheme.positive : BrutalTheme.textTertiary)
+                            }
+
+                            Spacer()
+
+                            Button("Open Safari Settings") {
+                                safariExtensionSupport.openPreferences()
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                        .padding(10)
+                        .background(
+                            RoundedRectangle(cornerRadius: 7)
+                                .fill(BrutalTheme.surfaceAlt.opacity(0.5))
+                        )
+                        .frame(maxWidth: 500)
+                    }
+                    .padding(.top, 2)
+                } else {
+                    // Browser toggles grid
+                    LazyVGrid(columns: [
+                        GridItem(.adaptive(minimum: 210), spacing: 10, alignment: .top)
+                    ], spacing: 10) {
+                        ForEach(browserStatuses, id: \.browser) { status in
+                            browserToggleRow(
+                                browser: status.browser,
+                                isInstalled: status.isInstalled,
+                                isEnabled: status.isEnabled
+                            )
+                        }
+                    }
+
+                    // Summary of enabled browsers
+                    let enabledCount = browserStatuses.filter { $0.isInstalled && $0.isEnabled }.count
+                    let installedCount = browserStatuses.filter { $0.isInstalled }.count
+
+                    HStack(spacing: 6) {
+                        Image(systemName: "info.circle")
+                            .font(.system(size: 11))
+                            .foregroundColor(BrutalTheme.textTertiary)
+
+                        Text("\(enabledCount) of \(installedCount) installed browser\(installedCount == 1 ? "" : "s") enabled for tracking")
+                            .font(BrutalTheme.captionMono)
+                            .foregroundColor(BrutalTheme.textTertiary)
+                    }
+                    .padding(.top, 4)
                 }
-                .padding(.top, 4)
 
                 Divider()
                     .opacity(0.35)
@@ -2048,7 +2136,7 @@ private struct SettingsScaffoldView: View {
                         }
                     }
 
-                    Text("Stored only at ~/Library/Application Support/time.md/screentime.db. Disable this any time to stop future snapshots; use Delete to remove the archive.")
+                    Text("Stored only at ~/Library/Application Support/time.md/web-history.db. Disable this any time to stop future snapshots; use Delete to remove the archive.")
                         .font(BrutalTheme.captionMono)
                         .foregroundColor(BrutalTheme.textTertiary)
                 }

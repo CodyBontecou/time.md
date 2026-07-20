@@ -8,6 +8,19 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      routine-root-updates:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Major Puppeteer releases need visual-regression verification.
+      - dependency-name: "puppeteer"
+        update-types:
+          - "version-update:semver-major"
     commit-message:
       prefix: "deps"
     labels:
@@ -18,6 +31,34 @@ updates:
     directory: "/mobile"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 3
+    groups:
+      routine-mobile-updates:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Expo SDK, React, and React Native upgrades must be coordinated.
+      - dependency-name: "expo"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "expo-*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "react"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
+      - dependency-name: "@types/react"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
+      - dependency-name: "react-native"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
     commit-message:
       prefix: "deps(mobile)"
     labels:
@@ -29,6 +70,22 @@ updates:
     directory: "/sync-worker"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 3
+    groups:
+      routine-sync-updates:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Compiler and runtime type majors are deliberate migrations.
+      - dependency-name: "typescript"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "@types/node"
+        update-types:
+          - "version-update:semver-major"
     commit-message:
       prefix: "deps(sync)"
     labels:
@@ -40,6 +97,11 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 1
+    groups:
+      github-actions:
+        patterns:
+          - "*"
     commit-message:
       prefix: "ci"
     labels:

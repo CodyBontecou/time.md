@@ -2,7 +2,6 @@ import Foundation
 
 enum NavigationDestination: String, CaseIterable, Identifiable, Sendable {
     case overview
-    case review
     case details
     case projects
     case rules
@@ -19,7 +18,6 @@ enum NavigationDestination: String, CaseIterable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .overview: String(localized: "Overview")
-        case .review: String(localized: "Review")
         case .details: String(localized: "Details")
         case .projects: String(localized: "Projects")
         case .rules: String(localized: "Rules")
@@ -36,7 +34,6 @@ enum NavigationDestination: String, CaseIterable, Identifiable, Sendable {
     var systemImage: String {
         switch self {
         case .overview: "clock.fill"
-        case .review: "chart.bar.fill"
         case .details: "list.bullet.rectangle.fill"
         case .projects: "folder.fill"
         case .rules: "gearshape.2.fill"
@@ -54,7 +51,6 @@ enum NavigationDestination: String, CaseIterable, Identifiable, Sendable {
     var section: NavigationSection {
         switch self {
         case .overview: .tracking
-        case .review: .tracking
         case .details: .tracking
         case .projects: .organize
         case .rules: .organize
@@ -71,7 +67,7 @@ enum NavigationDestination: String, CaseIterable, Identifiable, Sendable {
     /// Whether this destination can be exported
     var isExportable: Bool {
         switch self {
-        case .overview, .review, .details, .projects, .webHistory, .input, .reports, .export:
+        case .overview, .details, .projects, .webHistory, .input, .reports, .export:
             return true
         case .herdr, .rules, .blocking, .settings:
             return false

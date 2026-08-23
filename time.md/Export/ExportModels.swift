@@ -981,8 +981,6 @@ struct ExportSettings: Codable {
             return ExportField.rawSessionFields
         case .projects:
             return ExportField.appFields + ExportField.categoryFields
-        case .review:
-            return ExportField.trendFields + ExportField.appFields
         case .overview:
             return ExportField.overviewFields + ExportField.trendFields
         case .reports:

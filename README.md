@@ -7,7 +7,7 @@
 [![Swift](https://img.shields.io/badge/swift-5.9-orange)](#building)
 [![CI](https://github.com/codybontecou/time.md/actions/workflows/ci.yml/badge.svg)](https://github.com/codybontecou/time.md/actions/workflows/ci.yml)
 
-time.md is a one-time paid screen time analytics app for macOS with a free trial. It reads Apple's `knowledgeC.db` system database, surfaces your daily, weekly, and monthly habits as charts, calendars, and heatmaps, and **keeps your screen time data on-device by default**. No accounts. No in-app analytics. Optional iCloud sync exchanges encrypted snapshots with iOS through the user's private CloudKit database. After onboarding, the app unlocks through Stripe Checkout trial setup with a `timemd://` return link or a paid activation key.
+time.md is a one-time paid screen time analytics app for macOS with a free trial. It tracks foreground app usage directly, reads your browsers' local history databases, surfaces your daily, weekly, and monthly habits as charts and heatmaps, and **keeps your screen time data on-device by default**. No accounts. No in-app analytics. Optional iCloud sync exchanges encrypted snapshots with iOS through the user's private CloudKit database. After onboarding, the app unlocks through Stripe Checkout trial setup with a `timemd://` return link or a paid activation key.
 
 **[🌐 timemd.app](https://timemd.app)** · **[📦 Download](https://timemd.app/#download)** · **[🛠 Contribute](CONTRIBUTING.md)** · **[⭐ Star this repo](https://github.com/codybontecou/time.md)**
 
@@ -22,16 +22,11 @@ time.md is a one-time paid screen time analytics app for macOS with a free trial
 ### 📊 Rich Analytics
 - **Overview Dashboard** — Today's total, weekly trends, top apps at a glance
 - **Source Filter** — Switch analytics between Mac, Web, iOS, or any combination; Web is browser activity captured locally by the Mac app
-- **Trends View** — Daily, weekly, monthly usage patterns with beautiful charts
-- **Apps & Categories** — See which apps consume your time, with custom category mappings
-- **Session Analysis** — Understand your usage patterns with session duration buckets
-- **Focus Streaks** — Track your productivity momentum
-
-### 🗓️ Calendar Integration
-- **Day View** — Hour-by-hour breakdown of any day
-- **Week View** — See patterns across the week
-- **Month Grid** — Bird's eye view of your monthly habits
-- **Heatmaps** — Discover your most active hours and days
+- **Trend Charts** — Daily, weekly, monthly usage patterns across day, week, month, and year granularity
+- **Apps & Categories** — See which apps consume your time, with custom category mappings (Projects & Rules views)
+- **Session Analysis** — Session timelines, duration stats, top transitions, and context-switch analysis (Details view)
+- **Activity Heatmap** — Weekday-by-hour grid of your most active hours
+- **Reports** — Group by app, category, or day with quick export
 
 ### 🌐 Web Browsing History
 - Per-domain visit counts and time on site across Safari, Chrome, Firefox, Arc, Brave, and Edge
@@ -48,7 +43,7 @@ time.md is a one-time paid screen time analytics app for macOS with a free trial
 ### macOS app
 
 - macOS 14.0+ (Sonoma)
-- Full Disk Access (for `knowledgeC.db` access)
+- Full Disk Access (for browser history database access)
 - Xcode 15.0+ (for building)
 
 ### Mobile app
@@ -94,7 +89,7 @@ The first time you run time.md, you'll need to grant Full Disk Access:
 3. Navigate to `/Applications/time.md.app` and add it
 4. Restart time.md
 
-This allows time.md to read Apple's Screen Time database (`knowledgeC.db`) and your browsers' history files.
+This allows time.md to read your browsers' local history files and record foreground app activity directly.
 
 ## Architecture
 
@@ -108,7 +103,7 @@ time.md/
 │   ├── Data/                 # SQLite services, analytics models
 │   ├── DesignSystem/         # Theme, glass cards, formatters
 │   ├── Export/               # Export coordinator and models
-│   ├── Features/             # Views (Overview, Calendar, Trends, etc.)
+│   ├── Features/             # Views (Overview, Details, Projects, Rules, etc.)
 │   ├── Shared/               # Models, formatters, storage helpers
 │   └── Sync/                 # CloudKit sync and deferred transport experiments
 ├── time.md.xcodeproj/        # macOS Xcode project
@@ -196,7 +191,7 @@ See `make help` for the macOS build/release targets and [`mobile/README.md`](mob
 
 | Variable | Purpose |
 |----------|---------|
-| `SCREENTIME_DB_PATH` | Override default `knowledgeC.db` path (for testing) |
+| `SCREENTIME_DB_PATH` | Override the default `screentime.db` path (for testing; also requires `TIMEMD_ALLOW_SCREENTIME_DB_PATH=1`) |
 
 ### Build Settings
 
@@ -248,7 +243,7 @@ GNU Affero General Public License v3.0 — see [LICENSE](LICENSE) for details.
 ## Acknowledgments
 
 - Built with SwiftUI and Swift Charts
-- Uses Apple's Screen Time data (`knowledgeC.db`)
+- Records foreground app activity directly via NSWorkspace
 - Design inspired by brutalist web aesthetics
 
 ---

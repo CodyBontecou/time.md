@@ -111,10 +111,10 @@ LIMIT 50
 
 ```bash
 timemd sql '
-SELECT app_name, metadata_title, SUM(duration_seconds) AS seconds, COUNT(*) AS sessions
+SELECT app_name, title, SUM(duration_seconds) AS seconds, COUNT(*) AS sessions
 FROM usage
 WHERE stream_type = "web_usage" AND start_time >= date("now", "-7 days")
-GROUP BY app_name, metadata_title
+GROUP BY app_name, title
 ORDER BY seconds DESC
 LIMIT 25
 '

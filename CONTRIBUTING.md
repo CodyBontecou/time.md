@@ -123,7 +123,7 @@ The root, `mobile/`, and `sync-worker/` directories deliberately keep separate `
 | Type | Convention | Example |
 |------|------------|---------|
 | Views | PascalCase + View suffix | `OverviewView` |
-| ViewModels | PascalCase + ViewModel suffix | `CalendarViewModel` |
+| ViewModels | PascalCase + ViewModel suffix | `BlockingViewModel` |
 | Services | PascalCase + Service suffix | `ScreenTimeDataService` |
 | Protocols | PascalCase + ing/able suffix | `ScreenTimeProviding` |
 | Extensions | Type+Category | `Date+Formatting.swift` |

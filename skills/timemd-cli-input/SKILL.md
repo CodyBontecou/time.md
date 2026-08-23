@@ -70,9 +70,9 @@ Run `timemd schema` first, then adapt column names.
 
 ```bash
 timemd sql '
-SELECT date(event_time) AS day, COUNT(*) AS events
+SELECT date(ts, 'unixepoch', 'localtime') AS day, COUNT(*) AS events
 FROM inp.keystroke_events
-WHERE event_time >= date("now", "-7 days")
+WHERE ts >= strftime('%s', 'now', '-7 days')
 GROUP BY day
 ORDER BY day
 '
@@ -82,10 +82,10 @@ ORDER BY day
 
 ```bash
 timemd sql '
-SELECT bundle_id, event_type, COUNT(*) AS events
+SELECT bundle_id, kind, COUNT(*) AS events
 FROM inp.mouse_events
-WHERE event_time >= date("now", "-7 days")
-GROUP BY bundle_id, event_type
+WHERE ts >= strftime('%s', 'now', '-7 days')
+GROUP BY bundle_id, kind
 ORDER BY events DESC
 LIMIT 50
 '

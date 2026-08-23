@@ -177,10 +177,6 @@ struct ExportCoordinator: ExportCoordinating {
         case .overview:
             let trend = try await dataService.fetchTrend(filters: filters)
             rowCount = 4 + trend.count
-        case .review:
-            let apps = try await dataService.fetchTopApps(filters: filters, limit: 200)
-            let categories = try await dataService.fetchTopCategories(filters: filters, limit: 200)
-            rowCount = apps.count + categories.count
         case .details:
             rowCount = try await dataService.fetchRawSessionCount(filters: filters)
         case .projects:
@@ -548,7 +544,7 @@ struct ExportCoordinator: ExportCoordinating {
             let trend = try await dataService.fetchTrend(filters: filters)
             return ExportReport(
                 title: "Trends",
-                destination: .review,
+                destination: .overview,
                 generatedAt: generatedAt,
                 filterSummary: filterSummary,
                 sections: [
@@ -580,7 +576,7 @@ struct ExportCoordinator: ExportCoordinating {
             let cells = try await dataService.fetchHeatmap(filters: filters)
             return ExportReport(
                 title: "Heatmap",
-                destination: .review,
+                destination: .overview,
                 generatedAt: generatedAt,
                 filterSummary: filterSummary,
                 sections: [
@@ -1195,39 +1191,6 @@ extension ExportCoordinator {
                 generatedAt: generatedAt,
                 filterSummary: filterSummary,
                 sections: [summarySection, trendSection]
-            )
-
-        case .review:
-            async let appsValue = dataService.fetchTopApps(filters: filters, limit: 200)
-            async let categoriesValue = dataService.fetchTopCategories(filters: filters, limit: 200)
-            async let trendValue2 = dataService.fetchTrend(filters: filters)
-
-            let apps = try await appsValue
-            let categories = try await categoriesValue
-            let trend2 = try await trendValue2
-
-            return ExportReport(
-                title: "Review Export",
-                destination: destination,
-                generatedAt: generatedAt,
-                filterSummary: filterSummary,
-                sections: [
-                    ExportSectionData(
-                        title: "Apps",
-                        headers: ["app_name", "total_seconds", "session_count"],
-                        rows: apps.map { [AppNameDisplay.resolvedName(for: $0.appName), formatSeconds($0.totalSeconds), String($0.sessionCount)] }
-                    ),
-                    ExportSectionData(
-                        title: "Categories",
-                        headers: ["category", "total_seconds"],
-                        rows: categories.map { [$0.category, formatSeconds($0.totalSeconds)] }
-                    ),
-                    ExportSectionData(
-                        title: "Trend",
-                        headers: ["date", "total_seconds"],
-                        rows: trend2.map { [isoDate($0.date), formatSeconds($0.totalSeconds)] }
-                    )
-                ]
             )
 
         case .details:

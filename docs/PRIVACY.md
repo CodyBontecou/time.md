@@ -15,7 +15,7 @@ time.md has no in-app analytics service, no advertising SDK, and no time.md acco
 
 ## How time.md Works on macOS
 
-- Reads Apple's local Screen Time database (`knowledgeC.db`) after you grant Full Disk Access.
+- Tracks foreground app usage directly (NSWorkspace observation) into a local database.
 - By default, reads local browser history databases for the Web History view.
 - In experimental browser-extension-only mode, receives Chromium, Firefox, and Safari navigation events over a loopback-only `127.0.0.1` endpoint and does not read browser History files.
 - Can persist browser visit rows in its own local `web-history.db` database so they remain visible after a browser clears history or so extension-fed analytics can be queried.

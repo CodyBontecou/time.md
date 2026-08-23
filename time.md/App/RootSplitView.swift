@@ -28,8 +28,7 @@ struct RootSplitView: View {
 
     private var visibleDestinations: [NavigationDestination] {
         NavigationDestination.allCases.filter {
-            $0 != .review
-                && ($0 != .input || inputTrackingEnabled)
+            ($0 != .input || inputTrackingEnabled)
                 && ($0 != .herdr || (herdrIntegrationEnabled && herdrTelemetryEnabled))
         }
     }
@@ -51,7 +50,7 @@ struct RootSplitView: View {
 
     private var showsUsageSourceFilter: Bool {
         switch activeDestination {
-        case .overview, .review, .details, .projects, .rules, .reports:
+        case .overview, .details, .projects, .rules, .reports:
             return true
         case .blocking, .webHistory, .input, .herdr, .export, .settings:
             return false
@@ -90,8 +89,6 @@ struct RootSplitView: View {
                         switch activeDestination {
                         case .overview:
                             tracedDestination(.overview) { TimingOverviewView(filters: filters) }
-                        case .review:
-                            tracedDestination(.review) { TimingReviewView(filters: filters) }
                         case .details:
                             tracedDestination(.details) { TimingDetailsView(filters: filters) }
                         case .projects:

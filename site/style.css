@@ -557,127 +557,11 @@ button, input, textarea, select { font: inherit; }
 
 .hero-cursor { display: none; }
 
-.launch-offer-banner {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 16px;
-  align-items: center;
-  max-width: 620px;
-  margin-bottom: 24px;
-  padding: 16px;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border));
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent-muted) 72%, transparent) 0, transparent 42%),
-    linear-gradient(135deg, color-mix(in srgb, var(--accent-muted) 56%, var(--surface)) 0%, var(--surface) 78%);
-  box-shadow: var(--shadow-popover);
-}
-
-.launch-offer-banner::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  z-index: -1;
-  background: linear-gradient(110deg, transparent 0%, color-mix(in srgb, var(--accent) 18%, transparent) 42%, transparent 72%);
-  transform: translateX(-68%);
-  animation: launch-shimmer 4.8s ease-in-out infinite;
-}
-
-.launch-pill {
-  display: inline-flex;
-  width: fit-content;
-  margin-bottom: 10px;
-  padding: 4px 8px;
-  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border));
-  border-radius: var(--radius-full);
-  background: var(--accent-muted);
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 14px;
-  letter-spacing: 0.02em;
-}
-
-.launch-offer-copy strong {
-  display: block;
-  font-size: clamp(24px, 3vw, 34px);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.05em;
-}
-
-.launch-offer-copy s,
 .stat-price s,
 .checkout-discount s {
   color: var(--text-tertiary);
   text-decoration-color: var(--danger);
   text-decoration-thickness: 2px;
-}
-
-.launch-offer-copy p {
-  margin-top: 8px;
-  color: var(--text-secondary);
-  font-size: 14px;
-  line-height: 20px;
-}
-
-.launch-countdown {
-  display: grid;
-  min-width: 178px;
-  gap: 4px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--background-100) 82%, transparent);
-  text-align: center;
-}
-
-.countdown-label,
-.countdown-date {
-  color: var(--text-tertiary);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 14px;
-}
-
-.countdown-clock {
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  font-size: clamp(26px, 3.4vw, 36px);
-  line-height: 1;
-  letter-spacing: -0.08em;
-}
-
-.launch-offer-expired .launch-offer-banner,
-.launch-offer-expired .launch-countdown {
-  border-color: var(--border);
-  background: var(--surface-alt);
-}
-
-.launch-offer-expired .launch-pill {
-  background: var(--gray-alpha-100);
-  color: var(--text-tertiary);
-}
-
-.launch-offer-expired .checkout-price-sale,
-.launch-offer-expired [data-license-price],
-.launch-offer-expired [data-launch-price-label] {
-  color: inherit;
-}
-
-.launch-offer-expired .checkout-discount,
-.launch-offer-expired .stat-price s,
-.launch-offer-expired .launch-offer-copy s {
-  display: none;
-}
-
-@keyframes launch-shimmer {
-  0%, 48% { transform: translateX(-72%); opacity: 0; }
-  58% { opacity: 1; }
-  100% { transform: translateX(72%); opacity: 0; }
 }
 
 .hero-actions {
@@ -922,7 +806,7 @@ button, input, textarea, select { font: inherit; }
 }
 
 .purchase-portal::before {
-  content: "$5 / 48H";
+  content: "$19.99";
   position: absolute;
   top: 16px;
   right: max(24px, calc((100vw - var(--content-max)) / 2));
@@ -1020,17 +904,6 @@ button, input, textarea, select { font: inherit; }
   font-style: normal;
   line-height: 16px;
 }
-
-.checkout-countdown {
-  margin-bottom: 20px;
-  border-color: var(--dark-border);
-  background: #ffffff0f;
-}
-
-.checkout-card .countdown-label,
-.checkout-card .countdown-date { color: var(--dark-text-secondary); }
-.checkout-card .countdown-clock { color: var(--dark-text); }
-.checkout-card .launch-countdown { text-align: left; }
 
 .checkout-copy,
 .license-list li,
@@ -1865,8 +1738,6 @@ button, input, textarea, select { font: inherit; }
   .obsidian-note-preview { grid-template-columns: 1fr; }
   .obsidian-note-sidebar { display: none; }
   .plugin-metrics-row { grid-template-columns: 1fr; }
-  .launch-offer-banner { grid-template-columns: 1fr; }
-  .launch-countdown { width: 100%; }
   .checkout-price-row { align-items: flex-start; }
   .hero-actions,
   .obsidian-viz-actions,

@@ -11,10 +11,10 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260911.1",
-    "@types/node": "^24.13.4",
+    "@types/node": "^24.19.4",
     "typescript": "^5.8.3",
-    "vitest": "^4.1.11",
-    "wrangler": "^4.153.0"
+    "vitest": "^4.1.12",
+    "wrangler": "^4.169.0"
   },
   "engines": {
     "node": ">=22.5.0"

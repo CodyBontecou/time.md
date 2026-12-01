@@ -29,9 +29,9 @@
     "db:migrate:remote": "wrangler d1 migrations apply isolated-tech-store --remote"
   },
   "dependencies": {
-    "puppeteer": "^25.13.0"
+    "puppeteer": "^25.19.0"
   },
   "devDependencies": {
-    "wrangler": "^4.153.0"
+    "wrangler": "^4.169.0"
   }
 }

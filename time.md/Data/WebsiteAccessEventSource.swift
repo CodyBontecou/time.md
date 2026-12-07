@@ -138,7 +138,7 @@ struct WebsiteAccessEventResolver: Sendable {
     }
 }
 
-protocol WebsiteDomainBlockReconciling: Sendable {
+nonisolated protocol WebsiteDomainBlockReconciling: Sendable {
     @discardableResult
     func reconcileActiveDomainBlocks(now: Date) async throws -> DomainBlockHelperApplyResult
 }

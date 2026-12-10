@@ -25777,6 +25777,12 @@
             "value": "ڈیٹا سیکشنز"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MỤC DỮ LIỆU"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -25941,6 +25947,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "تاریخ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NGÀY"
           }
         },
         "zh-Hans": {
@@ -26109,6 +26121,12 @@
             "value": "ہفتے کے دن"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NGÀY TRONG TUẦN"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -26273,6 +26291,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "منزل"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ĐÍCH ĐẾN"
           }
         },
         "zh-Hans": {
@@ -26441,6 +26465,12 @@
             "value": "تفصیلی تقسیم"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHI TIẾT ĐẦY ĐỦ"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -26605,6 +26635,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "تقسیم"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PHÂN BỐ"
           }
         },
         "zh-Hans": {
@@ -26773,6 +26809,12 @@
             "value": "ڈومین"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TÊN MIỀN"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -26937,6 +26979,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "دورانیہ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "THỜI LƯỢNG"
           }
         },
         "zh-Hans": {
@@ -27105,6 +27153,12 @@
             "value": "روزانہ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hằng ngày"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -27269,6 +27323,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "روزانہ اوسط"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TB mỗi ngày"
           }
         },
         "zh-Hans": {
@@ -27437,6 +27497,12 @@
             "value": "روزانہ خلاصہ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tóm tắt hằng ngày"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -27601,6 +27667,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "روزانہ ٹریکنگ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theo dõi hằng ngày"
           }
         },
         "zh-Hans": {
@@ -27769,6 +27841,12 @@
             "value": "وقت کے ساتھ روزانہ/ہفتہ وار استعمال"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mức dùng theo ngày/tuần theo thời gian"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -27933,6 +28011,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ڈیش بورڈ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bảng điều khiển"
           }
         },
         "zh-Hans": {
@@ -28101,6 +28185,12 @@
             "value": "ڈیٹا"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -28265,6 +28355,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ڈیٹا مقامی نارملائزڈ screentime.db سے لوڈ ہوتا ہے"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu được tải từ screentime.db cục bộ đã chuẩn hóa"
           }
         },
         "zh-Hans": {
@@ -28433,6 +28529,12 @@
             "value": "ڈیٹا آپ کے آلے پر رہتا ہے"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu luôn nằm trên thiết bị của bạn"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -28597,6 +28699,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "تاریخ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngày"
           }
         },
         "zh-Hans": {
@@ -28765,6 +28873,12 @@
             "value": "صرف تاریخ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ ngày"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -28929,6 +29043,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "تاریخ کی حد"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khoảng ngày"
           }
         },
         "zh-Hans": {
@@ -29097,6 +29217,12 @@
             "value": "دن"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngày"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -29261,6 +29387,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ٹریک کیے گئے دن"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngày được theo dõi"
           }
         },
         "zh-Hans": {
@@ -29429,6 +29561,12 @@
             "value": "ہفتے کے دن"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngày trong tuần"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -29593,6 +29731,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ڈیبگ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gỡ lỗi"
           }
         },
         "zh-Hans": {
@@ -29761,6 +29905,12 @@
             "value": "حذف کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -29925,6 +30075,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "مسترد"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã từ chối"
           }
         },
         "zh-Hans": {
@@ -30093,6 +30249,12 @@
             "value": "تفصیل (اختیاری)"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mô tả (không bắt buộc)"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -30257,6 +30419,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "تفصیلات"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chi tiết"
           }
         },
         "zh-Hans": {
@@ -30425,6 +30593,12 @@
             "value": "آلے کی شناخت"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID thiết bị"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -30589,6 +30763,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "آلے کی شناخت: %@..."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID thiết bị: %@..."
           }
         },
         "zh-Hans": {
@@ -30757,6 +30937,12 @@
             "value": "آلات"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết bị"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -30921,6 +31107,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "تقسیم"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phân bố"
           }
         },
         "zh-Hans": {
@@ -31089,6 +31281,12 @@
             "value": "ڈومینز"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên miền"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -31253,6 +31451,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "مکمل"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xong"
           }
         },
         "zh-Hans": {
@@ -31421,6 +31625,12 @@
             "value": "بصیرتیں دیکھنے کے لیے گھسیٹیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kéo để cuộn qua các thông tin chi tiết"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -31585,6 +31795,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "نقل بنائیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhân bản"
           }
         },
         "zh-Hans": {
@@ -31753,6 +31969,12 @@
             "value": "دورانیہ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thời lượng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -31917,6 +32139,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "دورانیہ (سیکنڈ)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thời lượng (giây)"
           }
         },
         "zh-Hans": {
@@ -32085,6 +32313,12 @@
             "value": "آخری تاریخ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NGÀY KẾT THÚC"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -32249,6 +32483,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "خرابی"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LỖI"
           }
         },
         "zh-Hans": {
@@ -32417,6 +32657,12 @@
             "value": "ایکسپورٹ موڈ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHẾ ĐỘ XUẤT"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -32581,6 +32827,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "صبح سویرے (5 AM – 9 AM)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sáng sớm (5 – 9 giờ sáng)"
           }
         },
         "zh-Hans": {
@@ -32749,6 +33001,12 @@
             "value": "ترمیم"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -32913,6 +33171,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "فلٹر پری سیٹ میں ترمیم کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa bộ lọc đặt sẵn"
           }
         },
         "zh-Hans": {
@@ -33081,6 +33345,12 @@
             "value": "انتخاب میں ترمیم کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa lựa chọn"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -33245,6 +33515,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "فعال کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật"
           }
         },
         "zh-Hans": {
@@ -33413,6 +33689,12 @@
             "value": "ٹریکنگ فعال کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật theo dõi"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -33577,6 +33859,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سیٹنگز ایپ میں فعال کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật trong ứng dụng Cài đặt"
           }
         },
         "zh-Hans": {
@@ -33745,6 +34033,12 @@
             "value": "اختتام"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết thúc"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -33909,6 +34203,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "آخری گھنٹہ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giờ kết thúc"
           }
         },
         "zh-Hans": {
@@ -34077,6 +34377,12 @@
             "value": "اختتامی وقت"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thời gian kết thúc"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -34241,6 +34547,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "پری سیٹ کا نام درج کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập tên bộ lọc đặt sẵn"
           }
         },
         "zh-Hans": {
@@ -34409,6 +34721,12 @@
             "value": "شام"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buổi tối"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -34573,6 +34891,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "شام (5 PM – 10 PM)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buổi tối (5 – 10 giờ tối)"
           }
         },
         "zh-Hans": {
@@ -34741,6 +35065,12 @@
             "value": "سب کچھ بشمول خام سیشنز، ہیٹ میپس، ویب ہسٹری اور اینالیٹکس"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mọi thứ, gồm phiên thô, bản đồ nhiệt, lịch sử web và phân tích"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -34905,6 +35235,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "خارج کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loại trừ"
           }
         },
         "zh-Hans": {
@@ -35073,6 +35409,12 @@
             "value": "سب پھیلائیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở rộng tất cả"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -35237,6 +35579,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کیلنڈر پھیلائیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở rộng lịch"
           }
         },
         "zh-Hans": {
@@ -35405,6 +35753,12 @@
             "value": "ایکسپورٹ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuất"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -35569,6 +35923,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ ایکسپورٹ کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuất %@"
           }
         },
         "zh-Hans": {
@@ -35737,6 +36097,12 @@
             "value": "ایکسپورٹ مکمل"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã xuất xong"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -35901,6 +36267,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ڈیٹا ایکسپورٹ کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuất dữ liệu"
           }
         },
         "zh-Hans": {
@@ -36069,6 +36441,12 @@
             "value": "ایکسپورٹ کی تاریخ کی حد"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khoảng ngày xuất"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -36233,6 +36611,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ایکسپورٹ ناکام"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuất thất bại"
           }
         },
         "zh-Hans": {
@@ -36401,6 +36785,12 @@
             "value": "منتخب کے علاوہ تمام ایپس ایکسپورٹ کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuất tất cả ứng dụng trừ các ứng dụng đã chọn"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -36565,6 +36955,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "CSV کے طور پر ایکسپورٹ کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuất dạng CSV"
           }
         },
         "zh-Hans": {
@@ -36733,6 +37129,12 @@
             "value": "JSON کے طور پر ایکسپورٹ کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuất dạng JSON"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -36897,6 +37299,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "صرف منتخب ایپس ایکسپورٹ کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ xuất các ứng dụng đã chọn"
           }
         },
         "zh-Hans": {
@@ -37065,6 +37473,12 @@
             "value": "ایکسپورٹ ہو رہا ہے..."
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang xuất..."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -37229,6 +37643,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "وسیع"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở rộng"
           }
         },
         "zh-Hans": {
@@ -37397,6 +37817,12 @@
             "value": "فلٹرز"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BỘ LỌC"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -37561,6 +37987,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "فارمیٹ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ĐỊNH DẠNG"
           }
         },
         "zh-Hans": {
@@ -37729,6 +38161,12 @@
             "value": "از"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TỪ"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -37893,6 +38331,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "مکمل ڈسک رسائی درکار ہے"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CẦN QUYỀN TRUY CẬP TOÀN BỘ Ổ ĐĨA"
           }
         },
         "zh-Hans": {
@@ -38061,6 +38505,12 @@
             "value": "فلٹر"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lọc"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -38225,6 +38675,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "فلٹر موڈ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chế độ lọc"
           }
         },
         "zh-Hans": {
@@ -38393,6 +38849,12 @@
             "value": "ہر سیشن کے دورانیے کے مطابق فلٹر کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lọc theo thời lượng mỗi phiên"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -38557,6 +39019,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ڈیٹا کو دن کے مخصوص اوقات تک فلٹر کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lọc dữ liệu theo khung giờ trong ngày"
           }
         },
         "zh-Hans": {
@@ -38725,6 +39193,12 @@
             "value": "فلٹر شدہ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã lọc"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -38889,6 +39363,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "فلٹرنگ: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang lọc: %@"
           }
         },
         "zh-Hans": {
@@ -39057,6 +39537,12 @@
             "value": "فلٹرز"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ lọc"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -39221,6 +39707,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "مقررہ تاریخیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngày cố định"
           }
         },
         "zh-Hans": {
@@ -39389,6 +39881,12 @@
             "value": "فلیٹ ارے"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mảng phẳng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -39553,6 +40051,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "فوکس بلاکس"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khoảng tập trung"
           }
         },
         "zh-Hans": {
@@ -39721,6 +40225,12 @@
             "value": "ڈیولپرز اور آٹومیشن کے لیے"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dành cho nhà phát triển và tự động hóa"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -39885,6 +40395,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "فارمیٹ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Định dạng"
           }
         },
         "zh-Hans": {
@@ -40053,6 +40569,12 @@
             "value": "از"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Từ"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -40217,6 +40739,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "عمومی"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chung"
           }
         },
         "zh-Hans": {
@@ -40385,6 +40913,12 @@
             "value": "اسکرین ٹائم حاصل کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lấy Thời gian sử dụng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -40549,6 +41083,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "شروع کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt đầu"
           }
         },
         "zh-Hans": {
@@ -40717,6 +41257,12 @@
             "value": "استعمال کے رجحانات کی اطلاع پائیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhận thông báo về thói quen sử dụng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -40883,6 +41429,12 @@
             "value": "اپنا اسکرین ٹائم دیکھنے کے لیے یاد دہانیاں پائیں۔"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhận lời nhắc xem thời gian dùng màn hình."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -41044,6 +41596,12 @@
           }
         },
         "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub (GFM)"
+          }
+        },
+        "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "GitHub (GFM)"
@@ -41215,6 +41773,12 @@
             "value": "اجازت دیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cấp quyền"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -41379,6 +41943,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "گروپ بندی بلحاظ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhóm theo"
           }
         },
         "zh-Hans": {
@@ -41547,6 +42117,12 @@
             "value": "گھنٹہ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIỜ"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -41711,6 +42287,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ہر گھنٹے"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "THEO GIỜ"
           }
         },
         "zh-Hans": {
@@ -41879,6 +42461,12 @@
             "value": "گھنٹہ وار تقسیم"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHI TIẾT THEO GIỜ"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -42043,6 +42631,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "گھنٹہ وار تقسیم — ٹاپ 5 ایپس"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHI TIẾT THEO GIỜ — 5 ỨNG DỤNG HÀNG ĐẦU"
           }
         },
         "zh-Hans": {
@@ -42211,6 +42805,12 @@
             "value": "گھنٹہ وار تقسیم"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PHÂN BỐ THEO GIỜ"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -42375,6 +42975,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "گھنٹہ وار استعمال"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MỨC DÙNG THEO GIỜ"
           }
         },
         "zh-Hans": {
@@ -42543,6 +43149,12 @@
             "value": "HTML ٹیبلز"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bảng HTML"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -42707,6 +43319,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ہیٹ میپ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản đồ nhiệt"
           }
         },
         "zh-Hans": {
@@ -42875,6 +43493,12 @@
             "value": "پوشیدہ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã ẩn"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -43039,6 +43663,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "گھنٹہ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giờ"
           }
         },
         "zh-Hans": {
@@ -43207,6 +43837,12 @@
             "value": "گھنٹہ وار استعمال: کل %@"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mức dùng theo giờ: tổng %@"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -43371,6 +44007,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "گھنٹے"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giờ"
           }
         },
         "zh-Hans": {
@@ -43539,6 +44181,12 @@
             "value": "آپ ہر گھنٹے میں کتنی بار ایپس تبدیل کرتے ہیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tần suất bạn chuyển đổi giữa các ứng dụng mỗi giờ"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -43703,6 +44351,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "انسان کے پڑھنے کے قابل کنفیگ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cấu hình dễ đọc"
           }
         },
         "zh-Hans": {
@@ -43871,6 +44525,12 @@
             "value": "بصیرتیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "THÔNG TIN CHI TIẾT"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -44035,6 +44695,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ISO 8601 تاریخ+گھنٹہ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ISO 8601 Ngày+Giờ"
           }
         },
         "zh-Hans": {
@@ -44203,6 +44869,12 @@
             "value": "ISO 8601 مکمل"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ISO 8601 đầy đủ"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -44367,6 +45039,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "غیر فعال"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không hoạt động"
           }
         },
         "zh-Hans": {
@@ -44535,6 +45213,12 @@
             "value": "صرف شامل کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ bao gồm"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -44699,6 +45383,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "انفرادی سیشن ریکارڈز"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản ghi từng phiên"
           }
         },
         "zh-Hans": {
@@ -44867,6 +45557,12 @@
             "value": "بصیرت %lld: کوئی دلچسپ ڈیٹا پوائنٹ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thông tin %lld: Một số dữ liệu thú vị"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -45033,6 +45729,12 @@
             "value": "بصیرتیں مسلسل اسکرول ہوتی ہیں، ہوور پر رک جاتی ہیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thông tin cuộn liên tục, tạm dừng khi rê chuột"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -45194,6 +45896,12 @@
           }
         },
         "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON"
+          }
+        },
+        "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "JSON"
@@ -45365,6 +46073,12 @@
             "value": "ابھی پر جائیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đến hiện tại"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -45529,6 +46243,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "آج پر جائیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đến hôm nay"
           }
         },
         "zh-Hans": {
@@ -45697,6 +46417,12 @@
             "value": "آج پر جائیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đến hôm nay"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -45861,6 +46587,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "نالج بیس"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cơ sở kiến thức"
           }
         },
         "zh-Hans": {
@@ -46029,6 +46761,12 @@
             "value": "آخری بار دیکھا گیا"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LẦN CUỐI THẤY"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -46193,6 +46931,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کم"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ÍT HƠN"
           }
         },
         "zh-Hans": {
@@ -46361,6 +47105,12 @@
             "value": "سب سے طویل سیشن"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PHIÊN DÀI NHẤT"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -46525,6 +47275,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "پچھلے 30 دن"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 ngày qua"
           }
         },
         "zh-Hans": {
@@ -46693,6 +47449,12 @@
             "value": "پچھلے 7 دن"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 ngày qua"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -46857,6 +47619,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "پچھلا مہینہ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tháng trước"
           }
         },
         "zh-Hans": {
@@ -47025,6 +47793,12 @@
             "value": "پچھلا ہفتہ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuần trước"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -47189,6 +47963,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "آخری اپ ڈیٹ %@ پہلے"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cập nhật lần cuối %@ trước"
           }
         },
         "zh-Hans": {
@@ -47357,6 +48137,12 @@
             "value": "رات گئے"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khuya"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -47521,6 +48307,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "رات گئے (10 PM – 5 AM)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khuya (10 giờ tối – 5 giờ sáng)"
           }
         },
         "zh-Hans": {
@@ -47689,6 +48481,12 @@
             "value": "سب سے کم استعمال شدہ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng ít nhất"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -47853,6 +48651,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کم"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ít hơn"
           }
         },
         "zh-Hans": {
@@ -48021,6 +48825,12 @@
             "value": "اسکرین ٹائم لوڈ ہو رہا ہے..."
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tải Thời gian sử dụng..."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -48185,6 +48995,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "صفحات لوڈ ہو رہے ہیں..."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tải trang..."
           }
         },
         "zh-Hans": {
@@ -48353,6 +49169,12 @@
             "value": "ویب ہسٹری لوڈ ہو رہی ہے..."
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tải lịch sử web..."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -48517,6 +49339,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سب سے طویل سیشن: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên dài nhất: %@"
           }
         },
         "zh-Hans": {
@@ -48685,6 +49513,12 @@
             "value": "ایپس کو مقامی طور پر زمروں سے منسلک کریں۔ بغیر زمرے کے لیے خالی چھوڑیں۔"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GÁN ỨNG DỤNG VÀO DANH MỤC CỤC BỘ. ĐỂ TRỐNG NẾU CHƯA PHÂN LOẠI."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -48849,6 +49683,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "مہینے کا جائزہ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TỔNG QUAN THÁNG"
           }
         },
         "zh-Hans": {
@@ -49017,6 +49857,12 @@
             "value": "مزید"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NHIỀU HƠN"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -49181,6 +50027,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "دستی اسکرول"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuộn thủ công"
           }
         },
         "zh-Hans": {
@@ -49349,6 +50201,12 @@
             "value": "منسلک"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã gán"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -49515,6 +50373,12 @@
             "value": "میپنگز ایپس اور زمرے کے منظر سے ایڈٹ کی جاتی ہیں۔ حقیقت کا واحد ماخذ — کوئی متضاد حالت نہیں۔"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc gán được chỉnh sửa từ màn hình Ứng dụng & Danh mục. Một nguồn duy nhất — không xung đột trạng thái."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -49676,6 +50540,12 @@
           }
         },
         "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markdown"
+          }
+        },
+        "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Markdown"
@@ -49847,6 +50717,12 @@
             "value": "زیادہ سے زیادہ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tối đa"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -50011,6 +50887,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "شاید بعد میں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để sau"
           }
         },
         "zh-Hans": {
@@ -50179,6 +51061,12 @@
             "value": "مینو بار آئٹم پوشیدہ ہے"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục thanh menu đang bị ẩn"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -50343,6 +51231,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "مینو بار آئٹم آج کا اسکرین ٹائم دکھاتا ہے"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục thanh menu hiển thị thời gian dùng màn hình hôm nay"
           }
         },
         "zh-Hans": {
@@ -50511,6 +51405,12 @@
             "value": "میٹرک"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ số"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -50675,6 +51575,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کم از کم"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tối thiểu"
           }
         },
         "zh-Hans": {
@@ -50843,6 +51749,12 @@
             "value": "منٹ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phút"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -51007,6 +51919,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "مہینہ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tháng"
           }
         },
         "zh-Hans": {
@@ -51175,6 +52093,12 @@
             "value": "ماہانہ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hằng tháng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -51339,6 +52263,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ماہانہ رجحان"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xu hướng theo tháng"
           }
         },
         "zh-Hans": {
@@ -51507,6 +52437,12 @@
             "value": "مزید"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -51671,6 +52607,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "صبح"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buổi sáng"
           }
         },
         "zh-Hans": {
@@ -51839,6 +52781,12 @@
             "value": "سب سے زیادہ بار"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thường xuyên nhất"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -52003,6 +52951,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سب سے زیادہ استعمال شدہ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng nhiều nhất"
           }
         },
         "zh-Hans": {
@@ -52171,6 +53125,12 @@
             "value": "ایپ سے ایپ کی سب سے عام تبدیلیاں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các lần chuyển giữa ứng dụng phổ biến nhất"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -52335,6 +53295,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "اس مدت میں ایپ کی سب سے زیادہ بار تبدیلیاں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các lần chuyển ứng dụng thường xuyên nhất trong khoảng thời gian này"
           }
         },
         "zh-Hans": {
@@ -52503,6 +53469,12 @@
             "value": "سب سے زیادہ دیکھے گئے ڈومینز"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên miền truy cập nhiều nhất"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -52667,6 +53639,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "دستیاب نہیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có"
           }
         },
         "zh-Hans": {
@@ -52835,6 +53813,12 @@
             "value": "نام"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TÊN"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -52999,6 +53983,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کوئی سرگرمی ریکارڈ نہیں ہوئی۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHƯA GHI NHẬN HOẠT ĐỘNG."
           }
         },
         "zh-Hans": {
@@ -53167,6 +54157,12 @@
             "value": "ایپ کا کوئی ڈیٹا نہیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KHÔNG CÓ DỮ LIỆU ỨNG DỤNG"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -53331,6 +54327,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "اس مدت کے لیے ایپ کا کوئی ڈیٹا نہیں۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KHÔNG CÓ DỮ LIỆU ỨNG DỤNG TRONG KHOẢNG NÀY."
           }
         },
         "zh-Hans": {
@@ -53499,6 +54501,12 @@
             "value": "ایپ کا کوئی ڈیٹا نہیں۔"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KHÔNG CÓ DỮ LIỆU ỨNG DỤNG."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -53663,6 +54671,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "اس حد میں ایپ کا کوئی استعمال نہیں۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KHÔNG CÓ MỨC DÙNG ỨNG DỤNG TRONG PHẠM VI NÀY."
           }
         },
         "zh-Hans": {
@@ -53831,6 +54845,12 @@
             "value": "کوئی ایپ دستیاب نہیں۔"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KHÔNG CÓ ỨNG DỤNG NÀO."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -53995,6 +55015,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "اس مدت کے لیے براؤزنگ ہسٹری نہیں۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KHÔNG CÓ LỊCH SỬ DUYỆT WEB TRONG KHOẢNG NÀY."
           }
         },
         "zh-Hans": {
@@ -54163,6 +55189,12 @@
             "value": "کوئی زمرہ دستیاب نہیں۔"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KHÔNG CÓ DANH MỤC NÀO."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -54327,6 +55359,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "اس مدت کے لیے کوئی ڈیٹا نہیں۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KHÔNG CÓ DỮ LIỆU TRONG KHOẢNG NÀY."
           }
         },
         "zh-Hans": {
@@ -54495,6 +55533,12 @@
             "value": "ابھی تک کوئی ڈیٹا نہیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHƯA CÓ DỮ LIỆU"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -54659,6 +55703,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "اس مدت کے لیے ڈومین کا کوئی ڈیٹا نہیں۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KHÔNG CÓ DỮ LIỆU TÊN MIỀN TRONG KHOẢNG NÀY."
           }
         },
         "zh-Hans": {
@@ -54827,6 +55877,12 @@
             "value": "کوئی اسکرین ٹائم نہیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KHÔNG CÓ THỜI GIAN DÙNG MÀN HÌNH"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -54991,6 +56047,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کوئی اسکرین ٹائم ریکارڈ نہیں ہوا۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHƯA GHI NHẬN THỜI GIAN DÙNG MÀN HÌNH."
           }
         },
         "zh-Hans": {
@@ -55159,6 +56221,12 @@
             "value": "نام (اختیاری)"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên (không bắt buộc)"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -55323,6 +56391,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "میٹا ڈیٹا کے ساتھ تہہ دار"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lồng nhau kèm siêu dữ liệu"
           }
         },
         "zh-Hans": {
@@ -55491,6 +56565,12 @@
             "value": "کبھی نہیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không bao giờ"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -55655,6 +56735,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "نیا فلٹر پری سیٹ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ lọc mẫu mới"
           }
         },
         "zh-Hans": {
@@ -55823,6 +56909,12 @@
             "value": "نیا پری سیٹ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mẫu mới"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -55987,6 +57079,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "اگلا %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tiếp theo"
           }
         },
         "zh-Hans": {
@@ -56155,6 +57253,12 @@
             "value": "اگلی مدت"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khoảng tiếp theo"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -56319,6 +57423,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "رات"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ban đêm"
           }
         },
         "zh-Hans": {
@@ -56487,6 +57597,12 @@
             "value": "ایپ کا کوئی ڈیٹا نہیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có dữ liệu ứng dụng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -56651,6 +57767,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ویب ہسٹری نہیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có lịch sử web"
           }
         },
         "zh-Hans": {
@@ -56819,6 +57941,12 @@
             "value": "سرگرمی کا کوئی ڈیٹا نہیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có dữ liệu hoạt động"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -56983,6 +58111,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "اس مدت کے لیے کوئی سرگرمی ریکارڈ نہیں ہوئی۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa ghi nhận hoạt động trong khoảng này."
           }
         },
         "zh-Hans": {
@@ -57151,6 +58285,12 @@
             "value": "اس مدت کے لیے ایپ کا کوئی ڈیٹا نہیں۔"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có dữ liệu ứng dụng trong khoảng này."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -57315,6 +58455,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کوئی ایپ آپ کے فلٹرز سے مطابقت نہیں رکھتی۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có ứng dụng nào khớp với bộ lọc."
           }
         },
         "zh-Hans": {
@@ -57483,6 +58629,12 @@
             "value": "ابھی تک کوئی زمرہ متعین نہیں۔\nترمیم کے بٹن سے ایپس کو زمروں میں شامل کریں۔"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có danh mục nào.\nDùng nút chỉnh sửa để gán ứng dụng vào danh mục."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -57647,6 +58799,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کوئی ڈیٹا نہیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có dữ liệu"
           }
         },
         "zh-Hans": {
@@ -57815,6 +58973,12 @@
             "value": "کوئی ڈیٹا دستیاب نہیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có dữ liệu"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -57979,6 +59143,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "منتخب خانوں کے لیے کوئی ڈیٹا نہیں۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có dữ liệu cho các ô đã chọn."
           }
         },
         "zh-Hans": {
@@ -58147,6 +59317,12 @@
             "value": "اس مدت کے لیے کوئی ڈیٹا نہیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có dữ liệu trong khoảng này"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -58311,6 +59487,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "صفحے کی کوئی تفصیل دستیاب نہیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có chi tiết trang"
           }
         },
         "zh-Hans": {
@@ -58479,6 +59661,12 @@
             "value": "کوئی اسکرین ٹائم نہیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có thời gian dùng màn hình"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -58643,6 +59831,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ابھی تک کوئی اسکرین ٹائم ریکارڈ نہیں ہوا"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa ghi nhận thời gian dùng màn hình"
           }
         },
         "zh-Hans": {
@@ -58811,6 +60005,12 @@
             "value": "کوئی سیشن نہیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có phiên"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -58975,6 +60175,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "اس مدت کے لیے کوئی سیشن ریکارڈ نہیں ہوا۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa ghi nhận phiên nào trong khoảng này."
           }
         },
         "zh-Hans": {
@@ -59143,6 +60349,12 @@
             "value": "کوئی وقت کا فلٹر نہیں – تمام گھنٹے شامل"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có bộ lọc giờ – bao gồm mọi giờ"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -59307,6 +60519,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کوئی وقت کی حد مقرر نہیں — تمام گھنٹے دکھائے جا رہے ہیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa đặt khoảng giờ — hiển thị mọi giờ"
           }
         },
         "zh-Hans": {
@@ -59475,6 +60693,12 @@
             "value": "کوئی ٹرانزیشن ریکارڈ نہیں ہوئی"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa ghi nhận lần chuyển nào"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -59639,6 +60863,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "رجحان کا کوئی ڈیٹا دستیاب نہیں۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có dữ liệu xu hướng."
           }
         },
         "zh-Hans": {
@@ -59807,6 +61037,12 @@
             "value": "درخواست نہیں کی گئی"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa yêu cầu"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -59971,6 +61207,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "دستیاب نہیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không khả dụng"
           }
         },
         "zh-Hans": {
@@ -60139,6 +61381,12 @@
             "value": "ہفتے کے دنوں کی اوسط کے لیے کافی ڈیٹا نہیں۔"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đủ dữ liệu để tính trung bình theo thứ."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -60303,6 +61551,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "انسٹال نہیں ہے"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa cài đặt"
           }
         },
         "zh-Hans": {
@@ -60471,6 +61725,12 @@
             "value": "نوٹس اور دستاویزات"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi chú & tài liệu"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -60635,6 +61895,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "اطلاعات"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thông báo"
           }
         },
         "zh-Hans": {
@@ -60803,6 +62069,12 @@
             "value": "اطلاعات غیر فعال ہیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thông báo đã tắt"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -60967,6 +62239,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سیشنز کی تعداد، دورانیے کے لحاظ سے گروپ شدہ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số phiên được nhóm theo thời lượng của mỗi phiên"
           }
         },
         "zh-Hans": {
@@ -61135,6 +62413,12 @@
             "value": "ٹھیک ہے"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -61296,6 +62580,12 @@
           }
         },
         "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obsidian"
+          }
+        },
+        "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Obsidian"
@@ -61467,6 +62757,12 @@
             "value": "صرف مجموعی استعمال کے اوقات"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ thời gian sử dụng tổng hợp"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -61631,6 +62927,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سیٹنگز کھولیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Cài đặt"
           }
         },
         "zh-Hans": {
@@ -61799,6 +63101,12 @@
             "value": "time.md کھولیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở time.md"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -61963,6 +63271,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "دیگر"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khác"
           }
         },
         "zh-Hans": {
@@ -62131,6 +63445,12 @@
             "value": "جائزہ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tổng quan"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -62295,6 +63615,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "صفحہ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TRANG"
           }
         },
         "zh-Hans": {
@@ -62463,6 +63789,12 @@
             "value": "عروج"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CAO ĐIỂM"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -62627,6 +63959,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "عروج کا دن"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NGÀY CAO ĐIỂM"
           }
         },
         "zh-Hans": {
@@ -62795,6 +64133,12 @@
             "value": "عروج کا گھنٹہ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIỜ CAO ĐIỂM"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -62959,6 +64303,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "پروجیکٹس"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DỰ ÁN"
           }
         },
         "zh-Hans": {
@@ -63127,6 +64477,12 @@
             "value": "عروج کی اوسط"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TB cao điểm"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -63293,6 +64649,12 @@
             "value": "عروج کا گھنٹہ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giờ cao điểm"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -63457,6 +64819,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "عروج پر تبدیلیاں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuyển nhiều nhất"
           }
         },
         "zh-Hans": {
@@ -63631,6 +64999,12 @@
             "value": "عروج کا گھنٹہ: %1$@، %2$@"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giờ cao điểm: %1$@, %2$@"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -63795,6 +65169,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "مدت"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khoảng thời gian"
           }
         },
         "zh-Hans": {
@@ -63963,6 +65343,12 @@
             "value": "مدت کا موازنہ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So sánh các khoảng thời gian"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -64127,6 +65513,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "اجازت مل گئی!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã cấp quyền!"
           }
         },
         "zh-Hans": {
@@ -64295,6 +65687,12 @@
             "value": "پائی"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tròn"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -64459,6 +65857,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "پائپ (|)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gạch đứng (|)"
           }
         },
         "zh-Hans": {
@@ -64627,6 +66031,12 @@
             "value": "پچھلا %@"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ trước"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -64791,6 +66201,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "پچھلی مدت"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khoảng trước"
           }
         },
         "zh-Hans": {
@@ -64959,6 +66375,12 @@
             "value": "پرائیویسی سب سے پہلے"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quyền riêng tư là trên hết"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -65123,6 +66545,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "پرائیویسی پالیسی"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chính sách quyền riêng tư"
           }
         },
         "zh-Hans": {
@@ -65291,6 +66719,12 @@
             "value": "پروسیس ہو رہا ہے..."
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang xử lý..."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -65455,6 +66889,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "پروجیکٹس"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dự án"
           }
         },
         "zh-Hans": {
@@ -65623,6 +67063,12 @@
             "value": "فوری انتخاب"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHỌN NHANH"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -65787,6 +67233,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "فوری انتخاب"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn nhanh"
           }
         },
         "zh-Hans": {
@@ -65955,6 +67407,12 @@
             "value": "بند کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thoát"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -66119,6 +67577,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "رپورٹ کا ڈیٹا"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DỮ LIỆU BÁO CÁO"
           }
         },
         "zh-Hans": {
@@ -66287,6 +67751,12 @@
             "value": "حد"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phạm vi"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -66451,6 +67921,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "خام سیشنز"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên thô"
           }
         },
         "zh-Hans": {
@@ -66619,6 +68095,12 @@
             "value": "ریفریش کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Làm mới"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -66783,6 +68265,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ڈیٹا ریفریش کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Làm mới dữ liệu"
           }
         },
         "zh-Hans": {
@@ -66951,6 +68439,12 @@
             "value": "اضافی"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tương đối"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -67115,6 +68609,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "یاد دہانی کا وقت"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giờ nhắc"
           }
         },
         "zh-Hans": {
@@ -67283,6 +68783,12 @@
             "value": "%@ پر یاد دہانی"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhắc lúc %@"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -67447,6 +68953,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ہٹائیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa"
           }
         },
         "zh-Hans": {
@@ -67615,6 +69127,12 @@
             "value": "رپورٹس"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Báo cáo"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -67779,6 +69297,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "اجازت طلب کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yêu cầu quyền"
           }
         },
         "zh-Hans": {
@@ -67947,6 +69471,12 @@
             "value": "اجازت طلب کی جا رہی ہے..."
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang yêu cầu quyền..."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -68111,6 +69641,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ری سیٹ کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đặt lại"
           }
         },
         "zh-Hans": {
@@ -68279,6 +69815,12 @@
             "value": "آن بورڈنگ ری سیٹ کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đặt lại phần giới thiệu"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -68443,6 +69985,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ڈیفالٹ پر ری سیٹ کریں (~/Downloads/time.md Exports)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đặt lại về mặc định (~/Downloads/time.md Exports)"
           }
         },
         "zh-Hans": {
@@ -68611,6 +70159,12 @@
             "value": "جائزہ لیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem lại"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -68775,6 +70329,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "بھرپور تجزیات"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phân tích chuyên sâu"
           }
         },
         "zh-Hans": {
@@ -68943,6 +70503,12 @@
             "value": "اصول"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quy tắc"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -69107,6 +70673,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "محفوظ کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LƯU"
           }
         },
         "zh-Hans": {
@@ -69275,6 +70847,12 @@
             "value": "تفصیلات کے لیے دن منتخب کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHỌN MỘT NGÀY ĐỂ XEM CHI TIẾT"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -69439,6 +71017,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "تمام ویوز کو کراس فلٹر کرنے کے لیے نیچے ایپس منتخب کریں۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHỌN ỨNG DỤNG BÊN DƯỚI ĐỂ LỌC CHÉO TẤT CẢ CHẾ ĐỘ XEM."
           }
         },
         "zh-Hans": {
@@ -69607,6 +71191,12 @@
             "value": "تمام ویوز کو کراس فلٹر کرنے کے لیے نیچے زمرے منتخب کریں۔"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHỌN DANH MỤC BÊN DƯỚI ĐỂ LỌC CHÉO TẤT CẢ CHẾ ĐỘ XEM."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -69771,6 +71361,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "منتخب"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ĐÃ CHỌN"
           }
         },
         "zh-Hans": {
@@ -69939,6 +71535,12 @@
             "value": "منتخب خانے"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CÁC Ô ĐÃ CHỌN"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -70103,6 +71705,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سیشن"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PHIÊN"
           }
         },
         "zh-Hans": {
@@ -70271,6 +71879,12 @@
             "value": "سیشن کا دورانیہ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "THỜI LƯỢNG PHIÊN"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -70435,6 +72049,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سیشن دورانیے کی تقسیم"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PHÂN BỐ THỜI LƯỢNG PHIÊN"
           }
         },
         "zh-Hans": {
@@ -70603,6 +72223,12 @@
             "value": "سیشنز"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PHIÊN"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -70767,6 +72393,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "شیئر کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHIA SẺ"
           }
         },
         "zh-Hans": {
@@ -70935,6 +72567,12 @@
             "value": "مختصر نام"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TÊN NGẮN"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -71099,6 +72737,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "تازہ ترین 500 وزٹس دکھائے جا رہے ہیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HIỂN THỊ 500 LƯỢT TRUY CẬP GẦN NHẤT"
           }
         },
         "zh-Hans": {
@@ -71267,6 +72911,12 @@
             "value": "ماخذ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NGUỒN"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -71431,6 +73081,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "آغاز کی تاریخ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NGÀY BẮT ĐẦU"
           }
         },
         "zh-Hans": {
@@ -71599,6 +73255,12 @@
             "value": "اعدادوشمار"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "THỐNG KÊ"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -71763,6 +73425,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "تجاویز"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GỢI Ý"
           }
         },
         "zh-Hans": {
@@ -71931,6 +73599,12 @@
             "value": "خلاصہ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TÓM TẮT"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -72095,6 +73769,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ کے برابر"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giống %@"
           }
         },
         "zh-Hans": {
@@ -72263,6 +73943,12 @@
             "value": "محفوظ کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lưu"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -72427,6 +74113,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "اسکرین ٹائم"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thời gian dùng màn hình"
           }
         },
         "zh-Hans": {
@@ -72595,6 +74287,12 @@
             "value": "اسکرین ٹائم تجزیات"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phân tích thời gian dùng màn hình"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -72759,6 +74457,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "URLs، عنوانات، ڈومینز تلاش کریں…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm URL, tiêu đề, tên miền…"
           }
         },
         "zh-Hans": {
@@ -72927,6 +74631,12 @@
             "value": "ایپس تلاش کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm ứng dụng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -73091,6 +74801,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ایپس یا زمرے تلاش کریں..."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm ứng dụng hoặc danh mục..."
           }
         },
         "zh-Hans": {
@@ -73259,6 +74975,12 @@
             "value": "ایپس تلاش کریں..."
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm ứng dụng..."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -73423,6 +75145,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سیکنڈ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giây"
           }
         },
         "zh-Hans": {
@@ -73591,6 +75319,12 @@
             "value": "سب دیکھیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem tất cả"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -73755,6 +75489,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سب منتخب کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn tất cả"
           }
         },
         "zh-Hans": {
@@ -73923,6 +75663,12 @@
             "value": "ایپس منتخب کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn ứng dụng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -74087,6 +75833,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "زمرے منتخب کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn danh mục"
           }
         },
         "zh-Hans": {
@@ -74255,6 +76007,12 @@
             "value": "فلٹر کرنے کے لیے ایپس منتخب کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn ứng dụng để lọc"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -74419,6 +76177,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "منتخب"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chọn"
           }
         },
         "zh-Hans": {
@@ -74587,6 +76351,12 @@
             "value": "سیمی کولن (;)"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dấu chấm phẩy (;)"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -74751,6 +76521,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سیشنز کی تعداد"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số phiên"
           }
         },
         "zh-Hans": {
@@ -74919,6 +76695,12 @@
             "value": "سیشن کی تقسیم"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phân bố phiên"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -75083,6 +76865,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سیشن کا دورانیہ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thời lượng phiên"
           }
         },
         "zh-Hans": {
@@ -75251,6 +77039,12 @@
             "value": "سیشن کے دورانیے کی تقسیم"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phân bố độ dài phiên"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -75415,6 +77209,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سیشنز"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên"
           }
         },
         "zh-Hans": {
@@ -75583,6 +77383,12 @@
             "value": "Setext (انڈر لائن)"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setext (gạch dưới)"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -75747,6 +77553,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سیٹنگز"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt"
           }
         },
         "zh-Hans": {
@@ -75915,6 +77727,12 @@
             "value": "اسکرین ٹائم سیٹ اپ کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết lập Thời gian sử dụng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -76079,6 +77897,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "آج کا خلاصہ شیئر کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chia sẻ tóm tắt hôm nay"
           }
         },
         "zh-Hans": {
@@ -76247,6 +78071,12 @@
             "value": "ہفتہ وار خلاصہ شیئر کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chia sẻ tóm tắt tuần"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -76411,6 +78241,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "آج کا متنی خلاصہ شیئر کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chia sẻ bản tóm tắt hôm nay dạng văn bản"
           }
         },
         "zh-Hans": {
@@ -76579,6 +78415,12 @@
             "value": "اپنے ہفتے کا اسکرین ٹائم شیئر کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chia sẻ thời gian dùng màn hình trong tuần"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -76743,6 +78585,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "مختصر نام بنڈل شناخت کنندہ کا آخری جزو نکالتا ہے (com.apple.Safari → Safari)۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên ngắn lấy thành phần cuối của bundle identifier (com.apple.Safari → Safari)."
           }
         },
         "zh-Hans": {
@@ -76911,6 +78759,12 @@
             "value": "دکھائیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -77075,6 +78929,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "مینو بار آئٹم دکھائیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện mục trên thanh menu"
           }
         },
         "zh-Hans": {
@@ -77243,6 +79103,12 @@
             "value": "آج کے اسکرین ٹائم تک فوری رسائی کے لیے مینو بار آئیکن دکھائیں۔"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện biểu tượng trên thanh menu để xem nhanh thời gian dùng màn hình hôm nay."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -77407,6 +79273,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "منتخب ڈیوائسز پر %@ کا آپ کا کل اسکرین ٹائم دکھاتا ہے"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị tổng thời gian dùng màn hình của bạn cho %@ trên các thiết bị đã chọn"
           }
         },
         "zh-Hans": {
@@ -77575,6 +79447,12 @@
             "value": "سادہ متن"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Văn bản đơn giản"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -77739,6 +79617,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "چھوڑیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ qua"
           }
         },
         "zh-Hans": {
@@ -77907,6 +79791,12 @@
             "value": "فی الحال چھوڑیں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ qua lúc này"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -78071,6 +79961,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سمارٹ بصیرتیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thông tin chi tiết thông minh"
           }
         },
         "zh-Hans": {
@@ -78239,6 +80135,12 @@
             "value": "اسپریڈشیٹ سے ہم آہنگ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tương thích bảng tính"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -78403,6 +80305,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "اسپریڈشیٹ سے ہم آہنگ فارمیٹ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Định dạng tương thích bảng tính"
           }
         },
         "zh-Hans": {
@@ -78571,6 +80479,12 @@
             "value": "شروع"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt đầu"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -78735,6 +80649,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "شروعاتی گھنٹہ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giờ bắt đầu"
           }
         },
         "zh-Hans": {
@@ -78903,6 +80823,12 @@
             "value": "شروع کا وقت"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thời gian bắt đầu"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -79067,6 +80993,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "قدم بہ قدم رہنمائی"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hướng dẫn từng bước"
           }
         },
         "zh-Hans": {
@@ -79235,6 +81167,12 @@
             "value": "منظم ڈیٹا"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu có cấu trúc"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -79399,6 +81337,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "خلاصہ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tóm tắt"
           }
         },
         "zh-Hans": {
@@ -79567,6 +81511,12 @@
             "value": "خلاصہ، سرفہرست ایپس، زمرے اور رجحانات"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tóm tắt, ứng dụng hàng đầu, danh mục và xu hướng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -79731,6 +81681,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "معاون براؤزرز: Safari, Chrome, Firefox, Arc, Brave, Edge"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình duyệt được hỗ trợ: Safari, Chrome, Firefox, Arc, Brave, Edge"
           }
         },
         "zh-Hans": {
@@ -79899,6 +81855,12 @@
             "value": "سوئچز"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lượt chuyển"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -80063,6 +82025,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "اس ہفتے"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TUẦN NÀY"
           }
         },
         "zh-Hans": {
@@ -80231,6 +82199,12 @@
             "value": "وقت"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "THỜI GIAN"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -80395,6 +82369,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "وقت کی تقسیم"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PHÂN BỔ THỜI GIAN"
           }
         },
         "zh-Hans": {
@@ -80563,6 +82543,12 @@
             "value": "دن کا وقت"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIỜ TRONG NGÀY"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -80727,6 +82713,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "وقت کا رجحان"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "XU HƯỚNG THỜI GIAN"
           }
         },
         "zh-Hans": {
@@ -80895,6 +82887,12 @@
             "value": "ٹائم لائن"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DÒNG THỜI GIAN"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -81059,6 +83057,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "عنوان / URL"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TIÊU ĐỀ / URL"
           }
         },
         "zh-Hans": {
@@ -81227,6 +83231,12 @@
             "value": "تک"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ĐẾN"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -81393,6 +83403,12 @@
             "value": "آج"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HÔM NAY"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -81554,6 +83570,12 @@
           }
         },
         "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TOML (+++)"
+          }
+        },
+        "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "TOML (+++)"
@@ -81725,6 +83747,12 @@
             "value": "سرفہرست ایپ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ỨNG DỤNG HÀNG ĐẦU"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -81889,6 +83917,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سرفہرست ایپس"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ỨNG DỤNG HÀNG ĐẦU"
           }
         },
         "zh-Hans": {
@@ -82057,6 +84091,12 @@
             "value": "انتخاب میں سرفہرست ایپس"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ỨNG DỤNG HÀNG ĐẦU TRONG LỰA CHỌN"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -82221,6 +84261,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سرفہرست ڈومینز"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TÊN MIỀN HÀNG ĐẦU"
           }
         },
         "zh-Hans": {
@@ -82389,6 +84435,12 @@
             "value": "سرفہرست ٹرانزیشنز"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHUYỂN ĐỔI HÀNG ĐẦU"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -82553,6 +84605,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کل"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TỔNG"
           }
         },
         "zh-Hans": {
@@ -82721,6 +84779,12 @@
             "value": "کل اسکرین ٹائم"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TỔNG THỜI GIAN DÙNG MÀN HÌNH"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -82885,6 +84949,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کل وقت"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TỔNG THỜI GIAN"
           }
         },
         "zh-Hans": {
@@ -83053,6 +85123,12 @@
             "value": "کل: %@"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TỔNG: %@"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -83217,6 +85293,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "عام دن — گھنٹہ وار استعمال"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NGÀY ĐIỂN HÌNH — MỨC DÙNG THEO GIỜ"
           }
         },
         "zh-Hans": {
@@ -83385,6 +85467,12 @@
             "value": "ٹیب"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -83549,6 +85637,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "اجازت دینے کے لیے ٹیپ کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm để cho phép"
           }
         },
         "zh-Hans": {
@@ -83717,6 +85811,12 @@
             "value": "اس مہینے"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tháng này"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -83881,6 +85981,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "اس ہفتے"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuần này"
           }
         },
         "zh-Hans": {
@@ -84049,6 +86155,12 @@
             "value": "اس سال"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Năm nay"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -84213,6 +86325,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "وقت"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thời gian"
           }
         },
         "zh-Hans": {
@@ -84381,6 +86499,12 @@
             "value": "مدت"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khoảng thời gian"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -84545,6 +86669,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "وقت کی حد"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phạm vi thời gian"
           }
         },
         "zh-Hans": {
@@ -84713,6 +86843,12 @@
             "value": "دن کا وقت"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giờ trong ngày"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -84877,6 +87013,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "دن کے ہر گھنٹے میں ہر ایپ میں گزارا گیا وقت"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thời gian dùng mỗi ứng dụng theo từng giờ trong ngày"
           }
         },
         "zh-Hans": {
@@ -85045,6 +87187,12 @@
             "value": "ٹائم لائن"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dòng thời gian"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -85209,6 +87357,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "تک"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đến"
           }
         },
         "zh-Hans": {
@@ -85377,6 +87531,12 @@
             "value": "آج"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hôm nay"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -85541,6 +87701,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "آج کا کل: %lfس"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tổng hôm nay: %lfs"
           }
         },
         "zh-Hans": {
@@ -85709,6 +87875,12 @@
             "value": "سائیڈبار ٹوگل کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật/tắt thanh bên"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -85873,6 +88045,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سائیڈبار ٹوگل کریں ⌘B"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật/tắt thanh bên ⌘B"
           }
         },
         "zh-Hans": {
@@ -86041,6 +88219,12 @@
             "value": "سرفہرست ایپس"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng hàng đầu"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -86207,6 +88391,12 @@
             "value": "سرفہرست ڈومینز"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên miền hàng đầu"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -86371,6 +88561,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سرفہرست پروجیکٹ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dự án hàng đầu"
           }
         },
         "zh-Hans": {
@@ -86545,6 +88741,12 @@
             "value": "سرفہرست ایپ: %1$@، %2$@"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng hàng đầu: %1$@, %2$@"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -86709,6 +88911,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کل"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tổng"
           }
         },
         "zh-Hans": {
@@ -86877,6 +89085,12 @@
             "value": "کل ایپس"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tổng số ứng dụng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -87041,6 +89255,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کل اسکرین ٹائم"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tổng thời gian dùng màn hình"
           }
         },
         "zh-Hans": {
@@ -87209,6 +89429,12 @@
             "value": "کل سیکنڈ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tổng số giây"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -87373,6 +89599,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کل سیشنز"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tổng số phiên"
           }
         },
         "zh-Hans": {
@@ -87541,6 +89773,12 @@
             "value": "کل سوئچز"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tổng lượt chuyển"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -87705,6 +89943,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کل وقت"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tổng thời gian"
           }
         },
         "zh-Hans": {
@@ -87873,6 +90117,12 @@
             "value": "کل ٹرانزیشنز"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tổng số lần chuyển ứng dụng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -88037,6 +90287,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کل وزٹس"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tổng lượt truy cập"
           }
         },
         "zh-Hans": {
@@ -88205,6 +90461,12 @@
             "value": "فی گھنٹہ کل اسکرین ٹائم، منتخب دنوں کی اوسط"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tổng thời gian dùng màn hình mỗi giờ, tính trung bình trên các ngày đã chọn"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -88369,6 +90631,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کل وقت اور اوسط"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tổng thời gian và mức trung bình"
           }
         },
         "zh-Hans": {
@@ -88537,6 +90805,12 @@
             "value": "اپنا اسکرین ٹائم ٹریک کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theo dõi thời gian dùng màn hình"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -88701,6 +90975,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ہر ایپ میں گزارا گیا وقت ٹریک کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theo dõi thời gian dùng mỗi ứng dụng"
           }
         },
         "zh-Hans": {
@@ -88869,6 +91149,12 @@
             "value": "24/7 استعمال ٹریک کریں"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theo dõi mức dùng 24/7"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -89033,6 +91319,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ٹریکنگ کی حالت"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trạng thái theo dõi"
           }
         },
         "zh-Hans": {
@@ -89201,6 +91493,12 @@
             "value": "ٹریکنگ غیر فعال"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã tắt theo dõi"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -89365,6 +91663,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ٹریکنگ فعال"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã bật theo dõi"
           }
         },
         "zh-Hans": {
@@ -89533,6 +91837,12 @@
             "value": "ٹرانزیشنز"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuyển ứng dụng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -89697,6 +92007,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "رجحان"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xu hướng"
           }
         },
         "zh-Hans": {
@@ -89865,6 +92181,12 @@
             "value": "رجحانات"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xu hướng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -90029,6 +92351,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "رجحانات، ہیٹ میپس اور بصیرتیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xu hướng, bản đồ nhiệt và thông tin chi tiết"
           }
         },
         "zh-Hans": {
@@ -90197,6 +92525,12 @@
             "value": "عام دن"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngày điển hình"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -90361,6 +92695,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ہسٹری لوڈ نہیں ہو سکی"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KHÔNG THỂ TẢI LỊCH SỬ"
           }
         },
         "zh-Hans": {
@@ -90529,6 +92869,12 @@
             "value": "اپنے اسکرین ٹائم ڈیٹا کی خوبصورت بصری پیشکش کے ساتھ اپنی ڈیجیٹل عادات کو سمجھیں۔ رازداری کو اولین ترجیح دینے والا، صرف مقامی تجزیہ، آپ کی Apple ڈیوائسز کے لیے۔"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiểu thói quen số của bạn qua các biểu đồ trực quan đẹp mắt từ dữ liệu thời gian dùng màn hình. Ưu tiên quyền riêng tư, phân tích hoàn toàn trên máy cho các thiết bị Apple của bạn."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -90693,6 +93039,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "منفرد ایپس"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng riêng biệt"
           }
         },
         "zh-Hans": {
@@ -90861,6 +93213,12 @@
             "value": "منفرد جوڑے"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cặp riêng biệt"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -91025,6 +93383,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unix ٹائم اسٹیمپ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dấu thời gian Unix"
           }
         },
         "zh-Hans": {
@@ -91193,6 +93557,12 @@
             "value": "لامحدود اسکرین ٹائم تجزیات"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phân tích thời gian dùng màn hình không giới hạn"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -91357,6 +93727,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "صرف غیر میپ شدہ (%lld)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ chưa ánh xạ (%lld)"
           }
         },
         "zh-Hans": {
@@ -91525,6 +93901,12 @@
             "value": "ہفتے کے دن اور گھنٹے کے لحاظ سے استعمال"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mức dùng theo thứ trong tuần và giờ"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -91689,6 +94071,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "زمرے کے لحاظ سے استعمال کا وقت"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thời gian dùng theo danh mục"
           }
         },
         "zh-Hans": {
@@ -91857,6 +94245,12 @@
             "value": "فی ایپلیکیشن استعمال کا وقت"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thời gian dùng theo ứng dụng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -92021,6 +94415,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ پری سیٹ استعمال ہو رہا ہے"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang dùng cài đặt sẵn %@"
           }
         },
         "zh-Hans": {
@@ -92189,6 +94589,12 @@
             "value": "وزٹس"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LƯỢT TRUY CẬP"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -92353,6 +94759,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "قدر"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giá trị"
           }
         },
         "zh-Hans": {
@@ -92521,6 +94933,12 @@
             "value": "ورژن 1.0.0 (بلڈ 1)"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên bản 1.0.0 (Bản dựng 1)"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -92685,6 +95103,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "موجودہ مدت دیکھی جا رہی ہے"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang xem khoảng thời gian hiện tại"
           }
         },
         "zh-Hans": {
@@ -92853,6 +95277,12 @@
             "value": "نظر آنے والا"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -93017,6 +95447,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "وزٹس"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lượt truy cập"
           }
         },
         "zh-Hans": {
@@ -93185,6 +95621,12 @@
             "value": "ہفتے کا کل"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TỔNG TUẦN"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -93349,6 +95791,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ہفتے کے دنوں کی اوسط"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TRUNG BÌNH THEO THỨ"
           }
         },
         "zh-Hans": {
@@ -93517,6 +95965,12 @@
             "value": "ہفتے کا دن × گھنٹہ سرگرمی"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HOẠT ĐỘNG THEO THỨ × GIỜ"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -93681,6 +96135,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ہم آپ کا مواد نہیں دیکھ سکتے"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chúng tôi không thể xem nội dung của bạn"
           }
         },
         "zh-Hans": {
@@ -93849,6 +96309,12 @@
             "value": "ویب"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -94013,6 +96479,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ویب ہسٹری"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lịch sử web"
           }
         },
         "zh-Hans": {
@@ -94181,6 +96653,12 @@
             "value": "ہفتہ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuần"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -94345,6 +96823,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ہفتے کا دن"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngày trong tuần"
           }
         },
         "zh-Hans": {
@@ -94513,6 +96997,12 @@
             "value": "ہفتے کے دن"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các ngày trong tuần"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -94677,6 +97167,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "صرف ہفتے کے دن"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ ngày trong tuần"
           }
         },
         "zh-Hans": {
@@ -94845,6 +97341,12 @@
             "value": "ویک اینڈ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuối tuần"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -95009,6 +97511,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "صرف ویک اینڈ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ cuối tuần"
           }
         },
         "zh-Hans": {
@@ -95177,6 +97685,12 @@
             "value": "ہفتہ وار"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hằng tuần"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -95341,6 +97855,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ہفتہ وار رجحان"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xu hướng theo tuần"
           }
         },
         "zh-Hans": {
@@ -95509,6 +98029,12 @@
             "value": "ضرورت پڑنے پر"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi cần"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -95673,6 +98199,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "جب آٹو اسکرول فعال ہو تو ٹکر کو روکنے کے لیے اس پر ماؤس لے جائیں۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi bật tự động cuộn, di chuột lên thanh chạy để tạm dừng."
           }
         },
         "zh-Hans": {
@@ -95841,6 +98373,12 @@
             "value": "کام"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Công việc"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -96005,6 +98543,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کام کے اوقات"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giờ làm việc"
           }
         },
         "zh-Hans": {
@@ -96173,6 +98717,12 @@
             "value": "کام کے اوقات (صبح 9 – شام 5)"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giờ làm việc (9 giờ sáng – 5 giờ chiều)"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -96334,6 +98884,12 @@
           }
         },
         "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YAML"
+          }
+        },
+        "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "YAML"
@@ -96505,6 +99061,12 @@
             "value": "YAML (---)"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YAML (---)"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -96669,6 +99231,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "سال"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Năm"
           }
         },
         "zh-Hans": {
@@ -96837,6 +99405,12 @@
             "value": "سالانہ رجحان"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xu hướng theo năm"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -97001,6 +99575,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "کل"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hôm qua"
           }
         },
         "zh-Hans": {
@@ -97169,6 +99749,12 @@
             "value": "آپ بالکل تیار ہیں!"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã sẵn sàng!"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -97335,6 +99921,12 @@
             "value": "مثلاً %@"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VD: %@"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -97496,6 +100088,12 @@
           }
         },
         "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "time.md"
+          }
+        },
+        "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "time.md"
@@ -97667,6 +100265,12 @@
             "value": "time.md اب آپ کا اسکرین ٹائم ٹریک کر سکتا ہے۔"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "time.md giờ đây có thể theo dõi thời gian dùng màn hình của bạn."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -97828,6 +100432,12 @@
           }
         },
         "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "v1.0"
+          }
+        },
+        "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "v1.0"
@@ -97999,6 +100609,12 @@
             "value": "بمقابلہ پچھلی مدت"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "so với kỳ trước"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -98160,6 +100776,12 @@
           }
         },
         "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "© 2026 Cody Bontecou"
+          }
+        },
+        "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "© 2026 Cody Bontecou"
@@ -98401,6 +101023,12 @@
             "value": "ایپس اور زمرے"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng &amp; Danh mục"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -98565,6 +101193,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "بصیرتیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thông tin chi tiết"
           }
         },
         "zh-Hans": {

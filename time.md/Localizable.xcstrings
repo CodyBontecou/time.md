@@ -2271,6 +2271,12 @@
             "value": "%1$lld kategori%2$@ valgt"
           }
         },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld categorie%2$@ geselecteerd"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -2555,6 +2561,12 @@
             "value": "%1$lld dag%2$@ valgt"
           }
         },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld dag%2$@ geselecteerd"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -2665,6 +2677,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld enhet%2$@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld apparaat%2$@"
           }
         },
         "pl": {
@@ -10443,6 +10461,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "På tvers av %1$lld valgte enhet%2$@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over %1$lld geselecteerd apparaat%2$@"
           }
         },
         "pl": {

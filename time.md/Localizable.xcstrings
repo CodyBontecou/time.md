@@ -3183,6 +3183,12 @@
             "value": "Śledzenie włączone dla przeglądarek: %1$lld z %2$lld%3$@"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de %2$lld navegador%3$@ instalado(s) ativado(s) para rastreamento"
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",

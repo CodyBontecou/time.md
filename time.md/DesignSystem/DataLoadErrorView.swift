@@ -27,7 +27,7 @@ struct DataLoadErrorView: View {
         } label: {
             HStack(spacing: 12) {
                 Text("⚠")
-                    .font(.system(size: 18, weight: .black, design: .monospaced))
+                    .font(.system(.title3, design: .monospaced, weight: .black))
                     .foregroundStyle(BrutalTheme.warning)
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -41,7 +41,7 @@ struct DataLoadErrorView: View {
                 Spacer()
 
                 Image(systemName: "arrow.right")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(.body, weight: .semibold))
                     .foregroundColor(BrutalTheme.textSecondary)
             }
             .padding(BrutalTheme.space4)
@@ -53,7 +53,7 @@ struct DataLoadErrorView: View {
     private var genericBanner: some View {
         HStack(spacing: 12) {
             Text("ERR")
-                .font(.system(size: 11, weight: .black, design: .monospaced))
+                .font(.system(.caption, design: .monospaced, weight: .black))
                 .foregroundColor(.white)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)

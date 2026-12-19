@@ -535,16 +535,17 @@ enum BrutalTheme {
 
     // MARK: Typography — Geist Sans/Mono-inspired tokens
     // The app uses San Francisco as the native fallback for Geist Sans.
-    static let displayFont: Font = .system(size: 32, weight: .semibold, design: .default)
-    static let headingFont: Font = .system(size: 14, weight: .semibold, design: .default)
-    static let bodyMono: Font = .system(size: 14, weight: .regular, design: .default)
-    static let copyFont: Font = .system(size: 14, weight: .regular, design: .default)
-    static let labelFont: Font = .system(size: 13, weight: .regular, design: .default)
-    static let captionMono: Font = .system(size: 12, weight: .regular, design: .default)
-    static let metricFont: Font = .system(size: 24, weight: .semibold, design: .monospaced)
-    static let metricSmall: Font = .system(size: 16, weight: .semibold, design: .monospaced)
-    static let tableHeader: Font = .system(size: 12, weight: .medium, design: .default)
-    static let tableBody: Font = .system(size: 13, weight: .regular, design: .default)
+    // Semantic text styles so text follows the user's preferred content size.
+    static let displayFont: Font = .system(.largeTitle, design: .default, weight: .semibold)
+    static let headingFont: Font = .system(.headline, design: .default, weight: .semibold)
+    static let bodyMono: Font = .system(.body, design: .default, weight: .regular)
+    static let copyFont: Font = .system(.body, design: .default, weight: .regular)
+    static let labelFont: Font = .system(.callout, design: .default, weight: .regular)
+    static let captionMono: Font = .system(.caption, design: .default, weight: .regular)
+    static let metricFont: Font = .system(.title, design: .monospaced, weight: .semibold)
+    static let metricSmall: Font = .system(.title3, design: .monospaced, weight: .semibold)
+    static let tableHeader: Font = .system(.caption, design: .default, weight: .medium)
+    static let tableBody: Font = .system(.callout, design: .default, weight: .regular)
 
     // MARK: App Color Palette
     static var appColors: [Color] { activePalette.appColors.map(color(from:)) }
@@ -731,7 +732,8 @@ struct GeistSegmentedButtonStyle: ButtonStyle {
 struct GeistPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 14, weight: .medium, design: .default))
+            .font(.system(.body, design: .default, weight: .medium))
+            .minimumScaleFactor(0.8)
             .foregroundColor(BrutalTheme.background)
             .padding(.horizontal, 10)
             .frame(height: 40)
@@ -746,7 +748,8 @@ struct GeistPrimaryButtonStyle: ButtonStyle {
 struct GeistSecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 14, weight: .medium, design: .default))
+            .font(.system(.body, design: .default, weight: .medium))
+            .minimumScaleFactor(0.8)
             .foregroundColor(BrutalTheme.textPrimary)
             .padding(.horizontal, 10)
             .frame(height: 40)

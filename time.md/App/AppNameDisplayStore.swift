@@ -135,6 +135,9 @@ struct AppNameText: View {
 
     var body: some View {
         Text(verbatim: AppNameDisplay.displayName(for: rawName, mode: mode))
+            .truncationMode(.middle)
+            .minimumScaleFactor(0.8)
+            .help(rawName)
     }
 }
 
@@ -150,3 +153,41 @@ extension EnvironmentValues {
         set { self[AppNameDisplayModeKey.self] = newValue }
     }
 }
+
+// MARK: - Previews
+
+#if DEBUG
+/// Long app names at default and accessibility text sizes, to check truncation/scaling fallbacks.
+private struct LongAppNamePreview: View {
+    private let names = [
+        "Safari",
+        "com.example.AnExtremelyLongApplicationNameThatKeepsGoingAndGoing.Helper",
+        "Microsoft Visual Studio Code – Insiders Edition (Extension Host)"
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(names, id: \.self) { name in
+                HStack(spacing: 6) {
+                    AppNameText(name)
+                        .font(BrutalTheme.tableBody)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text("12h 34m").font(BrutalTheme.captionMono)
+                }
+            }
+        }
+        .padding()
+        .frame(width: 280)
+    }
+}
+
+#Preview("Long app names") {
+    LongAppNamePreview()
+}
+
+#Preview("Long app names – accessibility size") {
+    LongAppNamePreview()
+        .environment(\.dynamicTypeSize, .accessibility3)
+}
+#endif

@@ -11,7 +11,7 @@ struct AnimatedNumber: View, Animatable {
 
     init(
         _ value: Double,
-        font: Font = .system(size: 28, weight: .heavy, design: .rounded),
+        font: Font = .system(.title, design: .rounded, weight: .heavy),
         color: Color = BrutalTheme.textPrimary,
         formatter: @escaping (Double) -> String = { String(format: "%.0f", $0) }
     ) {
@@ -43,7 +43,7 @@ struct AnimatedDuration: View {
 
     init(
         _ seconds: Double,
-        font: Font = .system(size: 28, weight: .heavy, design: .rounded),
+        font: Font = .system(.title, design: .rounded, weight: .heavy),
         color: Color = BrutalTheme.textPrimary
     ) {
         self.seconds = seconds

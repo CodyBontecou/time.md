@@ -10,7 +10,7 @@ Run on macOS with System Settings > Keyboard > "Keyboard navigation" enabled.
 
 ## Tab order (toolbar)
 - [ ] Tab moves: previous chevron -> period label (jump to latest) -> next chevron -> Day/Week/Month/Year; Shift-Tab reverses.
-- [ ] Each toolbar button shows an accent focus ring while focused; Space/Return activates it.
+- [ ] Each toolbar button shows the system focus ring while focused (plain-style SwiftUI buttons get it automatically); Space/Return activates it. If a ring is missing, file a bug rather than hand-rolling one.
 - [ ] Mouse and trackpad clicks on the same controls still work.
 
 ## Sidebar / menus

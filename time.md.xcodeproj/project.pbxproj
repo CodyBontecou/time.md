@@ -12,6 +12,7 @@
 		XP0000000000000000000002 /* TimeMdCrossPlatformSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = XP0000000000000000000001 /* TimeMdCrossPlatformSyncTests.swift */; };
 		AA00000000000000000000E1 /* CLICommandTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000E0 /* CLICommandTests.swift */; };
 		LA0000000000000000000002 /* LicenseActivationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LA0000000000000000000001 /* LicenseActivationTests.swift */; };
+		BB00000000000000000000F1 /* PeriodKeyboardNavigationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000000F0 /* PeriodKeyboardNavigationTests.swift */; };
 		BB0000000000000000000011 /* BlockRuleStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000010 /* BlockRuleStoreTests.swift */; };
 		BB0000000000000000000021 /* BlockPolicyEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000020 /* BlockPolicyEngineTests.swift */; };
 		BB0000000000000000000031 /* AppBlockingEventTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000030 /* AppBlockingEventTests.swift */; };
@@ -97,6 +98,7 @@
 		XP0000000000000000000001 /* TimeMdCrossPlatformSyncTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TimeMdCrossPlatformSyncTests.swift; sourceTree = "<group>"; };
 		AA00000000000000000000E0 /* CLICommandTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CLICommandTests.swift; sourceTree = "<group>"; };
 		LA0000000000000000000001 /* LicenseActivationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LicenseActivationTests.swift; sourceTree = "<group>"; };
+		BB00000000000000000000F0 /* PeriodKeyboardNavigationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PeriodKeyboardNavigationTests.swift; sourceTree = "<group>"; };
 		BB0000000000000000000010 /* BlockRuleStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockRuleStoreTests.swift; sourceTree = "<group>"; };
 		BB0000000000000000000020 /* BlockPolicyEngineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockPolicyEngineTests.swift; sourceTree = "<group>"; };
 		BB0000000000000000000030 /* AppBlockingEventTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppBlockingEventTests.swift; sourceTree = "<group>"; };
@@ -237,6 +239,7 @@
 				LA0000000000000000000001 /* LicenseActivationTests.swift */,
 				EK0000000000000000000016 /* TimeMdExportKitAdapterTests.swift */,
 				BB0000000000000000000010 /* BlockRuleStoreTests.swift */,
+				BB00000000000000000000F0 /* PeriodKeyboardNavigationTests.swift */,
 				BB0000000000000000000020 /* BlockPolicyEngineTests.swift */,
 				BB0000000000000000000030 /* AppBlockingEventTests.swift */,
 				BB0000000000000000000040 /* WebsiteAccessEventSourceTests.swift */,
@@ -455,6 +458,7 @@
 				LA0000000000000000000002 /* LicenseActivationTests.swift in Sources */,
 				EK0000000000000000000015 /* TimeMdExportKitAdapterTests.swift in Sources */,
 				BB0000000000000000000011 /* BlockRuleStoreTests.swift in Sources */,
+				BB00000000000000000000F1 /* PeriodKeyboardNavigationTests.swift in Sources */,
 				BB0000000000000000000021 /* BlockPolicyEngineTests.swift in Sources */,
 				BB0000000000000000000031 /* AppBlockingEventTests.swift in Sources */,
 				BB0000000000000000000041 /* WebsiteAccessEventSourceTests.swift in Sources */,

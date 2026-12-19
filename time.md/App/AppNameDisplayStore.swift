@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import Charts
 #if os(macOS)
 import AppKit
 #endif
@@ -135,6 +136,10 @@ struct AppNameText: View {
 
     var body: some View {
         Text(verbatim: AppNameDisplay.displayName(for: rawName, mode: mode))
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .minimumScaleFactor(0.8)
+            .help(rawName)
     }
 }
 
@@ -150,3 +155,95 @@ extension EnvironmentValues {
         set { self[AppNameDisplayModeKey.self] = newValue }
     }
 }
+
+// MARK: - Previews
+
+#if DEBUG
+/// Long app names at default and accessibility text sizes, to check truncation/scaling fallbacks.
+private struct LongAppNamePreview: View {
+    private let names = [
+        "Safari",
+        "com.example.AnExtremelyLongApplicationNameThatKeepsGoingAndGoing.Helper",
+        "Microsoft Visual Studio Code – Insiders Edition (Extension Host)"
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(names, id: \.self) { name in
+                HStack(spacing: 6) {
+                    AppNameText(name)
+                        .font(BrutalTheme.tableBody)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text("12h 34m").font(BrutalTheme.captionMono)
+                }
+            }
+        }
+        .padding()
+        .frame(width: 280)
+    }
+}
+
+private struct LongNameChartPreview: View {
+    private let rows: [(String, Double)] = [
+        ("Safari", 5),
+        ("com.example.AnExtremelyLongApplicationNameThatKeepsGoingAndGoing.Helper", 3),
+        ("Microsoft Visual Studio Code – Insiders Edition (Extension Host)", 2)
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Chart(rows, id: \.0) { row in
+                BarMark(x: .value("Hours", row.1), y: .value("App", row.0))
+            }
+            .chartYAxis {
+                AxisMarks(position: .leading) { value in
+                    AxisValueLabel {
+                        if let name = value.as(String.self) {
+                            Text(verbatim: name)
+                                .font(BrutalTheme.captionMono)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .minimumScaleFactor(0.75)
+                                .frame(maxWidth: 140, alignment: .trailing)
+                        }
+                    }
+                }
+            }
+            .frame(height: 160)
+
+            ForEach(rows, id: \.0) { row in
+                HStack {
+                    Text(row.0)
+                        .font(ScaledFont(size: 10, weight: .medium))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .minimumScaleFactor(0.75)
+                    Spacer(minLength: 4)
+                    Text("\(Int(row.1))h").font(BrutalTheme.captionMono)
+                }
+            }
+        }
+        .padding()
+        .frame(width: 360)
+    }
+}
+
+#Preview("Long names – chart and legend") {
+    LongNameChartPreview()
+}
+
+#Preview("Long names – chart and legend, accessibility size") {
+    LongNameChartPreview()
+        .environment(\.dynamicTypeSize, .accessibility3)
+}
+
+#Preview("Long app names") {
+    LongAppNamePreview()
+}
+
+#Preview("Long app names – accessibility size") {
+    LongAppNamePreview()
+        .environment(\.dynamicTypeSize, .accessibility3)
+}
+#endif

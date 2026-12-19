@@ -78,7 +78,7 @@ struct TimingDetailsView: View {
                     .foregroundColor(BrutalTheme.textTertiary)
 
                 Text("\(totalSessionCount) sessions")
-                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .font(ScaledFont(size: 10, weight: .bold, design: .monospaced))
                     .foregroundColor(BrutalTheme.accent)
             }
         }
@@ -175,10 +175,10 @@ struct TimingDetailsView: View {
             // Time column
             VStack(alignment: .trailing, spacing: 2) {
                 Text(timeString(session.startTime))
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .font(ScaledFont(size: 10, weight: .semibold, design: .monospaced))
                     .foregroundColor(BrutalTheme.textSecondary)
                 Text(timeString(session.endTime))
-                    .font(.system(size: 9, weight: .regular, design: .monospaced))
+                    .font(ScaledFont(size: 9, weight: .regular, design: .monospaced))
                     .foregroundColor(BrutalTheme.textTertiary)
             }
             .frame(width: 44, alignment: .trailing)
@@ -207,7 +207,7 @@ struct TimingDetailsView: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     AppNameText(session.appName)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(ScaledFont(size: 12, weight: .medium))
                         .foregroundColor(BrutalTheme.textPrimary)
 
                     Text(DurationFormatter.short(session.durationSeconds))
@@ -283,20 +283,20 @@ struct TimingDetailsView: View {
                                 AppIconView(bundleID: transition.fromApp, size: 12)
                                 #endif
                                 AppNameText(transition.fromApp)
-                                    .font(.system(size: 10, weight: .medium))
+                                    .font(ScaledFont(size: 10, weight: .medium))
                                     .foregroundColor(BrutalTheme.textPrimary)
                                     .lineLimit(1)
                                     .frame(maxWidth: 62, alignment: .trailing)
 
                                 Image(systemName: "arrow.right")
-                                    .font(.system(size: 8, weight: .bold))
+                                    .font(ScaledFont(size: 8, weight: .bold))
                                     .foregroundColor(BrutalTheme.textTertiary)
 
                                 #if os(macOS)
                                 AppIconView(bundleID: transition.toApp, size: 12)
                                 #endif
                                 AppNameText(transition.toApp)
-                                    .font(.system(size: 10, weight: .medium))
+                                    .font(ScaledFont(size: 10, weight: .medium))
                                     .foregroundColor(BrutalTheme.textPrimary)
                                     .lineLimit(1)
                                     .frame(maxWidth: 62, alignment: .leading)
@@ -343,7 +343,7 @@ struct TimingDetailsView: View {
                 .foregroundColor(BrutalTheme.textTertiary)
             Spacer()
             Text(verbatim: value)
-                .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                .font(ScaledFont(size: 12, weight: .semibold, design: .monospaced))
                 .foregroundColor(BrutalTheme.textPrimary)
         }
     }

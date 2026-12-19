@@ -6,12 +6,12 @@ import SwiftUI
 struct AnimatedNumber: View, Animatable {
     var value: Double
     let formatter: (Double) -> String
-    let font: Font
+    let font: ScaledFont
     let color: Color
 
     init(
         _ value: Double,
-        font: Font = .system(size: 28, weight: .heavy, design: .rounded),
+        font: ScaledFont = ScaledFont(size: 28, weight: .heavy, design: .rounded),
         color: Color = BrutalTheme.textPrimary,
         formatter: @escaping (Double) -> String = { String(format: "%.0f", $0) }
     ) {
@@ -38,12 +38,12 @@ struct AnimatedNumber: View, Animatable {
 /// Duration-specific animated number that formats as "Xh Ym".
 struct AnimatedDuration: View {
     let seconds: Double
-    let font: Font
+    let font: ScaledFont
     let color: Color
 
     init(
         _ seconds: Double,
-        font: Font = .system(size: 28, weight: .heavy, design: .rounded),
+        font: ScaledFont = ScaledFont(size: 28, weight: .heavy, design: .rounded),
         color: Color = BrutalTheme.textPrimary
     ) {
         self.seconds = seconds

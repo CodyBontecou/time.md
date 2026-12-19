@@ -1,3 +1,4 @@
+import SwiftUI
 import SQLite3
 import XCTest
 @testable import time_md
@@ -224,5 +225,38 @@ final class ExportAutomationFormStateTests: XCTestCase {
         INSERT INTO usage VALUES ('Android Web', 110, '2026-01-05T17:00:00', 'android_web_usage', 'crossplatform:android:web', 'android');
         """
         XCTAssertEqual(sqlite3_exec(db, sql, nil, nil, nil), SQLITE_OK)
+    }
+}
+
+final class ScaledFontTests: XCTestCase {
+    func testScaleKeepsBaseSizeAtDefaultAndGrowsWithAccessibilitySizes() {
+        XCTAssertEqual(ScaledFont.scale(for: .large), 1.0)
+        XCTAssertLessThan(ScaledFont.scale(for: .small), 1.0)
+        XCTAssertGreaterThan(ScaledFont.scale(for: .xxxLarge), ScaledFont.scale(for: .large))
+        XCTAssertGreaterThan(ScaledFont.scale(for: .accessibility3), ScaledFont.scale(for: .xxxLarge))
+    }
+
+    func testTokensKeepOriginalPointSizes() {
+        XCTAssertEqual(BrutalTheme.captionMono.size, 12)
+        XCTAssertEqual(BrutalTheme.tableBody.size, 13)
+        XCTAssertEqual(BrutalTheme.bodyMono.size, 14)
+        XCTAssertEqual(BrutalTheme.displayFont.size, 32)
+    }
+
+    func testScaleIsMonotonicAcrossAllSizesAndAlwaysPositive() {
+        let ordered: [DynamicTypeSize] = [
+            .xSmall, .small, .medium, .large, .xLarge, .xxLarge, .xxxLarge,
+            .accessibility1, .accessibility2, .accessibility3, .accessibility4, .accessibility5
+        ]
+        let scales = ordered.map { ScaledFont.scale(for: $0) }
+        XCTAssertTrue(scales.allSatisfy { $0 > 0 })
+        XCTAssertEqual(scales, scales.sorted())
+    }
+
+    func testTokensKeepWeightAndDesign() {
+        let token = BrutalTheme.metricFont
+        XCTAssertEqual(token, ScaledFont(size: 24, weight: .semibold, design: .monospaced))
+        XCTAssertEqual(token.size * ScaledFont.scale(for: .large), 24)
+        XCTAssertGreaterThan(token.size * ScaledFont.scale(for: .accessibility3), 24)
     }
 }

@@ -1815,6 +1815,12 @@
             "value": "Wybrano aplikacji: %1$lld%2$@"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld aplicativo%2$@ selecionado(s)"
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -2283,6 +2289,12 @@
             "value": "Wybrano kategorii: %1$lld%2$@"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld categoria%2$@ selecionada(s)"
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
@@ -2571,6 +2583,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wybrano dni: %1$lld%2$@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld dia%2$@ selecionado(s)"
           }
         },
         "sv": {
@@ -3163,6 +3181,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Śledzenie włączone dla przeglądarek: %1$lld z %2$lld%3$@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de %2$lld navegador%3$@ instalado(s) ativado(s) para rastreamento"
           }
         },
         "sv": {
@@ -10473,6 +10497,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Na wybranych urządzeniach: %1$lld%2$@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Em %1$lld dispositivo%2$@ selecionado(s)"
           }
         },
         "sv": {

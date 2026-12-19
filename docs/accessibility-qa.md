@@ -10,4 +10,4 @@ Turn VoiceOver on (Cmd+F5) and verify:
 - [ ] App icons are skipped; the app name next to them is read.
 - [ ] Any calendar day cell uses `ChartAccessibility.dayCellLabel` (date, tracked total, intensity, Today/Selected).
 
-Automated checks: `time.mdTests/AccessibilityLabelTests.swift`.
+Automated checks: `time.mdRegressionTests/AccessibilityLabelTests.swift`.

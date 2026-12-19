@@ -3020,7 +3020,7 @@ private struct GranularityPickerToolbar: View {
                     .foregroundColor(BrutalTheme.textSecondary)
                     .frame(width: 24, height: 24)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FocusRingButtonStyle())
             .help("Previous \(filters.granularity.title)")
 
             // Period label / Today button
@@ -3037,7 +3037,7 @@ private struct GranularityPickerToolbar: View {
                     .frame(width: dateLabelWidth, height: 24)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FocusRingButtonStyle())
             .help(filters.isCurrentPeriod ? "Viewing latest period" : "Jump to latest period")
 
             // Next period
@@ -3051,7 +3051,7 @@ private struct GranularityPickerToolbar: View {
                     .foregroundColor(filters.isCurrentPeriod ? BrutalTheme.textTertiary.opacity(0.5) : BrutalTheme.textSecondary)
                     .frame(width: 24, height: 24)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FocusRingButtonStyle())
             .disabled(filters.isCurrentPeriod)
             .help(filters.isCurrentPeriod ? "Already at latest period" : "Next \(filters.granularity.title)")
         }
@@ -3082,7 +3082,7 @@ private struct GranularityPickerToolbar: View {
                         .padding(.horizontal, 4)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FocusRingButtonStyle())
             }
         }
     }

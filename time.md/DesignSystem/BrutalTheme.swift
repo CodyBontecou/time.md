@@ -706,6 +706,29 @@ extension View {
     }
 }
 
+/// Plain button style that draws a visible keyboard-focus ring, for custom
+/// toolbar/icon buttons that would otherwise show no Tab-focus indicator.
+struct FocusRingButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        FocusRingButtonBody(configuration: configuration)
+    }
+
+    private struct FocusRingButtonBody: View {
+        let configuration: ButtonStyleConfiguration
+        @Environment(\.isFocused) private var isFocused
+
+        var body: some View {
+            configuration.label
+                .opacity(configuration.isPressed ? 0.72 : 1)
+                .overlay(
+                    RoundedRectangle(cornerRadius: BrutalTheme.smallCornerRadius, style: .continuous)
+                        .stroke(BrutalTheme.accent, lineWidth: 2)
+                        .opacity(isFocused ? 1 : 0)
+                )
+        }
+    }
+}
+
 struct GeistSegmentedButtonStyle: ButtonStyle {
     var isSelected: Bool
     var tint: Color = BrutalTheme.accent

@@ -544,6 +544,10 @@ struct TimingOverviewView: View {
                             #endif
                     }
                 }
+                .accessibilityLabel(ChartAccessibility.shareSummary(
+                    items: display.map { (AppNameDisplay.displayName(for: $0.appName, mode: appNameDisplayMode), $0.totalSeconds) },
+                    label: "Top apps"
+                ))
             }
         }
     }

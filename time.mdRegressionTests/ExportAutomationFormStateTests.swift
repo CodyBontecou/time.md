@@ -241,4 +241,24 @@ final class ScaledFontTests: XCTestCase {
         XCTAssertEqual(BrutalTheme.bodyMono.size, 14)
         XCTAssertEqual(BrutalTheme.displayFont.size, 32)
     }
+
+    func testScaleIsMonotonicAcrossAllSizesAndAlwaysPositive() {
+        let ordered: [DynamicTypeSize] = [
+            .xSmall, .small, .medium, .large, .xLarge, .xxLarge, .xxxLarge,
+            .accessibility1, .accessibility2, .accessibility3, .accessibility4, .accessibility5
+        ]
+        let scales = ordered.map { ScaledFont.scale(for: $0) }
+        XCTAssertTrue(scales.allSatisfy { $0 > 0 })
+        XCTAssertEqual(scales, scales.sorted())
+    }
+
+    func testFontAtSizeUsesScaledPointSizeWithWeightAndDesign() {
+        let token = BrutalTheme.metricFont // 24pt semibold monospaced
+        XCTAssertEqual(token.font(at: .large), .system(size: 24, weight: .semibold, design: .monospaced))
+        XCTAssertEqual(
+            token.font(at: .accessibility3),
+            .system(size: 24 * ScaledFont.scale(for: .accessibility3), weight: .semibold, design: .monospaced)
+        )
+        XCTAssertNotEqual(token.font(at: .large), token.font(at: .accessibility3))
+    }
 }

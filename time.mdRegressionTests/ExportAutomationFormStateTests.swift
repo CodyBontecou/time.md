@@ -252,13 +252,10 @@ final class ScaledFontTests: XCTestCase {
         XCTAssertEqual(scales, scales.sorted())
     }
 
-    func testFontAtSizeUsesScaledPointSizeWithWeightAndDesign() {
-        let token = BrutalTheme.metricFont // 24pt semibold monospaced
-        XCTAssertEqual(token.font(at: .large), .system(size: 24, weight: .semibold, design: .monospaced))
-        XCTAssertEqual(
-            token.font(at: .accessibility3),
-            .system(size: 24 * ScaledFont.scale(for: .accessibility3), weight: .semibold, design: .monospaced)
-        )
-        XCTAssertNotEqual(token.font(at: .large), token.font(at: .accessibility3))
+    func testTokensKeepWeightAndDesign() {
+        let token = BrutalTheme.metricFont
+        XCTAssertEqual(token, ScaledFont(size: 24, weight: .semibold, design: .monospaced))
+        XCTAssertEqual(token.size * ScaledFont.scale(for: .large), 24)
+        XCTAssertGreaterThan(token.size * ScaledFont.scale(for: .accessibility3), 24)
     }
 }

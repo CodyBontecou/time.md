@@ -1,7 +1,7 @@
 # time.md Build Commands
 # Usage: make <target>
 
-.PHONY: help build-mac install-cli uninstall-cli clean release-mac sign-update appcast-template bump-build lint format check version stats open logs-mac
+.PHONY: help build-mac install-cli uninstall-cli clean release-mac sign-update appcast-template bump-build preflight-appcast preflight-notary preflight-artifact release-preflight lint format check version stats open logs-mac
 
 # Default target
 help:
@@ -18,6 +18,10 @@ help:
 	@echo "  make sign-update   Sign release ZIP for Sparkle auto-updates"
 	@echo "  make appcast-template  Show appcast.xml entry template"
 	@echo "  make bump-build    Increment build number"
+	@echo "  make preflight-appcast   Validate appcast.xml (public CI safe, no credentials)"
+	@echo "  make preflight-notary    Check notarytool credentials (local/secrets)"
+	@echo "  make preflight-artifact  Verify signed/stapled release ZIP (macOS)"
+	@echo "  make release-preflight   Run all release checks before publishing"
 	@echo ""
 	@echo "Code Quality:"
 	@echo "  make lint          Check code style (SwiftLint)"
@@ -215,3 +219,23 @@ appcast-template:
 	@echo "            />"
 	@echo "        </item>"
 	@echo ""
+
+# ============================================================================
+# RELEASE PREFLIGHT (see docs/RELEASING.md)
+# ============================================================================
+
+# Public-CI safe: no credentials needed.
+preflight-appcast:
+	@scripts/release-preflight.sh appcast
+
+# Needs the notarytool keychain profile (or APPLE_* env vars).
+preflight-notary:
+	@scripts/release-preflight.sh notary
+
+# Needs macOS and the ZIP from `make release-mac`.
+preflight-artifact:
+	@scripts/release-preflight.sh artifact time.md-v$(VERSION)-macOS.zip
+
+# Everything, run before publishing a release.
+release-preflight:
+	@scripts/release-preflight.sh all time.md-v$(VERSION)-macOS.zip

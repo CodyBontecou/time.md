@@ -150,6 +150,11 @@ struct CursorHeatmapView: View {
                         screenFrame: Self.screenFrame(for: selectedScreenID)
                     )
                     .frame(maxWidth: .infinity, minHeight: 360)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(ChartAccessibility.cursorHeatmapSummary(
+                        bins: bins.filter { $0.screenID == selectedScreenID },
+                        clickCount: clicks.filter { $0.screenID == selectedScreenID }.count
+                    ))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

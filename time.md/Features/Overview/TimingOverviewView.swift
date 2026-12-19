@@ -396,6 +396,13 @@ struct TimingOverviewView: View {
                             #endif
                     }
                 }
+                .accessibilityLabel(ChartAccessibility.trendSummary(
+                    points: trendPoints.map { ($0.date, $0.totalSeconds) },
+                    label: "Screen time trend"
+                ))
+                .accessibilityValue(hoveredTrendPoint.map {
+                    "Selected \(trendDateLabel($0.date)): \(DurationFormatter.short($0.totalSeconds))"
+                } ?? "")
             }
         }
     }
@@ -439,6 +446,11 @@ struct TimingOverviewView: View {
             : []
 
         return DonutChartView(slices: appSlices + otherSlices)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(ChartAccessibility.shareSummary(
+                items: items + (otherSeconds > 0 ? [("Other", otherSeconds)] : []),
+                label: "App share"
+            ))
     }
 
     private func appLegend(items: [(String, Double)], otherSeconds: Double) -> some View {
@@ -573,6 +585,9 @@ struct TimingOverviewView: View {
                             .frame(maxWidth: .infinity)
                             .aspectRatio(1.0, contentMode: .fit)
                             .help(cell.map { "\(weekdays[$0.weekday]) \(formatHourShort($0.hour)): \(DurationFormatter.short($0.totalSeconds))" } ?? "No data")
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("\(weekdays[weekday]) \(formatHourShort(hour))")
+                            .accessibilityValue(cell.map { "\(DurationFormatter.short($0.totalSeconds)), \(ChartAccessibility.intensityName(value: $0.totalSeconds, max: maxSeconds)) activity" } ?? "No activity")
                     }
                 }
             }
@@ -1318,6 +1333,5 @@ private struct DonutChartView: View {
             }
         }
         .aspectRatio(1, contentMode: .fit)
-        .accessibilityHidden(true)
     }
 }

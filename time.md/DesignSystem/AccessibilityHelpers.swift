@@ -52,4 +52,64 @@ enum ChartAccessibility {
         }
         return "Bar chart: \(items.count) bars, total \(total)"
     }
+
+    /// Label for a calendar day cell: date, tracked total, intensity, and state.
+    static func dayCellLabel(
+        date: Date,
+        totalSeconds: Double,
+        maxSeconds: Double,
+        isSelected: Bool = false,
+        isToday: Bool = false,
+        locale: Locale = .current
+    ) -> String {
+        var style = Date.FormatStyle(date: .complete, time: .omitted).locale(locale)
+        style.timeZone = .current
+        var parts = [date.formatted(style)]
+        parts.append(totalSeconds > 0 ? "\(DurationFormatter.short(totalSeconds)) tracked" : "No time tracked")
+        parts.append("\(intensityName(value: totalSeconds, max: maxSeconds)) activity")
+        if isToday { parts.append("Today") }
+        if isSelected { parts.append("Selected") }
+        return parts.joined(separator: ", ")
+    }
+
+    /// Low / medium / high / none bucket for a value relative to a maximum.
+    static func intensityName(value: Double, max maxValue: Double) -> String {
+        guard value > 0, maxValue > 0 else { return "No" }
+        let ratio = value / maxValue
+        if ratio < 0.34 { return "Low" }
+        if ratio < 0.67 { return "Medium" }
+        return "High"
+    }
+
+    /// Summary for the cursor heatmap canvas (bins are 32px grid squares).
+    static func cursorHeatmapSummary(bins: [CursorHeatmapBin], clickCount: Int) -> String {
+        guard !bins.isEmpty else { return "Cursor heatmap: no data" }
+        let total = bins.reduce(0) { $0 + $1.samples }
+        let minX = bins.map(\.binX).min() ?? 0, maxX = bins.map(\.binX).max() ?? 0
+        let minY = bins.map(\.binY).min() ?? 0, maxY = bins.map(\.binY).max() ?? 0
+        let midX = Double(minX + maxX) / 2, midY = Double(minY + maxY) / 2
+        var quadrants = [String: Int]()
+        for b in bins {
+            let v = Double(b.binY) < midY ? "top" : "bottom"
+            let h = Double(b.binX) < midX ? "left" : "right"
+            quadrants["\(v) \(h)", default: 0] += b.samples
+        }
+        let busiest = quadrants.max { $0.value == $1.value ? $0.key > $1.key : $0.value < $1.value }
+        var text = "Cursor heatmap: \(bins.count) active areas, \(total) samples, \(clickCount) clicks."
+        if let busiest, total > 0 {
+            text += " Most activity in the \(busiest.key) of the screen (\(Int((Double(busiest.value) / Double(total) * 100).rounded())) percent)."
+        }
+        return text
+    }
+
+    /// Summary for a proportional (donut/pie) chart.
+    static func shareSummary(items: [(String, Double)], label: String = "Share of time") -> String {
+        let valid = items.filter { $0.1.isFinite && $0.1 > 0 }
+        let total = valid.reduce(0) { $0 + $1.1 }
+        guard total > 0 else { return "\(label): no data" }
+        let top = valid.sorted { $0.1 > $1.1 }.prefix(3).map {
+            "\($0.0) \(Int(($0.1 / total * 100).rounded())) percent"
+        }
+        return "\(label): total \(DurationFormatter.short(total)). " + top.joined(separator: ", ")
+    }
 }

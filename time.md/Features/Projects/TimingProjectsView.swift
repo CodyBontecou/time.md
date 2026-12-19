@@ -352,6 +352,9 @@ struct TimingProjectsView: View {
                             }
                         }
                         .frame(height: 160)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Time by category")
+                        .accessibilityValue(ChartAccessibility.shareSummary(items: appsByCategory.prefix(8).map { ($0.category, $0.totalSeconds) }, label: "Time by category"))
 
                         // Legend
                         VStack(alignment: .leading, spacing: 4) {

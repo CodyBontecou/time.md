@@ -2,26 +2,6 @@ import XCTest
 @testable import time_md
 
 final class AccessibilityLabelTests: XCTestCase {
-    func testDayCellLabelIncludesTotalIntensityAndState() {
-        let label = ChartAccessibility.dayCellLabel(
-            date: Date(timeIntervalSince1970: 1_700_000_000),
-            totalSeconds: 3600, maxSeconds: 3600,
-            isSelected: true, isToday: true,
-            locale: Locale(identifier: "en_US")
-        )
-        XCTAssertTrue(label.contains("tracked"))
-        XCTAssertTrue(label.contains("High activity"))
-        XCTAssertTrue(label.contains("Today"))
-        XCTAssertTrue(label.contains("Selected"))
-    }
-
-    func testDayCellLabelEmptyDay() {
-        let label = ChartAccessibility.dayCellLabel(date: Date(), totalSeconds: 0, maxSeconds: 100)
-        XCTAssertTrue(label.contains("No time tracked"))
-        XCTAssertTrue(label.contains("No activity"))
-        XCTAssertFalse(label.contains("Selected"))
-    }
-
     func testIntensityBuckets() {
         XCTAssertEqual(ChartAccessibility.intensityName(value: 10, max: 100), "Low")
         XCTAssertEqual(ChartAccessibility.intensityName(value: 50, max: 100), "Medium")
@@ -46,5 +26,17 @@ final class AccessibilityLabelTests: XCTestCase {
         XCTAssertEqual(ChartAccessibility.shareSummary(items: []), "Share of time: no data")
         let text = ChartAccessibility.shareSummary(items: [("Xcode", 300), ("Safari", 100)])
         XCTAssertTrue(text.contains("Xcode 75 percent"))
+    }
+
+    func testDurationBarSummary() {
+        XCTAssertEqual(ChartAccessibility.durationBarSummary(items: [], label: "Daily focus"), "Daily focus: no data")
+        let text = ChartAccessibility.durationBarSummary(items: [("Mon", 3600), ("Tue", 7200)], label: "Daily focus")
+        XCTAssertTrue(text.hasPrefix("Daily focus: 2 bars"))
+        XCTAssertTrue(text.contains("Peak: Tue"))
+    }
+
+    func testBarChartSummaryUsesLabel() {
+        XCTAssertEqual(ChartAccessibility.barChartSummary(items: [], label: "Daily visits"), "Daily visits: no data")
+        XCTAssertTrue(ChartAccessibility.barChartSummary(items: [("a", 1), ("b", 5)], label: "Visits").contains("Peak: b with 5"))
     }
 }

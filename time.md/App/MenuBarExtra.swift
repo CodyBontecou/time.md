@@ -268,6 +268,10 @@ struct MenuBarLabel: View {
                     .monospacedDigit()
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("time.md")
+        .accessibilityValue(style.showsTime ? "Today \(formatCompact(todayTotal))" : "")
+        .accessibilityHint("Opens today's screen time summary")
         .task(id: style.rawValue) {
             guard style.showsTime else { return }
             PerformanceTrace.event("MenuBarLabel initial total task scheduled")

@@ -892,6 +892,9 @@ struct TimingOverviewView: View {
                     .onTapGesture { navigate(to: .webHistory) }
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Web visits by hour")
+        .accessibilityValue(ChartAccessibility.barChartSummary(items: webHourlyCounts.map { (formatHourShort($0.hour), $0.visitCount) }, label: "Web visits by hour"))
     }
 
     // MARK: - Detail Table

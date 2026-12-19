@@ -633,6 +633,9 @@ struct TypingIntensityTimelineView: View {
                         .foregroundStyle(BrutalTheme.accent)
                     }
                     .frame(minHeight: 280)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Keystrokes over time")
+                    .accessibilityValue(ChartAccessibility.barChartSummary(items: points.map { ($0.date.formatted(date: .abbreviated, time: .shortened), $0.count) }, label: "Keystrokes over time"))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

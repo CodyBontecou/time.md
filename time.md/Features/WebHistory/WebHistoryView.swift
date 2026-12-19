@@ -977,6 +977,9 @@ struct WebHistoryView: View {
             }
         }
         .frame(height: 200)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Daily visits")
+        .accessibilityValue(ChartAccessibility.barChartSummary(items: dailyCounts.map { (Self.axisDateFormatter.string(from: $0.date), $0.visitCount) }, label: "Daily visits"))
     }
 
     private var hourlyDistributionChart: some View {
@@ -1016,6 +1019,9 @@ struct WebHistoryView: View {
             }
         }
         .frame(height: 180)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Visits by hour")
+        .accessibilityValue(ChartAccessibility.barChartSummary(items: hourlyCounts.map { ("\($0.hour):00", $0.visitCount) }, label: "Visits by hour"))
     }
 
     // MARK: - Data loading

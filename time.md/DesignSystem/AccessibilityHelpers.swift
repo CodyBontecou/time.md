@@ -44,32 +44,21 @@ enum ChartAccessibility {
         return "Activity heatmap: \(cells.count) cells, total \(DurationFormatter.short(total))"
     }
 
-    static func barChartSummary(items: [(String, Int)]) -> String {
-        guard !items.isEmpty else { return "Bar chart: no data" }
+    static func barChartSummary(items: [(String, Int)], label: String = "Bar chart") -> String {
+        guard !items.isEmpty else { return "\(label): no data" }
         let total = items.map(\.1).reduce(0, +)
         if let peak = items.max(by: { $0.1 < $1.1 }) {
-            return "Bar chart: \(items.count) bars, total \(total). Peak: \(peak.0) with \(peak.1)"
+            return "\(label): \(items.count) bars, total \(total). Peak: \(peak.0) with \(peak.1)"
         }
-        return "Bar chart: \(items.count) bars, total \(total)"
+        return "\(label): \(items.count) bars, total \(total)"
     }
 
-    /// Label for a calendar day cell: date, tracked total, intensity, and state.
-    static func dayCellLabel(
-        date: Date,
-        totalSeconds: Double,
-        maxSeconds: Double,
-        isSelected: Bool = false,
-        isToday: Bool = false,
-        locale: Locale = .current
-    ) -> String {
-        var style = Date.FormatStyle(date: .complete, time: .omitted).locale(locale)
-        style.timeZone = .current
-        var parts = [date.formatted(style)]
-        parts.append(totalSeconds > 0 ? "\(DurationFormatter.short(totalSeconds)) tracked" : "No time tracked")
-        parts.append("\(intensityName(value: totalSeconds, max: maxSeconds)) activity")
-        if isToday { parts.append("Today") }
-        if isSelected { parts.append("Selected") }
-        return parts.joined(separator: ", ")
+    /// Summary for a bar chart whose values are durations in seconds.
+    static func durationBarSummary(items: [(String, Double)], label: String) -> String {
+        let valid = items.filter { $0.1.isFinite && $0.1 >= 0 }
+        guard !valid.isEmpty, let peak = valid.max(by: { $0.1 < $1.1 }) else { return "\(label): no data" }
+        let total = valid.reduce(0) { $0 + $1.1 }
+        return "\(label): \(valid.count) bars, total \(DurationFormatter.short(total)). Peak: \(peak.0) with \(DurationFormatter.short(peak.1))"
     }
 
     /// Low / medium / high / none bucket for a value relative to a maximum.

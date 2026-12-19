@@ -10,6 +10,16 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_16.2.app/Contents/Developer
 
 jobs:
+  release-preflight:
+    name: Appcast Preflight
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Validate appcast (no credentials required)
+        run: scripts/release-preflight.sh appcast
+
   build-macos:
     name: Build and Test macOS
     runs-on: macos-15

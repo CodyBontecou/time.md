@@ -138,7 +138,7 @@ struct TimingOverviewView: View {
                     Text("—")
                         .foregroundColor(BrutalTheme.textTertiary)
                     Text(DurationFormatter.short(totalSeconds))
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .font(ScaledFont(size: 10, weight: .bold, design: .monospaced))
                         .foregroundColor(BrutalTheme.accent)
                 }
             }
@@ -151,9 +151,9 @@ struct TimingOverviewView: View {
 
         return HStack(spacing: 4) {
             Image(systemName: isUp ? "arrow.up.right" : "arrow.down.right")
-                .font(.system(size: 10, weight: .bold))
+                .font(ScaledFont(size: 10, weight: .bold))
             Text(String(format: "%.0f%%", abs(pct)))
-                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                .font(ScaledFont(size: 11, weight: .bold, design: .monospaced))
         }
         .foregroundColor(isUp ? BrutalTheme.danger : BrutalTheme.positive)
         .padding(.horizontal, 8)
@@ -449,7 +449,7 @@ struct TimingOverviewView: View {
                         .fill(BrutalTheme.color(for: name))
                         .frame(width: 7, height: 7)
                     Text(AppNameDisplay.displayName(for: name, mode: appNameDisplayMode))
-                        .font(.system(.caption, weight: .medium))
+                        .font(ScaledFont(size: 10, weight: .medium))
                         .foregroundColor(BrutalTheme.textPrimary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -467,7 +467,7 @@ struct TimingOverviewView: View {
                         .fill(BrutalTheme.appColorOther)
                         .frame(width: 7, height: 7)
                     Text("Other")
-                        .font(.system(size: 10, weight: .medium))
+                        .font(ScaledFont(size: 10, weight: .medium))
                         .foregroundColor(BrutalTheme.textPrimary)
                     Spacer()
                     Text(DurationFormatter.short(otherSeconds))
@@ -507,6 +507,9 @@ struct TimingOverviewView: View {
                                 Text(verbatim: name)
                                     .font(BrutalTheme.captionMono)
                                     .lineLimit(1)
+                                    .truncationMode(.middle)
+                                    .minimumScaleFactor(0.75)
+                                    .frame(maxWidth: 140, alignment: .trailing)
                             }
                         }
                     }
@@ -550,7 +553,7 @@ struct TimingOverviewView: View {
                 ForEach(0..<24, id: \.self) { hour in
                     if hour % 4 == 0 {
                         Text(formatHourShort(hour))
-                            .font(.system(size: 8, weight: .medium, design: .monospaced))
+                            .font(ScaledFont(size: 8, weight: .medium, design: .monospaced))
                             .foregroundColor(BrutalTheme.textTertiary)
                             .frame(maxWidth: .infinity)
                     } else {
@@ -563,7 +566,7 @@ struct TimingOverviewView: View {
             ForEach(0..<7, id: \.self) { weekday in
                 HStack(spacing: 2) {
                     Text(weekdays[weekday])
-                        .font(.system(size: 9, weight: .medium, design: .monospaced))
+                        .font(ScaledFont(size: 9, weight: .medium, design: .monospaced))
                         .foregroundColor(BrutalTheme.textTertiary)
                         .frame(width: 32, alignment: .trailing)
 
@@ -584,7 +587,7 @@ struct TimingOverviewView: View {
 
     private func emptyChartLabel(_ text: LocalizedStringKey) -> some View {
         Text(text)
-            .font(.system(size: 13, weight: .medium))
+            .font(ScaledFont(size: 13, weight: .medium))
             .foregroundColor(BrutalTheme.textTertiary)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
     }
@@ -597,7 +600,7 @@ struct TimingOverviewView: View {
                 ForEach(insights) { insight in
                     HStack(spacing: 8) {
                         Image(systemName: insight.icon)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(ScaledFont(size: 11, weight: .semibold))
                             .foregroundColor(insightColor(insight.sentiment))
                             .frame(width: 20, height: 20)
                             .background(
@@ -605,7 +608,7 @@ struct TimingOverviewView: View {
                                     .fill(insightColor(insight.sentiment).opacity(0.12))
                             )
                         Text(LocalizedStringKey(insight.text))
-                            .font(.system(size: 12, weight: .medium))
+                            .font(ScaledFont(size: 12, weight: .medium))
                             .foregroundColor(BrutalTheme.textPrimary)
                             .lineLimit(1)
                     }
@@ -651,7 +654,7 @@ struct TimingOverviewView: View {
 
                     HStack(spacing: 6) {
                         Image(systemName: isWebHistoryLoading ? "clock.arrow.circlepath" : "globe")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(ScaledFont(size: 11, weight: .bold))
                         Text(isWebHistoryLoading ? "Loading…" : (isWebHistoryDeferred ? "Deferred" : "\(webVisitCount) visits"))
                             .font(BrutalTheme.captionMono)
                     }
@@ -662,13 +665,13 @@ struct TimingOverviewView: View {
                     webHistoryLoadingPlaceholder
                 } else if let webHistoryError {
                     Text(webHistoryError.localizedDescription)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(ScaledFont(size: 12, weight: .medium))
                         .foregroundColor(BrutalTheme.textTertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, 8)
                 } else if isWebHistoryDeferred {
                     Text("Web history summary will appear after browser history warms in the background.")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(ScaledFont(size: 12, weight: .medium))
                         .foregroundColor(BrutalTheme.textTertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, 8)
@@ -758,7 +761,7 @@ struct TimingOverviewView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("\(webVisitCount)")
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .font(ScaledFont(size: 30, weight: .bold, design: .rounded))
                     .foregroundColor(BrutalTheme.textPrimary)
                     .contentTransition(.numericText(value: Double(webVisitCount)))
                 Text("visits")
@@ -772,7 +775,7 @@ struct TimingOverviewView: View {
                         .font(BrutalTheme.captionMono)
                         .foregroundColor(BrutalTheme.textTertiary)
                     Text(topDomain.domain)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(ScaledFont(size: 13, weight: .semibold))
                         .foregroundColor(BrutalTheme.textPrimary)
                         .lineLimit(1)
                 }
@@ -792,7 +795,7 @@ struct TimingOverviewView: View {
                             .foregroundColor(BrutalTheme.textTertiary)
                             .frame(width: 24, alignment: .leading)
                         Text(domain.domain)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(ScaledFont(size: 12, weight: .medium))
                             .foregroundColor(BrutalTheme.textPrimary)
                             .lineLimit(1)
                         Spacer(minLength: 8)
@@ -905,7 +908,7 @@ struct TimingOverviewView: View {
                             .foregroundColor(BrutalTheme.textTertiary)
 
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(ScaledFont(size: 11, weight: .bold))
                             .foregroundColor(BrutalTheme.textTertiary)
                             .rotationEffect(.degrees(isDetailTableExpanded ? 180 : 0))
                     }
@@ -1165,7 +1168,7 @@ struct TimingOverviewView: View {
                 .font(BrutalTheme.captionMono)
                 .foregroundColor(BrutalTheme.textTertiary)
             Text(value)
-                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                .font(ScaledFont(size: 11, weight: .bold, design: .monospaced))
                 .foregroundColor(BrutalTheme.textPrimary)
         }
         .padding(.horizontal, 8)
@@ -1209,7 +1212,7 @@ private struct TimingStatCard: View {
     var body: some View {
         HStack(alignment: .center, spacing: 9) {
             Image(systemName: icon)
-                .font(.system(size: 13, weight: .semibold))
+                .font(ScaledFont(size: 13, weight: .semibold))
                 .foregroundColor(color)
                 .frame(width: 20, height: 20)
                 .background(
@@ -1220,19 +1223,19 @@ private struct TimingStatCard: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(verbatim: value)
-                        .font(.system(size: 17, weight: .bold, design: .rounded))
+                        .font(ScaledFont(size: 17, weight: .bold, design: .rounded))
                         .foregroundColor(BrutalTheme.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
 
                     Text(title)
-                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                        .font(ScaledFont(size: 9, weight: .semibold, design: .monospaced))
                         .foregroundColor(BrutalTheme.textTertiary)
                         .lineLimit(1)
                 }
 
                 Text(verbatim: detail)
-                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                    .font(ScaledFont(size: 9, weight: .medium, design: .monospaced))
                     .foregroundColor(BrutalTheme.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)

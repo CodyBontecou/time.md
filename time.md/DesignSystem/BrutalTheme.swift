@@ -535,17 +535,18 @@ enum BrutalTheme {
 
     // MARK: Typography — Geist Sans/Mono-inspired tokens
     // The app uses San Francisco as the native fallback for Geist Sans.
-    // Semantic text styles so text follows the user's preferred content size.
-    static let displayFont: Font = .system(.largeTitle, design: .default, weight: .semibold)
-    static let headingFont: Font = .system(.headline, design: .default, weight: .semibold)
-    static let bodyMono: Font = .system(.body, design: .default, weight: .regular)
-    static let copyFont: Font = .system(.body, design: .default, weight: .regular)
-    static let labelFont: Font = .system(.callout, design: .default, weight: .regular)
-    static let captionMono: Font = .system(.caption, design: .default, weight: .regular)
-    static let metricFont: Font = .system(.title, design: .monospaced, weight: .semibold)
-    static let metricSmall: Font = .system(.title3, design: .monospaced, weight: .semibold)
-    static let tableHeader: Font = .system(.caption, design: .default, weight: .medium)
-    static let tableBody: Font = .system(.callout, design: .default, weight: .regular)
+    // Point sizes are unchanged; use `.font(token)` so they scale with the
+    // `dynamicTypeSize` environment value (see `ScaledFont`).
+    static let displayFont = ScaledFont(size: 32, weight: .semibold)
+    static let headingFont = ScaledFont(size: 14, weight: .semibold)
+    static let bodyMono = ScaledFont(size: 14)
+    static let copyFont = ScaledFont(size: 14)
+    static let labelFont = ScaledFont(size: 13)
+    static let captionMono = ScaledFont(size: 12)
+    static let metricFont = ScaledFont(size: 24, weight: .semibold, design: .monospaced)
+    static let metricSmall = ScaledFont(size: 16, weight: .semibold, design: .monospaced)
+    static let tableHeader = ScaledFont(size: 12, weight: .medium)
+    static let tableBody = ScaledFont(size: 13)
 
     // MARK: App Color Palette
     static var appColors: [Color] { activePalette.appColors.map(color(from:)) }
@@ -732,7 +733,7 @@ struct GeistSegmentedButtonStyle: ButtonStyle {
 struct GeistPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.body, design: .default, weight: .medium))
+            .font(ScaledFont(size: 14, weight: .medium))
             .minimumScaleFactor(0.8)
             .foregroundColor(BrutalTheme.background)
             .padding(.horizontal, 10)
@@ -748,7 +749,7 @@ struct GeistPrimaryButtonStyle: ButtonStyle {
 struct GeistSecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.body, design: .default, weight: .medium))
+            .font(ScaledFont(size: 14, weight: .medium))
             .minimumScaleFactor(0.8)
             .foregroundColor(BrutalTheme.textPrimary)
             .padding(.horizontal, 10)
@@ -805,5 +806,52 @@ private extension NSColor {
             blue: CGFloat(b) / 255,
             alpha: CGFloat(a) / 255
         )
+    }
+}
+
+// MARK: - Scaled typography
+
+/// A fixed base-size font that scales with the `dynamicTypeSize` environment value.
+/// macOS semantic text styles use fixed sizes, so the scaling is done here instead.
+struct ScaledFont: Equatable {
+    var size: CGFloat
+    var weight: Font.Weight = .regular
+    var design: Font.Design = .default
+
+    /// Multiplier applied to the base size; `.large` (the macOS default) is 1.0.
+    static func scale(for size: DynamicTypeSize) -> CGFloat {
+        switch size {
+        case .xSmall: return 0.85
+        case .small: return 0.92
+        case .medium, .large: return 1.0
+        case .xLarge: return 1.1
+        case .xxLarge: return 1.2
+        case .xxxLarge: return 1.3
+        case .accessibility1: return 1.5
+        case .accessibility2: return 1.7
+        case .accessibility3: return 1.9
+        case .accessibility4: return 2.1
+        case .accessibility5: return 2.3
+        @unknown default: return 1.0
+        }
+    }
+
+    func font(at dynamicTypeSize: DynamicTypeSize) -> Font {
+        .system(size: size * Self.scale(for: dynamicTypeSize), weight: weight, design: design)
+    }
+}
+
+private struct ScaledFontModifier: ViewModifier {
+    let scaledFont: ScaledFont
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func body(content: Content) -> some View {
+        content.font(scaledFont.font(at: dynamicTypeSize))
+    }
+}
+
+extension View {
+    func font(_ scaledFont: ScaledFont) -> some View {
+        modifier(ScaledFontModifier(scaledFont: scaledFont))
     }
 }

@@ -96,9 +96,9 @@ struct TimingReportsView: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(ScaledFont(size: 13, weight: .semibold))
                     Text(isExporting ? "Exporting…" : "Export")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(ScaledFont(size: 12, weight: .semibold))
                 }
             }
             .buttonStyle(GeistPrimaryButtonStyle())
@@ -167,12 +167,12 @@ struct TimingReportsView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
-                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .font(ScaledFont(size: 9, weight: .bold, design: .monospaced))
                     .foregroundColor(BrutalTheme.textTertiary)
                     .tracking(1)
 
                 Text(verbatim: value)
-                    .font(.system(size: 18, weight: .bold, design: .monospaced))
+                    .font(ScaledFont(size: 18, weight: .bold, design: .monospaced))
                     .foregroundColor(BrutalTheme.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -221,6 +221,7 @@ struct TimingReportsView: View {
                     .cornerRadius(4)
                 }
                 .chartXAxis { hoursXAxisMarks }
+                .chartYAxis { truncatedLabelYAxisMarks }
                 .frame(height: 240)
             }
 
@@ -237,6 +238,7 @@ struct TimingReportsView: View {
                     .cornerRadius(4)
                 }
                 .chartXAxis { hoursXAxisMarks }
+                .chartYAxis { truncatedLabelYAxisMarks }
                 .frame(height: 240)
             }
 
@@ -254,6 +256,22 @@ struct TimingReportsView: View {
                 }
                 .chartYAxis { hoursYAxisMarks }
                 .frame(height: 200)
+            }
+        }
+    }
+
+    /// Y-axis labels that truncate/scale instead of squeezing the plot area when names are long.
+    @AxisContentBuilder
+    private var truncatedLabelYAxisMarks: some AxisContent {
+        AxisMarks(position: .leading) { value in
+            AxisValueLabel {
+                if let name = value.as(String.self) {
+                    Text(verbatim: name)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .minimumScaleFactor(0.75)
+                        .frame(maxWidth: 140, alignment: .trailing)
+                }
             }
         }
     }
@@ -316,7 +334,7 @@ struct TimingReportsView: View {
                         .cornerRadius(4)
                         .annotation(position: .top, alignment: .center, spacing: 4) {
                             Text(DurationFormatter.short(avg.averageSeconds))
-                                .font(.system(size: 8, weight: .medium, design: .monospaced))
+                                .font(ScaledFont(size: 8, weight: .medium, design: .monospaced))
                                 .foregroundColor(BrutalTheme.textTertiary)
                         }
                     }

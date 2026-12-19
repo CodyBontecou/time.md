@@ -78,10 +78,10 @@ struct TimingProjectsView: View {
             // Search
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 12))
+                    .font(ScaledFont(size: 12))
                     .foregroundColor(BrutalTheme.textTertiary)
                 TextField("Search apps or categories...", text: $searchText)
-                    .font(.system(size: 12))
+                    .font(ScaledFont(size: 12))
                     .textFieldStyle(.plain)
             }
             .padding(.horizontal, 10)
@@ -107,7 +107,7 @@ struct TimingProjectsView: View {
                 }
             } label: {
                 Text(expandedCategories.count == appsByCategory.count ? "Collapse All" : "Expand All")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(ScaledFont(size: 11, weight: .medium))
                     .foregroundColor(BrutalTheme.textSecondary)
             }
             .buttonStyle(.plain)
@@ -149,7 +149,7 @@ struct TimingProjectsView: View {
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(ScaledFont(size: 10, weight: .bold))
                         .foregroundColor(BrutalTheme.textTertiary)
                         .frame(width: 14)
 
@@ -158,11 +158,11 @@ struct TimingProjectsView: View {
                         .frame(width: 10, height: 10)
 
                     Image(systemName: "folder.fill")
-                        .font(.system(size: 13))
+                        .font(ScaledFont(size: 13))
                         .foregroundColor(BrutalTheme.color(for: group.category))
 
                     Text(verbatim: group.category)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(ScaledFont(size: 13, weight: .semibold))
                         .foregroundColor(BrutalTheme.textPrimary)
 
                     Text("(\(group.apps.count))")
@@ -184,7 +184,7 @@ struct TimingProjectsView: View {
                     .frame(width: 100, height: 6)
 
                     Text(DurationFormatter.short(group.totalSeconds))
-                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                        .font(ScaledFont(size: 12, weight: .semibold, design: .monospaced))
                         .foregroundColor(BrutalTheme.textPrimary)
                         .frame(width: 70, alignment: .trailing)
 
@@ -225,7 +225,7 @@ struct TimingProjectsView: View {
             #endif
 
             AppNameText(app.appName)
-                .font(.system(size: 11, weight: .medium))
+                .font(ScaledFont(size: 11, weight: .medium))
                 .foregroundColor(BrutalTheme.textPrimary)
                 .lineLimit(1)
 
@@ -247,7 +247,7 @@ struct TimingProjectsView: View {
                 editCategory = categoryMappings.first(where: { $0.appName == app.appName })?.category ?? ""
             } label: {
                 Image(systemName: "pencil")
-                    .font(.system(size: 10))
+                    .font(ScaledFont(size: 10))
                     .foregroundColor(BrutalTheme.textTertiary)
             }
             .buttonStyle(.plain)
@@ -267,7 +267,7 @@ struct TimingProjectsView: View {
     private func categoryEditor(for appName: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Assign Category")
-                .font(.system(size: 13, weight: .semibold))
+                .font(ScaledFont(size: 13, weight: .semibold))
                 .foregroundColor(BrutalTheme.textPrimary)
 
             AppNameText(appName)
@@ -276,7 +276,7 @@ struct TimingProjectsView: View {
 
             TextField("Category name", text: $editCategory)
                 .textFieldStyle(.roundedBorder)
-                .font(.system(size: 12))
+                .font(ScaledFont(size: 12))
 
             // Quick category suggestions
             let existingCategories = Array(Set(categoryMappings.map(\.category))).sorted()
@@ -289,7 +289,7 @@ struct TimingProjectsView: View {
                             } label: {
                                 Text(verbatim: cat)
                             }
-                            .font(.system(size: 10, weight: .medium))
+                            .font(ScaledFont(size: 10, weight: .medium))
                             .buttonStyle(.bordered)
                         }
                     }
@@ -361,7 +361,7 @@ struct TimingProjectsView: View {
                                         .fill(BrutalTheme.color(for: group.category))
                                         .frame(width: 8, height: 8)
                                     Text(verbatim: group.category)
-                                        .font(.system(size: 10, weight: .medium))
+                                        .font(ScaledFont(size: 10, weight: .medium))
                                         .foregroundColor(BrutalTheme.textPrimary)
                                         .lineLimit(1)
                                     Spacer()
@@ -402,7 +402,7 @@ struct TimingProjectsView: View {
                 .foregroundColor(BrutalTheme.textTertiary)
             Spacer()
             Text(verbatim: value)
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .font(ScaledFont(size: 11, weight: .semibold, design: .monospaced))
                 .foregroundColor(BrutalTheme.textPrimary)
                 .lineLimit(1)
         }

@@ -226,3 +226,19 @@ final class ExportAutomationFormStateTests: XCTestCase {
         XCTAssertEqual(sqlite3_exec(db, sql, nil, nil, nil), SQLITE_OK)
     }
 }
+
+final class ScaledFontTests: XCTestCase {
+    func testScaleKeepsBaseSizeAtDefaultAndGrowsWithAccessibilitySizes() {
+        XCTAssertEqual(ScaledFont.scale(for: .large), 1.0)
+        XCTAssertLessThan(ScaledFont.scale(for: .small), 1.0)
+        XCTAssertGreaterThan(ScaledFont.scale(for: .xxxLarge), ScaledFont.scale(for: .large))
+        XCTAssertGreaterThan(ScaledFont.scale(for: .accessibility3), ScaledFont.scale(for: .xxxLarge))
+    }
+
+    func testTokensKeepOriginalPointSizes() {
+        XCTAssertEqual(BrutalTheme.captionMono.size, 12)
+        XCTAssertEqual(BrutalTheme.tableBody.size, 13)
+        XCTAssertEqual(BrutalTheme.bodyMono.size, 14)
+        XCTAssertEqual(BrutalTheme.displayFont.size, 32)
+    }
+}

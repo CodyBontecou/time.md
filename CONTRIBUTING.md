@@ -210,3 +210,7 @@ By contributing, you agree that your contributions will be licensed under the GN
 ---
 
 Thank you for contributing! 🎉
+
+## Info.plist
+
+The macOS app target uses the root `Info.plist` (`INFOPLIST_FILE = Info.plist`). Edit usage descriptions (`NSInputMonitoringUsageDescription`, `NSAccessibilityUsageDescription`) only there. Run `scripts/check-info-plist.sh [path/to/time.md.app]` to verify the source plist and, optionally, a built bundle.

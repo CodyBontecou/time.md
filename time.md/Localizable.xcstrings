@@ -1833,6 +1833,12 @@
             "value": "เลือก %1$lld แอป%2$@"
           }
         },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld uygulama seçildi%2$@"
+          }
+        },
         "ur": {
           "stringUnit": {
             "state": "translated",
@@ -2307,6 +2313,12 @@
             "value": "เลือก %1$lld หมวดหมู่%2$@"
           }
         },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld kategori seçildi%2$@"
+          }
+        },
         "ur": {
           "stringUnit": {
             "state": "translated",
@@ -2603,6 +2615,12 @@
             "value": "เลือก %1$lld วัน%2$@"
           }
         },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld gün seçildi%2$@"
+          }
+        },
         "ur": {
           "stringUnit": {
             "state": "translated",
@@ -2725,6 +2743,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld อุปกรณ์%2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld cihaz%2$@"
           }
         },
         "ur": {
@@ -3199,6 +3223,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "เปิดใช้การติดตาม %1$lld จาก %2$lld เบราว์เซอร์ที่ติดตั้ง%3$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüklü %2$lld tarayıcıdan %1$lld tanesi takip için etkin%3$@"
           }
         },
         "ur": {
@@ -3845,6 +3875,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld เซสชัน%2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld oturum%2$@"
           }
         },
         "ur": {
@@ -10515,6 +10551,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "จาก %1$lld อุปกรณ์ที่เลือก%2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçilen %1$lld cihaz genelinde%2$@"
           }
         },
         "ur": {

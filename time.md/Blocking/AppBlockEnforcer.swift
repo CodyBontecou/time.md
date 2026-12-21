@@ -50,13 +50,13 @@ struct AppBlockEnforcementResult: Hashable, Sendable {
     var errorDescription: String?
 }
 
-protocol AppBlockControlling: Sendable {
+nonisolated protocol AppBlockControlling: Sendable {
     func hide(_ app: AppBlockCandidate) async throws -> Bool
     func terminate(_ app: AppBlockCandidate) async throws -> Bool
     func activateBlockerApp() async
 }
 
-protocol AppBlockNoticePresenting: Sendable {
+nonisolated protocol AppBlockNoticePresenting: Sendable {
     func showBlockNotice(for app: AppBlockCandidate, match: AppBlockMatch, until blockedUntil: Date, action: AppBlockEnforcementAction) async
 }
 

@@ -13,34 +13,21 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# The macOS jobs (build-macos, lint) run on the Mac mini's self-hosted runner
-# (ci-runner account, label time-mini) because hosted macOS runners queue for
-# hours at times. scripts/ci/select-xcode.sh picks Xcode by version without sudo:
-# 27.3 first, 27.2 as fallback, because the mini updates Xcode on its own (as in
-# vox.md's apple-ci.yml). This repo is public, so pull requests from forks stay on hosted
-# macOS with its default Xcode and never run code on the mini.
+# The macOS jobs run on hosted macOS 26, not on the Mac mini. On the mini's runner
+# (a background LaunchDaemon, no login session) the app-hosted tests can't reach
+# testmanagerd ("Failed to establish communication with the test runner"), the
+# same limit that keeps vox.md's session-dependent tests hosted. The mini's two
+# shared CI slots also queued these jobs ~18 min, while hosted macOS starts at
+# once and is free for this public repo.
 
 jobs:
   build-macos:
     name: Build and Test macOS
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","time-mini"]') || 'macos-26' }}
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      - name: Select Xcode 27.3 or 27.2 (mini)
-        if: runner.environment == 'self-hosted'
-        run: ./scripts/ci/select-xcode.sh 27.3 27.2
-
-      - name: Choose the DerivedData folder
-        run: |
-          # The mini reuses one DerivedData folder for this job; hosted runs start clean.
-          if [ "$RUNNER_ENVIRONMENT" = self-hosted ]; then
-            echo "TIMEMD_DERIVED=$HOME/ci-derived/time.md-build-macos" >> "$GITHUB_ENV"
-          else
-            echo "TIMEMD_DERIVED=$RUNNER_TEMP/time.md-build-macos" >> "$GITHUB_ENV"
-          fi
 
       - name: Show toolchain
         run: |
@@ -53,13 +40,8 @@ jobs:
           xcodebuild -scheme "time.md" \
             -destination 'platform=macOS' \
             -configuration Debug \
-            -derivedDataPath "$TIMEMD_DERIVED" \
             CODE_SIGNING_ALLOWED=NO \
             test
-
-      - name: Remove build output (mini)
-        if: always() && runner.environment == 'self-hosted'
-        run: rm -rf build
 
   mobile:
     name: Typecheck and Test Mobile
@@ -103,7 +85,7 @@ jobs:
 
   lint:
     name: SwiftLint
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","time-mini"]') || 'macos-26' }}
+    runs-on: macos-26
     timeout-minutes: 30
     env:
       SWIFTLINT_VERSION: 0.65.1
@@ -112,13 +94,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Select Xcode 27.3 or 27.2 (mini)
-        if: runner.environment == 'self-hosted'
-        run: ./scripts/ci/select-xcode.sh 27.3 27.2
-
       - name: Install SwiftLint
         run: |
-          # The pinned portable release works without Homebrew (ci-runner can't brew install).
+          # Pinned portable release: same SwiftLint on every run.
           set -euo pipefail
           zip="$RUNNER_TEMP/portable_swiftlint.zip"
           curl -fsSL -o "$zip" "https://github.com/realm/SwiftLint/releases/download/$SWIFTLINT_VERSION/portable_swiftlint.zip"

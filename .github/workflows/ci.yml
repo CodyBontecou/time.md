@@ -15,8 +15,9 @@ concurrency:
 
 # The macOS jobs (build-macos, lint) run on the Mac mini's self-hosted runner
 # (ci-runner account, label time-mini) because hosted macOS runners queue for
-# hours at times. The mini pins Xcode 27.2 with ci-hooks/select-xcode.sh (no
-# sudo there). This repo is public, so pull requests from forks stay on hosted
+# hours at times. scripts/ci/select-xcode.sh picks Xcode by version without sudo:
+# 27.3 first, 27.2 as fallback, because the mini updates Xcode on its own (as in
+# vox.md's apple-ci.yml). This repo is public, so pull requests from forks stay on hosted
 # macOS with its default Xcode and never run code on the mini.
 
 jobs:
@@ -28,9 +29,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Select Xcode 27.2 (mini)
+      - name: Select Xcode 27.3 or 27.2 (mini)
         if: runner.environment == 'self-hosted'
-        run: '"$HOME/ci-hooks/select-xcode.sh" 27.2'
+        run: ./scripts/ci/select-xcode.sh 27.3 27.2
 
       - name: Choose the DerivedData folder
         run: |
@@ -111,9 +112,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Select Xcode 27.2 (mini)
+      - name: Select Xcode 27.3 or 27.2 (mini)
         if: runner.environment == 'self-hosted'
-        run: '"$HOME/ci-hooks/select-xcode.sh" 27.2'
+        run: ./scripts/ci/select-xcode.sh 27.3 27.2
 
       - name: Install SwiftLint
         run: |

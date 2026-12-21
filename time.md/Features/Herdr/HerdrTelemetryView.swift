@@ -259,6 +259,9 @@ struct HerdrTelemetryView: View {
                     }
                     .chartYAxisLabel("Hours")
                     .frame(height: 220)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Daily focus")
+                    .accessibilityValue(ChartAccessibility.durationBarSummary(items: data.dailyFocus.map { (shortDay($0.day), $0.totalSeconds) }, label: "Daily focus"))
                 }
             }
         }

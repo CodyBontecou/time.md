@@ -44,12 +44,61 @@ enum ChartAccessibility {
         return "Activity heatmap: \(cells.count) cells, total \(DurationFormatter.short(total))"
     }
 
-    static func barChartSummary(items: [(String, Int)]) -> String {
-        guard !items.isEmpty else { return "Bar chart: no data" }
+    static func barChartSummary(items: [(String, Int)], label: String = "Bar chart") -> String {
+        guard !items.isEmpty else { return "\(label): no data" }
         let total = items.map(\.1).reduce(0, +)
         if let peak = items.max(by: { $0.1 < $1.1 }) {
-            return "Bar chart: \(items.count) bars, total \(total). Peak: \(peak.0) with \(peak.1)"
+            return "\(label): \(items.count) bars, total \(total). Peak: \(peak.0) with \(peak.1)"
         }
-        return "Bar chart: \(items.count) bars, total \(total)"
+        return "\(label): \(items.count) bars, total \(total)"
+    }
+
+    /// Summary for a bar chart whose values are durations in seconds.
+    static func durationBarSummary(items: [(String, Double)], label: String) -> String {
+        let valid = items.filter { $0.1.isFinite && $0.1 >= 0 }
+        guard !valid.isEmpty, let peak = valid.max(by: { $0.1 < $1.1 }) else { return "\(label): no data" }
+        let total = valid.reduce(0) { $0 + $1.1 }
+        return "\(label): \(valid.count) bars, total \(DurationFormatter.short(total)). Peak: \(peak.0) with \(DurationFormatter.short(peak.1))"
+    }
+
+    /// Low / medium / high / none bucket for a value relative to a maximum.
+    static func intensityName(value: Double, max maxValue: Double) -> String {
+        guard value > 0, maxValue > 0 else { return "No" }
+        let ratio = value / maxValue
+        if ratio < 0.34 { return "Low" }
+        if ratio < 0.67 { return "Medium" }
+        return "High"
+    }
+
+    /// Summary for the cursor heatmap canvas (bins are 32px grid squares).
+    static func cursorHeatmapSummary(bins: [CursorHeatmapBin], clickCount: Int) -> String {
+        guard !bins.isEmpty else { return "Cursor heatmap: no data" }
+        let total = bins.reduce(0) { $0 + $1.samples }
+        let minX = bins.map(\.binX).min() ?? 0, maxX = bins.map(\.binX).max() ?? 0
+        let minY = bins.map(\.binY).min() ?? 0, maxY = bins.map(\.binY).max() ?? 0
+        let midX = Double(minX + maxX) / 2, midY = Double(minY + maxY) / 2
+        var quadrants = [String: Int]()
+        for b in bins {
+            let v = Double(b.binY) < midY ? "top" : "bottom"
+            let h = Double(b.binX) < midX ? "left" : "right"
+            quadrants["\(v) \(h)", default: 0] += b.samples
+        }
+        let busiest = quadrants.max { $0.value == $1.value ? $0.key > $1.key : $0.value < $1.value }
+        var text = "Cursor heatmap: \(bins.count) active areas, \(total) samples, \(clickCount) clicks."
+        if let busiest, total > 0 {
+            text += " Most activity in the \(busiest.key) of the screen (\(Int((Double(busiest.value) / Double(total) * 100).rounded())) percent)."
+        }
+        return text
+    }
+
+    /// Summary for a proportional (donut/pie) chart.
+    static func shareSummary(items: [(String, Double)], label: String = "Share of time") -> String {
+        let valid = items.filter { $0.1.isFinite && $0.1 > 0 }
+        let total = valid.reduce(0) { $0 + $1.1 }
+        guard total > 0 else { return "\(label): no data" }
+        let top = valid.sorted { $0.1 > $1.1 }.prefix(3).map {
+            "\($0.0) \(Int(($0.1 / total * 100).rounded())) percent"
+        }
+        return "\(label): total \(DurationFormatter.short(total)). " + top.joined(separator: ", ")
     }
 }

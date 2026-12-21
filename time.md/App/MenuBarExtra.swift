@@ -33,6 +33,9 @@ struct TimeMdMenuBarExtra: View {
                 }
             }
             .padding(.bottom, 4)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Today's screen time")
+            .accessibilityValue(formatDuration(todayTotal))
             
             Divider()
 
@@ -54,6 +57,9 @@ struct TimeMdMenuBarExtra: View {
                             .foregroundStyle(BrutalTheme.warning)
                     }
                     .font(.callout)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Active block: \(block.state.target.displayName ?? block.state.target.value)")
+                    .accessibilityValue("\(formatDuration(block.remainingSeconds)) remaining")
                 }
 
                 Divider()
@@ -87,6 +93,9 @@ struct TimeMdMenuBarExtra: View {
                             .foregroundStyle(.secondary)
                     }
                     .font(.callout)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(AppNameDisplay.displayName(for: app.appName, mode: .short))
+                    .accessibilityValue(formatDuration(app.totalSeconds))
                 }
             }
             
@@ -99,6 +108,7 @@ struct TimeMdMenuBarExtra: View {
                 Label("Open time.md", systemImage: "macwindow")
             }
             .buttonStyle(.plain)
+            .accessibilityHint("Opens the main time.md window")
 
             Button {
                 NSApplication.shared.terminate(nil)
@@ -106,6 +116,7 @@ struct TimeMdMenuBarExtra: View {
                 Label("Quit", systemImage: "power")
             }
             .buttonStyle(.plain)
+            .accessibilityHint("Quits time.md and stops tracking")
         }
         .padding()
         .frame(width: 220)
@@ -257,6 +268,10 @@ struct MenuBarLabel: View {
                     .monospacedDigit()
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("time.md")
+        .accessibilityValue(style.showsTime ? "Today \(formatCompact(todayTotal))" : "")
+        .accessibilityHint("Opens today's screen time summary")
         .task(id: style.rawValue) {
             guard style.showsTime else { return }
             PerformanceTrace.event("MenuBarLabel initial total task scheduled")

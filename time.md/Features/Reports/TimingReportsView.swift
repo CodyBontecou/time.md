@@ -223,6 +223,9 @@ struct TimingReportsView: View {
                 .chartXAxis { hoursXAxisMarks }
                 .chartYAxis { truncatedLabelYAxisMarks }
                 .frame(height: 240)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("App distribution")
+                .accessibilityValue(ChartAccessibility.durationBarSummary(items: topApps.prefix(10).map { (AppNameDisplay.displayName(for: $0.appName, mode: appNameDisplayMode), $0.totalSeconds) }, label: "App distribution"))
             }
 
         case .category:
@@ -240,6 +243,9 @@ struct TimingReportsView: View {
                 .chartXAxis { hoursXAxisMarks }
                 .chartYAxis { truncatedLabelYAxisMarks }
                 .frame(height: 240)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Category distribution")
+                .accessibilityValue(ChartAccessibility.durationBarSummary(items: topCategories.prefix(10).map { ($0.category, $0.totalSeconds) }, label: "Category distribution"))
             }
 
         case .day:
@@ -256,6 +262,9 @@ struct TimingReportsView: View {
                 }
                 .chartYAxis { hoursYAxisMarks }
                 .frame(height: 200)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Daily time")
+                .accessibilityValue(ChartAccessibility.trendSummary(points: trendPoints.map { ($0.date, $0.totalSeconds) }, label: "Daily time"))
             }
         }
     }
@@ -350,6 +359,9 @@ struct TimingReportsView: View {
                         }
                     }
                     .frame(height: 180)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Weekday averages")
+                    .accessibilityValue(ChartAccessibility.durationBarSummary(items: weekdayAverages.map { (weekdays[$0.weekday], $0.averageSeconds) }, label: "Weekday averages"))
                 }
             }
         }

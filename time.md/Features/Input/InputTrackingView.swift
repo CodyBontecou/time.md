@@ -150,6 +150,11 @@ struct CursorHeatmapView: View {
                         screenFrame: Self.screenFrame(for: selectedScreenID)
                     )
                     .frame(maxWidth: .infinity, minHeight: 360)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(ChartAccessibility.cursorHeatmapSummary(
+                        bins: bins.filter { $0.screenID == selectedScreenID },
+                        clickCount: clicks.filter { $0.screenID == selectedScreenID }.count
+                    ))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -628,6 +633,9 @@ struct TypingIntensityTimelineView: View {
                         .foregroundStyle(BrutalTheme.accent)
                     }
                     .frame(minHeight: 280)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Keystrokes over time")
+                    .accessibilityValue(ChartAccessibility.barChartSummary(items: points.map { ($0.date.formatted(date: .abbreviated, time: .shortened), $0.count) }, label: "Keystrokes over time"))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

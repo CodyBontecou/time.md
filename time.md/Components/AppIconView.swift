@@ -23,6 +23,7 @@ struct AppIconView: View {
             }
         }
         .frame(width: size, height: size)
+        .accessibilityHidden(true) // decorative; the app name is always shown beside it
     }
 }
 

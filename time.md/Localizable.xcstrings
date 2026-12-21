@@ -1797,6 +1797,12 @@
             "value": "%1$lld ऐप%2$@ चयनित"
           }
         },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld app%2$@ kiválasztva"
+          }
+        },
         "nb": {
           "stringUnit": {
             "state": "translated",
@@ -2277,6 +2283,12 @@
             "value": "%1$lld श्रेणी%2$@ चयनित"
           }
         },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld kategória%2$@ kiválasztva"
+          }
+        },
         "nb": {
           "stringUnit": {
             "state": "translated",
@@ -2579,6 +2591,12 @@
             "value": "%1$lld दिन%2$@ चयनित"
           }
         },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld nap%2$@ kiválasztva"
+          }
+        },
         "nb": {
           "stringUnit": {
             "state": "translated",
@@ -2707,6 +2725,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld डिवाइस%2$@"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld eszköz%2$@"
           }
         },
         "nb": {
@@ -3187,6 +3211,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "इंस्टॉल किए गए %2$lld ब्राउज़र%3$@ में से %1$lld ट्रैकिंग के लिए चालू"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld / %2$lld telepített böngésző%3$@ engedélyezve a követéshez"
           }
         },
         "nb": {
@@ -3839,6 +3869,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld सत्र%2$@"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld munkamenet%2$@"
           }
         },
         "nb": {
@@ -10515,6 +10551,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld चयनित डिवाइस%2$@ में"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld kiválasztott eszköz%2$@ összesítésében"
           }
         },
         "nb": {

@@ -1803,6 +1803,12 @@
             "value": "%1$lld app%2$@ kiválasztva"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld aplikasi%2$@ dipilih"
+          }
+        },
         "nb": {
           "stringUnit": {
             "state": "translated",
@@ -2289,6 +2295,12 @@
             "value": "%1$lld kategória%2$@ kiválasztva"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld kategori%2$@ dipilih"
+          }
+        },
         "nb": {
           "stringUnit": {
             "state": "translated",
@@ -2597,6 +2609,12 @@
             "value": "%1$lld nap%2$@ kiválasztva"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld hari%2$@ dipilih"
+          }
+        },
         "nb": {
           "stringUnit": {
             "state": "translated",
@@ -2731,6 +2749,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld eszköz%2$@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld perangkat%2$@"
           }
         },
         "nb": {
@@ -3217,6 +3241,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld / %2$lld telepített böngésző%3$@ engedélyezve a követéshez"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld dari %2$lld browser%3$@ terpasang diaktifkan untuk pelacakan"
           }
         },
         "nb": {
@@ -3875,6 +3905,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld munkamenet%2$@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld sesi%2$@"
           }
         },
         "nb": {
@@ -10557,6 +10593,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld kiválasztott eszköz%2$@ összesítésében"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di %1$lld perangkat%2$@ yang dipilih"
           }
         },
         "nb": {

@@ -20,6 +20,47 @@ final class DomainBlockHelperTests: XCTestCase {
         }
     }
 
+    func testInstallCommandRejectsContentThatDoesNotMatchExpectedHash() throws {
+        let dest = tempDirectory.appendingPathComponent("install-dest", isDirectory: true)
+        let helperPath = dest.appendingPathComponent("tools/helper").path
+        let plistPath = dest.appendingPathComponent("daemons/helper.plist").path
+        let statePath = dest.appendingPathComponent("state").path
+        let triggerPath = dest.appendingPathComponent("state/trigger").path
+
+        func run(helperHash: String?) throws -> Int32 {
+            let command = PrivilegedDomainBlockHelperClient.installCommand(
+                helperScript: "#!/bin/sh\necho tampered\n",
+                launchDaemonPlist: "<plist/>",
+                label: "test.label",
+                helperScriptPath: helperPath,
+                launchDaemonPlistPath: plistPath,
+                stateDirectoryPath: statePath,
+                triggerPath: triggerPath,
+                uid: getuid(),
+                gid: getgid(),
+                helperSHA256: helperHash,
+                installOwnership: "\(getuid()):\(getgid())",
+                runLaunchctl: false
+            )
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/bin/sh")
+            process.arguments = ["-c", command]
+            process.standardError = Pipe()
+            try process.run()
+            process.waitUntilExit()
+            return process.terminationStatus
+        }
+
+        XCTAssertNotEqual(try run(helperHash: String(repeating: "0", count: 64)), 0)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: helperPath))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: plistPath))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: statePath))
+
+        XCTAssertEqual(try run(helperHash: nil), 0)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: helperPath))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: plistPath))
+    }
+
     func testCompilerNormalizesDomainsAndBuildsIPv4IPv6HostsEntries() throws {
         let state = try DomainBlockDesiredState(
             domains: ["https://www.Reddit.com/r/swift", "reddit.com", "news.ycombinator.com"],

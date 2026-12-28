@@ -1,5 +1,8 @@
 # time.md
 
+> [!IMPORTANT]
+> time.md is no longer developed. [screentime.md](https://screentime.md) replaces it. This repository is archived and read-only.
+
 > **Open source, privacy-first screen time analytics for macOS and iOS.**
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)

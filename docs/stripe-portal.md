@@ -263,3 +263,17 @@ curl -X POST https://timemd.app/api/send-license-email \
   -H 'content-type: application/json' \
   -d '{"session_id":"cs_live_..."}'
 ```
+
+## Complimentary myself.md access
+
+Paid customers can open Settings → License & Trial → Claim myself.md access, or `/myself-claim.html` from the website footer or purchase-success page. Enter the activation key from the purchase email and choose Verify purchase and continue. The browser opens myself.md's existing OAuth login and explicit account confirmation. Each Stripe payment can unlock one account.
+
+`POST /api/myself-proof` verifies the key hash against an active D1 license and retrieves its live Stripe Checkout Session and PaymentIntent. It requires a completed time.md desktop-license payment with a positive amount and captured successful charge, no refund (including partial refunds), and no dispute. Trials, free licenses, revoked licenses and test-mode payments are ineligible. Failure returns 400/403/503 with a safe error and no-store response. No device activation, email or license issuance occurs. Only the canonical `time.md:stripe` payment intent reference is returned.
+
+`POST /api/myself-claim` accepts the activation key and forwards it to the fixed `https://myself.md/api/migration/proof` route. That route independently calls the fixed time.md verifier and issues its existing 15-minute random ticket. The time.md endpoint returns `status: awaiting_user` and an allowlisted myself.md claim URL; access is granted only after user sign-in and account confirmation. The key never enters a URL or browser storage. Only the random ticket crosses the OAuth handoff. Existing manual grants and automatic claims share the payment intent ID, preventing a second account claim. Grants are permanent once redeemed, matching the other existing-customer migrations.
+
+Use the existing DB and STRIPE_SECRET_KEY configuration. Deploy the time.md verification endpoint first, the myself.md verifier second, then publish the claim page and Mac update. The website/API claim flow was deployed on 12 October 2026. Actual customer Stripe verification and redemption remain untested; the native Mac Settings link requires a later signed app release. `npm run verify:myself-claim` exercises real handlers with SQLite and Stripe fixtures; run a real purchaser claim before release.
+
+Agent parity: myself.md's authenticated `get_lifetime_access` returns the same time.md claim URL, user steps and entitlement state. Secure activation-key entry, OAuth sign-in and account confirmation are browser handoffs requiring the user. Agents cannot redeem a claim or self-grant access; a later read reports completion after the shared billing service has applied it.
+
+The live rollout uses fetch `redirect: manual` and rejects redirects, because Cloudflare Workers rejects `redirect: error`. The regression suite includes upstream HTTP 302 rejection. Live smoke checks use a nonexistent license key to verify HTTP 403 through the complete time.md → myself.md → time.md verification chain without issuing a ticket or granting access.

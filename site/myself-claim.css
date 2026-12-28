@@ -1,0 +1,32 @@
+.claim-content {
+  max-width: 640px;
+}
+.claim-content h1 {
+  margin: 24px 0;
+  line-height: 1.15;
+}
+.claim-content p {
+  margin: 0 0 16px;
+}
+.claim-content form {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0 16px;
+}
+.claim-content input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-size: 16px;
+  color: inherit;
+  background: transparent;
+}
+.claim-content button {
+  white-space: normal;
+}
+.claim-content button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

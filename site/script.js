@@ -1,10 +1,9 @@
 /* ═══════════════════════════════════════════════
    time.md marketing interactions
-   Download links point to the signed release; trial and license CTAs create Stripe Checkout sessions through Cloudflare Pages Functions.
+   Download links point to the signed release. time.md is no longer sold, so there are no checkout buttons.
    ═══════════════════════════════════════════════ */
 
 const TIME_MD_DOWNLOAD_URL = 'https://timemd.app/api/download-trial';
-const TIME_MD_STANDARD_PRICE_LABEL = '$19.99';
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Scroll reveal with IntersectionObserver
@@ -150,11 +149,9 @@ internalLinks.forEach((link) => {
   });
 })();
 
-// Conversion links. Download anchors work without JavaScript; checkout CTAs POST to Pages Functions.
+// Download links work without JavaScript.
 (() => {
   const downloadLinks = document.querySelectorAll('[data-download-button]');
-  const trialLinks = document.querySelectorAll('[data-trial-button]');
-  const licenseLinks = document.querySelectorAll('[data-license-button]');
   const statusElements = document.querySelectorAll('[data-checkout-status]');
   const analyticsSessionStorageKey = 'timemd_analytics_session_id';
   const landingPathStorageKey = 'timemd_landing_path';
@@ -241,26 +238,6 @@ internalLinks.forEach((link) => {
     });
   };
 
-  const startCheckout = async (endpoint, source, loadingMessage, funnel) => {
-    setStatus(loadingMessage);
-    trackAnalyticsEvent('checkout_cta_clicked', { funnel, source });
-    try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ source, analytics: analyticsContext() }),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok || !payload.url) {
-        throw new Error(payload.error || 'Checkout is temporarily unavailable.');
-      }
-      window.location.href = payload.url;
-    } catch (error) {
-      trackAnalyticsEvent('checkout_session_create_failed', { funnel, source, metadata: { message: error.message } });
-      setStatus(`${error.message} Email cody@isolated.tech for purchase or trial help.`, 'error');
-    }
-  };
-
   if (window.location.pathname.endsWith('/cancel.html') || window.location.pathname.endsWith('cancel.html')) {
     trackAnalyticsEvent('checkout_cancel_page_view', { funnel: 'checkout', source: 'Stripe cancel page' });
   }
@@ -269,25 +246,10 @@ internalLinks.forEach((link) => {
     link.href = withAnalyticsQuery(TIME_MD_DOWNLOAD_URL);
     link.addEventListener('click', () => {
       trackAnalyticsEvent('download_cta_clicked', { funnel: 'trial_download', source: 'time.md marketing page' });
-      setStatus('Opening the signed macOS ZIP from timemd.app. Unlock requires a free trial or paid license.');
+      setStatus('Opening the signed macOS ZIP from timemd.app. You need an existing license or trial to use it.');
     });
   });
 
-  trialLinks.forEach((link) => {
-    link.href = '/api/create-trial-checkout-session';
-    link.addEventListener('click', (event) => {
-      event.preventDefault();
-      startCheckout('/api/create-trial-checkout-session', 'time.md marketing page', 'Opening Stripe Checkout for the free trial…', 'trial');
-    });
-  });
-
-  licenseLinks.forEach((link) => {
-    link.href = '/api/create-checkout-session';
-    link.addEventListener('click', (event) => {
-      event.preventDefault();
-      startCheckout('/api/create-checkout-session', 'time.md marketing page', `Opening Stripe Checkout for the one-time ${TIME_MD_STANDARD_PRICE_LABEL} license…`, 'license');
-    });
-  });
 })();
 
 // Hero slideshow

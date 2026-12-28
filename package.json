@@ -23,10 +23,11 @@
     "visualizations:build": "npm run visualizations:bundle && npm run visualizations:seo",
     "browser:firefox:sync": "node scripts/sync-firefox-extension.mjs",
     "browser:firefox:check": "node scripts/sync-firefox-extension.mjs --check",
-    "predeploy": "cp appcast.xml site/appcast.xml",
+    "predeploy": "node scripts/check-live-pages.mjs && cp appcast.xml site/appcast.xml",
     "deploy": "wrangler pages deploy site --project-name time-md",
     "db:migrate:local": "wrangler d1 migrations apply isolated-tech-store --local",
-    "db:migrate:remote": "wrangler d1 migrations apply isolated-tech-store --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply isolated-tech-store --remote",
+    "verify:myself-claim": "node scripts/verify-myself-claim.js"
   },
   "dependencies": {
     "puppeteer": "^25.19.0"

@@ -77,7 +77,17 @@ final class InputEventTracker: @unchecked Sendable {
     private var keystrokeLevel: KeystrokeTrackingLevel = .perKey
     private var cursorLevel: CursorTrackingLevel = .heatmap
 
-    private init() {
+    /// Supplies the frontmost app + secure-input state. Read at capture time
+    /// so each event carries its own attribution. Injectable for tests.
+    typealias AppStateProvider = @Sendable () -> ActiveAppTracker.CurrentAppSnapshot
+    private let appStateProvider: AppStateProvider
+
+    private convenience init() {
+        self.init(appStateProvider: { ActiveAppTracker.shared.snapshot() })
+    }
+
+    init(appStateProvider: @escaping AppStateProvider) {
+        self.appStateProvider = appStateProvider
         loadSettings()
     }
 
@@ -256,6 +266,9 @@ final class InputEventTracker: @unchecked Sendable {
 
         guard !paused else { return }
 
+        // Attribute the event to the app that is frontmost *now*, not at flush time.
+        let appState = appStateProvider()
+
         switch type {
         case .keyDown, .keyUp, .flagsChanged:
             guard !keystrokeLevel.isOff else { return }
@@ -265,30 +278,19 @@ final class InputEventTracker: @unchecked Sendable {
             let rawKeyCode = event.getIntegerValueField(.keyboardEventKeycode)
             let modifiers = event.flags.rawValue
 
-            let storedKeyCode: Int64 = keystrokeLevel.capturesKeyCode ? rawKeyCode : 0
-            let storedModifiers: Int64 = keystrokeLevel.capturesKeyCode
-                ? Int64(bitPattern: UInt64(modifiers))
-                : 0
-            let storedChar: String? = keystrokeLevel.capturesContent
+            // Don't even read the character for excluded apps / secure input.
+            guard appState.isScreenActive, !isExcluded(appState.bundleID) else { return }
+            let storedChar: String? = (keystrokeLevel.capturesContent && !appState.secureInput)
                 ? Self.character(from: event)
                 : nil
 
-            let pending = PendingKeystroke(
+            enqueueKeystroke(
                 ts: now,
-                keyCode: storedKeyCode,
-                modifiers: storedModifiers,
-                char: storedChar
+                keyCode: keystrokeLevel.capturesKeyCode ? rawKeyCode : 0,
+                modifiers: keystrokeLevel.capturesKeyCode ? Int64(bitPattern: UInt64(modifiers)) : 0,
+                char: storedChar,
+                appState: appState
             )
-            var shouldArmFlush = false
-            os_unfair_lock_lock(&bufferLock)
-            if keystrokeBuffer.count < Self.maxKeystrokeBufferEvents {
-                keystrokeBuffer.append(pending)
-                shouldArmFlush = markFlushScheduledLocked()
-            }
-            os_unfair_lock_unlock(&bufferLock)
-            if shouldArmFlush {
-                armFlushTimer()
-            }
 
         case .mouseMoved, .leftMouseDragged, .rightMouseDragged,
              .leftMouseDown, .leftMouseUp,
@@ -330,8 +332,11 @@ final class InputEventTracker: @unchecked Sendable {
                 dy = Double(event.getIntegerValueField(.scrollWheelEventDeltaAxis1))
             }
 
+            guard appState.isScreenActive, !isExcluded(appState.bundleID) else { return }
+
             let pending = PendingMouseEvent(
                 ts: now,
+                bundleID: appState.bundleID,
                 kind: kind,
                 button: button,
                 x: location.x,
@@ -357,6 +362,54 @@ final class InputEventTracker: @unchecked Sendable {
         default:
             break
         }
+    }
+
+    private func isExcluded(_ bundleID: String?) -> Bool {
+        guard let bundleID else { return false }
+        os_unfair_lock_lock(&bufferLock)
+        defer { os_unfair_lock_unlock(&bufferLock) }
+        return exclusionSet.contains(bundleID)
+    }
+
+    /// Buffers one keystroke with the app attribution captured at event time.
+    /// Events from excluded apps are dropped; under secure input neither the
+    /// character, key code nor modifiers are kept.
+    func enqueueKeystroke(
+        ts: Double,
+        keyCode: Int64,
+        modifiers: Int64,
+        char: String?,
+        appState: ActiveAppTracker.CurrentAppSnapshot
+    ) {
+        guard appState.isScreenActive, !isExcluded(appState.bundleID) else { return }
+        let secure = appState.secureInput
+        let pending = PendingKeystroke(
+            ts: ts,
+            bundleID: appState.bundleID,
+            secureInput: secure,
+            keyCode: secure ? 0 : keyCode,
+            modifiers: secure ? 0 : modifiers,
+            char: secure ? nil : char
+        )
+        var shouldArmFlush = false
+        os_unfair_lock_lock(&bufferLock)
+        if keystrokeBuffer.count < Self.maxKeystrokeBufferEvents {
+            keystrokeBuffer.append(pending)
+            shouldArmFlush = markFlushScheduledLocked()
+        }
+        os_unfair_lock_unlock(&bufferLock)
+        if shouldArmFlush {
+            armFlushTimer()
+        }
+    }
+
+    /// Test hook: removes and returns buffered events as (bundleID, secure, keyCode, modifiers, char).
+    func drainKeystrokesForTesting() -> [(bundleID: String?, secureInput: Bool, keyCode: Int64, modifiers: Int64, char: String?)] {
+        os_unfair_lock_lock(&bufferLock)
+        let out = keystrokeBuffer
+        keystrokeBuffer.removeAll()
+        os_unfair_lock_unlock(&bufferLock)
+        return out.map { ($0.bundleID, $0.secureInput, $0.keyCode, $0.modifiers, $0.char) }
     }
 
     private func shouldCaptureMouseMoveLocked(now: Double, location: CGPoint) -> Bool {
@@ -435,22 +488,12 @@ final class InputEventTracker: @unchecked Sendable {
         let mouseEvents = mouseBuffer
         keystrokeBuffer.removeAll(keepingCapacity: true)
         mouseBuffer.removeAll(keepingCapacity: true)
-        let exclusions = exclusionSet
         os_unfair_lock_unlock(&bufferLock)
 
         guard !keystrokes.isEmpty || !mouseEvents.isEmpty else { return }
 
-        let snapshot = ActiveAppTracker.shared.snapshot()
-        guard snapshot.isScreenActive else { return }
-
-        // Drop everything if the active app is excluded.
-        if let bundleID = snapshot.bundleID, exclusions.contains(bundleID) {
-            return
-        }
-
-        let bundleID = snapshot.bundleID
-        let secureInput = snapshot.secureInput
-        let appName = bundleID
+        // Exclusion, secure-input and app attribution were applied per event
+        // at capture time; the flush-time app is deliberately not consulted.
         let deviceID = DeviceInfo.current().id
         let screens = Self.screenSnapshot()
 
@@ -472,18 +515,13 @@ final class InputEventTracker: @unchecked Sendable {
                 writeKeystrokes(
                     keystrokes,
                     db: db,
-                    bundleID: bundleID,
-                    appName: appName,
-                    deviceID: deviceID,
-                    secureInput: secureInput
+                    deviceID: deviceID
                 )
             }
             if !mouseEvents.isEmpty {
                 writeMouseEvents(
                     mouseEvents,
                     db: db,
-                    bundleID: bundleID,
-                    appName: appName,
                     deviceID: deviceID,
                     screens: screens
                 )
@@ -498,10 +536,7 @@ final class InputEventTracker: @unchecked Sendable {
     private func writeKeystrokes(
         _ events: [PendingKeystroke],
         db: OpaquePointer,
-        bundleID: String?,
-        appName: String?,
-        deviceID: String,
-        secureInput: Bool
+        deviceID: String
     ) {
         let sql = """
         INSERT INTO keystroke_events
@@ -519,12 +554,12 @@ final class InputEventTracker: @unchecked Sendable {
         for evt in events {
             sqlite3_reset(statement)
             sqlite3_bind_double(statement, 1, evt.ts)
-            if let b = bundleID {
+            if let b = evt.bundleID {
                 sqlite3_bind_text(statement, 2, b, -1, transient)
             } else {
                 sqlite3_bind_null(statement, 2)
             }
-            if let n = appName {
+            if let n = evt.bundleID {
                 sqlite3_bind_text(statement, 3, n, -1, transient)
             } else {
                 sqlite3_bind_null(statement, 3)
@@ -532,7 +567,7 @@ final class InputEventTracker: @unchecked Sendable {
             sqlite3_bind_int64(statement, 4, evt.keyCode)
             sqlite3_bind_int64(statement, 5, evt.modifiers)
 
-            if secureInput {
+            if evt.secureInput {
                 sqlite3_bind_null(statement, 6)
             } else if let c = evt.char {
                 sqlite3_bind_text(statement, 6, c, -1, transient)
@@ -542,7 +577,7 @@ final class InputEventTracker: @unchecked Sendable {
 
             let isBoundary = Self.isWordBoundary(keyCode: evt.keyCode, char: evt.char)
             sqlite3_bind_int(statement, 7, isBoundary ? 1 : 0)
-            sqlite3_bind_int(statement, 8, secureInput ? 1 : 0)
+            sqlite3_bind_int(statement, 8, evt.secureInput ? 1 : 0)
             sqlite3_bind_text(statement, 9, deviceID, -1, transient)
 
             sqlite3_step(statement)
@@ -552,8 +587,6 @@ final class InputEventTracker: @unchecked Sendable {
     private func writeMouseEvents(
         _ events: [PendingMouseEvent],
         db: OpaquePointer,
-        bundleID: String?,
-        appName: String?,
         deviceID: String,
         screens: [(id: Int, frame: CGRect)]
     ) {
@@ -573,12 +606,12 @@ final class InputEventTracker: @unchecked Sendable {
         for evt in events {
             sqlite3_reset(statement)
             sqlite3_bind_double(statement, 1, evt.ts)
-            if let b = bundleID {
+            if let b = evt.bundleID {
                 sqlite3_bind_text(statement, 2, b, -1, transient)
             } else {
                 sqlite3_bind_null(statement, 2)
             }
-            if let n = appName {
+            if let n = evt.bundleID {
                 sqlite3_bind_text(statement, 3, n, -1, transient)
             } else {
                 sqlite3_bind_null(statement, 3)
@@ -727,6 +760,8 @@ final class InputEventTracker: @unchecked Sendable {
 
 private struct PendingKeystroke {
     let ts: Double
+    let bundleID: String?
+    let secureInput: Bool
     let keyCode: Int64
     let modifiers: Int64
     let char: String?
@@ -734,6 +769,7 @@ private struct PendingKeystroke {
 
 private struct PendingMouseEvent {
     let ts: Double
+    let bundleID: String?
     let kind: Int
     let button: Int
     let x: Double

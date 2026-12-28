@@ -730,7 +730,7 @@ button, input, textarea, select { font: inherit; }
   max-width: var(--content-max);
   margin: 0 auto;
   padding: 0 32px 56px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .stat {
@@ -806,7 +806,7 @@ button, input, textarea, select { font: inherit; }
 }
 
 .purchase-portal::before {
-  content: "$19.99";
+  content: none;
   position: absolute;
   top: 16px;
   right: max(24px, calc((100vw - var(--content-max)) / 2));

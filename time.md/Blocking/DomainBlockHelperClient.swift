@@ -1,3 +1,4 @@
+import CryptoKit
 import Darwin
 import Foundation
 
@@ -508,41 +509,84 @@ actor PrivilegedDomainBlockHelperClient: DomainBlockHelperClient {
     }
 
     private func installLaunchDaemon() async throws {
-        let tempDirectory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("time-md-domain-helper-install-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: tempDirectory) }
-
-        let tempHelper = tempDirectory.appendingPathComponent(configuration.label)
-        let tempPlist = tempDirectory.appendingPathComponent("\(configuration.label).plist")
-        try helperScript().write(to: tempHelper, atomically: true, encoding: .utf8)
-        try launchDaemonPlist().write(to: tempPlist, atomically: true, encoding: .utf8)
-
-        let uid = getuid()
-        let gid = getgid()
-        let script = [
-            "set -e",
-            "/bin/mkdir -p \(shellQuote(configuration.helperScriptURL.deletingLastPathComponent().path))",
-            "/bin/mkdir -p \(shellQuote(configuration.launchDaemonPlistURL.deletingLastPathComponent().path))",
-            "/bin/mkdir -p \(shellQuote(configuration.stateDirectoryURL.path))",
-            "/bin/cp \(shellQuote(tempHelper.path)) \(shellQuote(configuration.helperScriptURL.path))",
-            "/usr/sbin/chown root:wheel \(shellQuote(configuration.helperScriptURL.path))",
-            "/bin/chmod 0755 \(shellQuote(configuration.helperScriptURL.path))",
-            "/bin/cp \(shellQuote(tempPlist.path)) \(shellQuote(configuration.launchDaemonPlistURL.path))",
-            "/usr/sbin/chown root:wheel \(shellQuote(configuration.launchDaemonPlistURL.path))",
-            "/bin/chmod 0644 \(shellQuote(configuration.launchDaemonPlistURL.path))",
-            "/usr/sbin/chown -R \(uid):\(gid) \(shellQuote(configuration.stateDirectoryURL.path))",
-            "/bin/chmod 0700 \(shellQuote(configuration.stateDirectoryURL.path))",
-            "/usr/bin/touch \(shellQuote(configuration.triggerURL.path))",
-            "/usr/sbin/chown \(uid):\(gid) \(shellQuote(configuration.triggerURL.path))",
-            "/bin/chmod 0600 \(shellQuote(configuration.triggerURL.path))",
-            "/bin/launchctl bootout system/\(shellQuote(configuration.label)) >/dev/null 2>&1 || true",
-            "/bin/launchctl bootstrap system \(shellQuote(configuration.launchDaemonPlistURL.path))",
-            "/bin/launchctl enable system/\(shellQuote(configuration.label))",
-            "/bin/launchctl kickstart -k system/\(shellQuote(configuration.label)) >/dev/null 2>&1 || true"
-        ].joined(separator: "; ")
-
+        // The privileged command carries the file contents itself (no user-writable staging files).
+        let script = Self.installCommand(
+            helperScript: helperScript(),
+            launchDaemonPlist: launchDaemonPlist(),
+            label: configuration.label,
+            helperScriptPath: configuration.helperScriptURL.path,
+            launchDaemonPlistPath: configuration.launchDaemonPlistURL.path,
+            stateDirectoryPath: configuration.stateDirectoryURL.path,
+            triggerPath: configuration.triggerURL.path,
+            uid: getuid(),
+            gid: getgid()
+        )
         _ = try await runAdministratorScript(script)
+    }
+
+    /// Builds the shell command run as root. File contents are embedded (base64), decoded into a
+    /// root-owned `mktemp -d` directory, hash-verified there, and only then installed from that copy.
+    /// `helperSHA256` / `plistSHA256` default to the hashes of the given contents.
+    nonisolated static func installCommand(
+        helperScript: String,
+        launchDaemonPlist: String,
+        label: String,
+        helperScriptPath: String,
+        launchDaemonPlistPath: String,
+        stateDirectoryPath: String,
+        triggerPath: String,
+        uid: uid_t,
+        gid: gid_t,
+        helperSHA256: String? = nil,
+        plistSHA256: String? = nil,
+        installOwnership: String = "root:wheel",
+        runLaunchctl: Bool = true
+    ) -> String {
+        func quote(_ value: String) -> String {
+            "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        }
+        func sha256Hex(_ text: String) -> String {
+            SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+        }
+        let helperData = Data(helperScript.utf8).base64EncodedString()
+        let plistData = Data(launchDaemonPlist.utf8).base64EncodedString()
+        let expectedHelper = helperSHA256 ?? sha256Hex(helperScript)
+        let expectedPlist = plistSHA256 ?? sha256Hex(launchDaemonPlist)
+        let owner = quote(installOwnership)
+
+        var lines = [
+            "set -e",
+            "umask 077",
+            "STAGE=$(/usr/bin/mktemp -d)",
+            "trap '/bin/rm -rf \"$STAGE\"' EXIT",
+            "/usr/bin/printf %s \(quote(helperData)) | /usr/bin/base64 -D > \"$STAGE/helper\"",
+            "/usr/bin/printf %s \(quote(plistData)) | /usr/bin/base64 -D > \"$STAGE/plist\"",
+            "[ \"$(/usr/bin/shasum -a 256 \"$STAGE/helper\" | /usr/bin/cut -d' ' -f1)\" = \(quote(expectedHelper)) ] || { echo 'helper checksum mismatch' >&2; exit 1; }",
+            "[ \"$(/usr/bin/shasum -a 256 \"$STAGE/plist\" | /usr/bin/cut -d' ' -f1)\" = \(quote(expectedPlist)) ] || { echo 'plist checksum mismatch' >&2; exit 1; }",
+            "/bin/mkdir -p \(quote((helperScriptPath as NSString).deletingLastPathComponent))",
+            "/bin/mkdir -p \(quote((launchDaemonPlistPath as NSString).deletingLastPathComponent))",
+            "/bin/mkdir -p \(quote(stateDirectoryPath))",
+            "/bin/cp \"$STAGE/helper\" \(quote(helperScriptPath))",
+            "/usr/sbin/chown \(owner) \(quote(helperScriptPath))",
+            "/bin/chmod 0755 \(quote(helperScriptPath))",
+            "/bin/cp \"$STAGE/plist\" \(quote(launchDaemonPlistPath))",
+            "/usr/sbin/chown \(owner) \(quote(launchDaemonPlistPath))",
+            "/bin/chmod 0644 \(quote(launchDaemonPlistPath))",
+            "/usr/sbin/chown -R \(uid):\(gid) \(quote(stateDirectoryPath))",
+            "/bin/chmod 0700 \(quote(stateDirectoryPath))",
+            "/usr/bin/touch \(quote(triggerPath))",
+            "/usr/sbin/chown \(uid):\(gid) \(quote(triggerPath))",
+            "/bin/chmod 0600 \(quote(triggerPath))"
+        ]
+        if runLaunchctl {
+            lines += [
+                "/bin/launchctl bootout system/\(quote(label)) >/dev/null 2>&1 || true",
+                "/bin/launchctl bootstrap system \(quote(launchDaemonPlistPath))",
+                "/bin/launchctl enable system/\(quote(label))",
+                "/bin/launchctl kickstart -k system/\(quote(label)) >/dev/null 2>&1 || true"
+            ]
+        }
+        return lines.joined(separator: "; ")
     }
 
     private func uninstallLaunchDaemon() async throws {

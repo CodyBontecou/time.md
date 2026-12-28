@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Claim myself.md access | time.md</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="myself-claim.css" />
+    <script src="myself-claim.js" defer></script>
+  </head>
+  <body class="portal-page">
+    <main class="confirmation-hero">
+      <div class="section-inner claim-content">
+        <a href="/">time.md</a>
+        <h1>Claim myself.md lifetime access</h1>
+        <section class="confirmation-card">
+          <p>
+            Your paid time.md license includes complimentary lifetime access to
+            myself.md. Each payment can unlock one account.
+          </p>
+          <p>
+            Enter the activation key from your purchase email. We verify your
+            license and payment, then open myself.md so you can sign in and
+            confirm the account receiving access. No screen time or export data
+            is sent.
+          </p>
+          <p>
+            Trials, free licenses, refunded and disputed payments do not
+            qualify.
+          </p>
+          <form id="claim-form">
+            <label for="activation-key">time.md activation key</label>
+            <input
+              id="activation-key"
+              name="activation-key"
+              type="password"
+              autocomplete="off"
+              required
+              maxlength="28"
+              placeholder="TMD-…"
+            />
+            <button type="submit" class="btn btn-primary">
+              Verify purchase and continue
+            </button>
+          </form>
+          <p id="claim-status" role="status" aria-live="polite"></p>
+          <a href="mailto:cody@isolated.tech">Need help finding your key?</a>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

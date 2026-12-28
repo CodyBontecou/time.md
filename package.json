@@ -33,7 +33,7 @@
     "puppeteer": "^25.19.0"
   },
   "devDependencies": {
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.177.0"
   },
   "overrides": {
     "miniflare": {

@@ -1,7 +1,8 @@
 import { jsonError } from '../../cloudflare/lib/http.js';
+import { salesEnded } from '../../cloudflare/lib/sales.js';
 
 export async function onRequestPost() {
-  return jsonError('Free trials must be started through Stripe Checkout from the time.md app paywall.', 402);
+  return salesEnded();
 }
 
 export async function onRequestGet() {
